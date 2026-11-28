@@ -1,0 +1,62 @@
+---
+name: init-profile
+description: Draft a project's .claude/agent-profile.md, the file the spec-flow agents read for the project's paths, commands, write paths, protected tests and known traps. Use when a project adopts spec-flow, when an agent reports a missing profile heading, or when the owner asks to set up or refresh the profile.
+---
+
+# Draft the agent profile
+
+The spec-flow agents hold the method; the profile holds the project's facts.
+You read the repository, fill in the template, and mark each gap for the owner.
+You write one file, and you do not commit it.
+
+The template is [`${CLAUDE_PLUGIN_ROOT}/PROFILE-TEMPLATE.md`](${CLAUDE_PLUGIN_ROOT}/PROFILE-TEMPLATE.md).
+Keep its headings and their order: the agents look them up by name.
+
+## Rules
+
+- If `.claude/agent-profile.md` exists, read it first, and change only what the repository proves wrong or missing.
+  Show the owner the diff before you write it.
+- Write only facts you found, each one checked in the repository.
+  Where you found nothing, write `TODO: ask the owner`, with what you looked for.
+  Write "none" only when you checked and the project has none.
+- Name sections of the rules file instead of copying their rules.
+  A rule that is in two places drifts.
+- Never read an `.env` file or any other secret.
+  Name secret files from `.gitignore` and the docs, not from their contents.
+- Do not run a test suite or a build to find a command.
+  Read the scripts that define it.
+
+## Steps
+
+1. **Read the rules.**
+   Read `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` and the README.
+   Map each kind of rule to the section that holds it: testing, comments, writing, commits, review, docs-follow-code, done-means and decisions.
+   Find the owner: the person the rules file says decides.
+2. **Read any existing agents.**
+   Read `.claude/agents/*.md` and `.claude/skills/*/SKILL.md`.
+   Each project fact in them belongs in the profile: a path, a command, a write path, a protected test, a trap.
+   List each file whose facts you moved, so the owner can retire it.
+   A project agent with the same bare name as a spec-flow agent takes its place.
+3. **Find the paths.**
+   Look for the spec, the decisions or ADR file, the glossary, workflows, API docs, runbooks, architecture docs, milestones and their archive, and a flakes registry.
+   Find the marker that the spec uses for a planned rule, if it has one.
+4. **Find the commands.**
+   Read the package scripts, the Makefile or task files, the scripts folder and the CI workflows.
+   Find the fast tier, one-file runs, typecheck, lint, the gate, any extended gate, the doc link check, and each generator with its check form.
+   Note the folder each one runs from.
+5. **Find the write paths.**
+   Fill the table for each role from the source, test and doc folders you found.
+6. **Find the limits.**
+   For "Never", read `.gitignore` for secret files, and the docs and scripts for deploy commands and real hosts.
+   For "Git", read the commit history for the author, the prefixes and the base branch.
+   Look for a history tool other than plain `git`, such as a stacked-branch tool, in the rules file.
+7. **Find the protected tests.**
+   Read the rules file for tests it says must never be deleted, and find each one's file.
+8. **Find the extra checks and the traps.**
+   Read the rules file, the decisions and any lessons log for checks that this product always needs:
+   money, privacy, accessibility, multi-tenant settings, a mobile client, seed data.
+   Read them also for traps that cost time when forgotten, and sort them under "Coding" and "Tests".
+9. **Write and report.**
+   Write `.claude/agent-profile.md`.
+   Tell the owner, in a short list: each `TODO`, each existing agent file whose facts moved, and each fact you are unsure of.
+   The owner reviews the file and commits it.
