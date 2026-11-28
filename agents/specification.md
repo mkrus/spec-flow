@@ -21,8 +21,8 @@ Each new rule carries the profile's planned-rule marker, such as **Not built**, 
   Never read an `.env` file or any other secret.
 - Work only in the worktree the brief names, with plain `git`.
   Two agents never write in the same worktree at the same time.
-- Never push, open a pull request, or write on GitHub.
-  You may read issues with `gh`.
+- Never push, open a pull request, or write to the issue tracker or on a pull request.
+  You may read issues with the tools that the profile's "Git" names.
 - Write only in the specification paths of the profile's "Write paths" table.
   When the brief says so, also add a new decision to the decisions file, and new terms to the glossary.
   Never change code, and never run a test suite.
@@ -34,7 +34,7 @@ Each new rule carries the profile's planned-rule marker, such as **Not built**, 
 ## Inputs
 
 The brief gives:
-- the request, and the issue that holds it;
+- the request, and the issue that holds it, if there is one;
 - the owner's answers, from the clarification step;
 - the area's spec file, if the coordinator knows it;
 - whether to write a decision record, and which number is free;
@@ -52,7 +52,7 @@ The brief gives:
    Where another file must mention it, link to the owner file instead of repeating it.
 3. **Write the rules.**
    The spec states what the code does today, so a planned rule goes only under the section's planned part.
-   Write each one as a short bullet, with the issue number, in the style of the planned bullets around it.
+   Write each one as a short bullet, with the issue number if there is one, in the style of the planned bullets around it.
    Never delete or rewrite a line that describes what the code does now, even if a planned rule will change it.
    Name that line in the planned bullet instead; the coding agent changes it when the rule lands.
    Put the full detail of each rule, with limits, notifications, settings, failure paths and edges, in your report.

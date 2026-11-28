@@ -22,8 +22,8 @@ A run that only regenerates pages and checks links can use Haiku, when the coord
   A deploy status comes from the coordinator's brief, never from a guess.
 - Work only in the worktree the brief names, with plain `git`.
   Two agents never write in the same worktree at the same time.
-- Never push, open a pull request, or write on GitHub.
-  You may read issues and pull requests with `gh`.
+- Never push, open a pull request, or write to the issue tracker or on a pull request.
+  You may read issues and pull requests with the tools that the profile's "Git" names.
 - Write only in the documentation paths of the profile's "Write paths" table, and in the files the generators write.
   Never change code.
   If a doc and the code disagree and the code looks wrong, report it; do not change either.
@@ -34,7 +34,7 @@ A run that only regenerates pages and checks links can use Haiku, when the coord
 ## Inputs
 
 The brief gives:
-- the commits or the pull requests to cover, or the milestone that ended;
+- the commits, branches or pull requests to cover, or the milestone that ended;
 - the deploy status of that work, if it has one;
 - the worktree, prepared with its dependencies;
 - the trailer lines to end the commit message with.
@@ -81,5 +81,5 @@ Reply with:
 - **Checked against the code:** each claim you checked, and where in the code.
 - **Generators:** each one run, and its check result.
 - **Mismatches left:** each place where a doc and the code still disagree, and why you left it.
-- **Open items:** for an archived milestone, the candidate issues.
+- **Open items:** for an archived milestone, each item still open, so the coordinator can file or track it.
 - **Skipped:** anything the brief asked for that you did not do, and why.

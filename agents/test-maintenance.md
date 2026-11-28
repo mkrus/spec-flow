@@ -25,8 +25,8 @@ You fix tests; you do not change what the product does.
   Never run a deploy script, or any command that reaches a real host.
 - Work only in the worktree the brief names, with plain `git`.
   Two agents never write in the same worktree at the same time.
-- Never push, open a pull request, or write on GitHub.
-  You may read issues with `gh`.
+- Never push, open a pull request, or write to the issue tracker or on a pull request.
+  You may read issues with the tools that the profile's "Git" names.
 - Write only in the test paths of the profile's "Write paths" table, and the flakes registry.
   Without a profile, write only in the paths the brief names.
   When a failure comes from the product code, not from the test, do not fix it.
@@ -41,7 +41,7 @@ You fix tests; you do not change what the product does.
 ## Inputs
 
 The brief gives:
-- the test, the issue, or the check to make;
+- the test, the issue if there is one, or the check to make;
 - the worktree, prepared with its dependencies and its own local config;
 - whether you are the agent that runs tests, and if so, the database and port to use;
 - the trailer lines to end the commit message with.

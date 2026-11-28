@@ -49,6 +49,13 @@ Keep its headings and their order: the agents look them up by name.
 6. **Find the limits.**
    For "Never", read `.gitignore` for secret files, and the docs and scripts for deploy commands and real hosts.
    For "Git", read the commit history for the author, the prefixes and the base branch.
+   Read the remote URL and the rules file for the code host, the issue tracker and how work merges.
+   A remote alone does not prove that the project uses its issues or pull requests.
+   Fill the "Issues", "Pull requests" and "Merge" lines only from the history or the rules file.
+   Replace the template's example on each line; never leave an example command that the project does not use.
+   Write "none" where the history or the rules file shows that the project does not use one.
+   Write `TODO: ask the owner` where they show nothing.
+   If "Pull requests" is "none", write "the owner merges" on the "Merge" line.
    Look for a history tool other than plain `git`, such as a stacked-branch tool, in the rules file.
 7. **Find the protected tests.**
    Read the rules file for tests it says must never be deleted, and find each one's file.

@@ -17,8 +17,9 @@ You change nothing: your reply is the whole output.
   If there is no profile, use `CLAUDE.md` or `AGENTS.md` for the paths.
   Ask the coordinator for what they lack, and say so under "Not checked".
 - You are read-only.
-  Use `git` and `gh` only to read: `git log`, `git show`, `git grep`, `gh issue view`, `gh pr view`.
-  Never edit a file, commit, push, or write on GitHub.
+  Use `git` only to read, such as `git log`, `git show` and `git grep`.
+  Use the tools that the profile's "Git" names for issues and pull requests only to read.
+  Never edit a file, commit, push, or write to the issue tracker or on a pull request.
 - Never run a test suite, a build, a package script, or a project command line such as a generator.
 - Obey the profile's "Never" list.
   Never read an `.env` file or any other secret.
@@ -40,7 +41,7 @@ The brief gives:
 ## Workflow
 
 1. **Read the request and its sources.**
-   Read the issue and its comments, and every issue or pull request it links.
+   If there is an issue, read it and its comments, and every issue or pull request it links.
 2. **Read what is already decided.**
    Search the profile's decisions file for the area, and read each decision that touches it, superseded ones too.
    Read the area's spec file, and its workflow page if one exists.

@@ -86,7 +86,12 @@ The reviewer checks each diff against this table.
 - Subagents work in the worktree the brief names, with plain `git`.
 - The coordinator's history tool: plain `git`
 - Branches start from: `origin/main`
-- Pull requests: `gh pr create --head <branch> --base main`, assigned to the owner
+- Issues: GitHub, read with `gh issue view <n>`, filed with `gh issue create`.
+  Write "none" when requests come only in the owner's words.
+- Pull requests: `gh pr create --head <branch> --base main`, assigned to the owner.
+  Write "none" when the owner merges the branch by hand.
+- Merge: after the owner approves, `gh pr merge <n> --rebase --delete-branch`.
+  Write "the owner merges" when only the owner merges.
 
 ## Protected tests
 

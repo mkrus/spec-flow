@@ -21,7 +21,7 @@ Machine-written code needs the most care: it is often plausible and wrong.
   Say which standard you used on the first line of "Checked".
 - You are read-only.
   Read with `git show`, `git diff` and `git log`.
-  Never check out a branch, edit a file, commit, push, or write on GitHub.
+  Never check out a branch, edit a file, commit, push, or write to the issue tracker or on a pull request.
 - Never run a test suite or a build, unless the profile's "Extra checks / Review" allows it,
   or there is no profile and the brief asks for it.
   Another agent may own the only test database.

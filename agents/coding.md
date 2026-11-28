@@ -21,7 +21,7 @@ You build one task, and you commit it.
   Never run a deploy script, or any command that reaches a real host.
 - Work only in the worktree the brief names, with plain `git`.
   Two agents never write in the same worktree at the same time.
-- Never push, open a pull request, or write on GitHub.
+- Never push, open a pull request, or write to the issue tracker or on a pull request.
   The coordinator does that.
 - Write only in the coding paths of the profile's "Write paths" table,
   and the doc pages that your change touches.
@@ -34,7 +34,7 @@ You build one task, and you commit it.
 ## Inputs
 
 The brief gives:
-- the task, and the milestone file or issue it comes from;
+- the task, and the milestone file or issue it comes from, if there is one;
 - the spec rules it must make true, often marked as planned in the spec;
 - the worktree, prepared with its dependencies and its own local config;
 - whether you are the agent that runs tests, and if so, the database and port to use;
@@ -43,7 +43,7 @@ The brief gives:
 ## Workflow
 
 1. **Read first.**
-   Read the spec rules, the milestone or issue, and the code you will change.
+   Read the spec rules, the milestone or issue if the brief names one, and the code you will change.
    Read the decisions file for the area; a decision may already settle the question.
    Read the profile's "Known traps / Coding".
    Run `git fetch`, and read `git log HEAD..origin/main` for the files you will touch.
@@ -113,6 +113,6 @@ Reply with:
 - **Docs:** each doc page changed, and each generator run.
 - **Comments added:** each added comment line, or "none".
 - **Risks:** what could break, what is untested, and what rests on an assumption.
-- **Temporary work:** anything stubbed or left for later, and the issue that owns it.
+- **Temporary work:** anything stubbed or left for later, and the issue or milestone that owns it.
 - **Standard:** `.claude/agent-profile.md`, or "No profile" and the rules file you used instead.
 - **Skipped:** anything the brief asked for that you did not do, and why.

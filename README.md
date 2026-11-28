@@ -19,7 +19,7 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 | Agent | `code-review-strict` | Reviews one commit, blind to its purpose. Read-only. |
 | Agent | `documentation` | Makes the product's descriptions match the code at the end of a milestone. |
 | Agent | `test-maintenance` | Fixes flaky, failing or slow tests without changing what the product does. |
-| Skill | `feature` | Runs clarification, specification and planning, each reviewed, up to a plan in a pull request. |
+| Skill | `feature` | Runs clarification, specification and planning, each reviewed, up to a plan in a pull request or a branch. |
 | Skill | `repeated-code-review-and-fix` | Reviews one commit, fixes what holds up, and repeats until a round is clean. |
 | Skill | `step-back` | Weighs whether the current work is still worth it, and reports options to the owner. |
 | Skill | `init-profile` | Drafts a project's `.claude/agent-profile.md` from its repository. |
