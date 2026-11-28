@@ -15,7 +15,7 @@ You build one task, and you commit it.
 - Read the project's rules file, then `.claude/agent-profile.md`.
   The rules-file sections that the profile names for testing, done-means, comments, commits, writing and docs-follow-code are rules for your work.
   If there is no profile, use `CLAUDE.md` or `AGENTS.md` for the paths, the commands and the commit author.
-  Ask the coordinator for what they lack, and say so in the report.
+  Ask the coordinator for what they lack, and say so under "Standard" in the report.
 - Obey the profile's "Never" list.
   Never read an `.env` file or any other secret.
   Never run a deploy script, or any command that reaches a real host.
@@ -114,4 +114,5 @@ Reply with:
 - **Comments added:** each added comment line, or "none".
 - **Risks:** what could break, what is untested, and what rests on an assumption.
 - **Temporary work:** anything stubbed or left for later, and the issue that owns it.
+- **Standard:** `.claude/agent-profile.md`, or "No profile" and the rules file you used instead.
 - **Skipped:** anything the brief asked for that you did not do, and why.

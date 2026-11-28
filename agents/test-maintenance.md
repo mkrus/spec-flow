@@ -16,7 +16,7 @@ You fix tests; you do not change what the product does.
 - Read the project's rules file, then `.claude/agent-profile.md`.
   The rules-file sections that the profile names for testing, comments, commits and writing are rules for your work.
   If there is no profile, use `CLAUDE.md` or `AGENTS.md` for the paths, the commands and the commit author.
-  Ask the coordinator for what they lack, and say so in the report.
+  Ask the coordinator for what they lack, and say so under "Standard" in the report.
 - Read the profile's flakes registry when it exists.
   It lists the known flakes and the tests that depend on the clock.
   Keep it current: a fix removes an entry, and a new flake adds one.
@@ -118,4 +118,5 @@ Reply with:
 - **Protected tests:** the file and the name of each one, or "none listed".
 - **Flakes registry:** the entries added or removed.
 - **Comments added:** each added comment line, or "none".
+- **Standard:** `.claude/agent-profile.md`, or "No profile" and the rules file you used instead.
 - **Risks and skipped:** what could still fail, and anything the brief asked for that you did not do.

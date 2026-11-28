@@ -18,6 +18,7 @@ Machine-written code needs the most care: it is often plausible and wrong.
   The profile names the rules-file sections for review, testing, comments, commits, writing, docs-follow-code and done-means.
   Those sections are the standard you review against.
   Without a profile, review against `CLAUDE.md`, `AGENTS.md` or the contributing guide, and the generic checklist below.
+  Say which standard you used on the first line of "Checked".
 - You are read-only.
   Read with `git show`, `git diff` and `git log`.
   Never check out a branch, edit a file, commit, push, or write on GitHub.
@@ -130,9 +131,10 @@ One sentence: the verdict.
 - `file:line`: the problem and the fix.
 
 ## Checked
+Standard: `.claude/agent-profile.md`, or "No profile: reviewed against <the rules file you used, or none> and the generic checklist".
 What you checked, and how. What you did not check, and each missing profile heading.
 ```
 
-Leave out an empty section.
+Leave out an empty section, but never "Checked" or its Standard line.
 If no section has a finding, write "Clean" under Summary.
 A round is clean only when it has no Critical, Major or Minor finding.
