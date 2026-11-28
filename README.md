@@ -109,9 +109,18 @@ The others edit, typecheck and lint only.
 
 ## Install
 
-From a local clone:
+From GitHub:
 
 ```
+claude plugin marketplace add mkrus/spec-flow
+claude plugin install spec-flow@spec-flow
+```
+
+To change the plugin, install it from a local clone instead.
+Both sources use the name `spec-flow`, so remove the GitHub one first:
+
+```
+claude plugin marketplace remove spec-flow
 claude plugin marketplace add ~/Code/spec-flow
 claude plugin install spec-flow@spec-flow
 ```
@@ -124,13 +133,14 @@ To declare it for every contributor of a project, add it to the project's `.clau
 ```json
 {
   "extraKnownMarketplaces": {
-    "spec-flow": { "source": { "source": "github", "repo": "<owner>/spec-flow" } }
+    "spec-flow": { "source": { "source": "github", "repo": "mkrus/spec-flow" } }
   },
   "enabledPlugins": { "spec-flow@spec-flow": true }
 }
 ```
 
 Each contributor still runs `claude plugin install spec-flow@spec-flow` once, and trusts the folder.
+The project entry overrides a contributor's own `spec-flow` marketplace, such as a local clone, inside that project.
 
 ## Names that clash
 
