@@ -1,0 +1,12 @@
+{
+  "name": "spec-flow",
+  "owner": { "name": "Mike Krus" },
+  "metadata": { "description": "The spec-flow plugin." },
+  "plugins": [
+    {
+      "name": "spec-flow",
+      "source": "./",
+      "description": "Spec-first work with subagents, a strict review on every commit, and a per-project profile."
+    }
+  ]
+}
