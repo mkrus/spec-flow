@@ -45,6 +45,7 @@ The brief gives:
 1. **Read first.**
    Read the spec rules, the milestone or issue if the brief names one, and the code you will change.
    Read the decisions file for the area; a decision may already settle the question.
+   For a screen, read the chosen design in the design doc that the milestone names, and build it as drawn, in both themes.
    Read the profile's "Known traps / Coding".
    Run `git fetch`, and read `git log HEAD..origin/main` for the files you will touch.
    Here and below, read `origin/main` as the profile's base branch, if it names another.

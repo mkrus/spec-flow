@@ -5,7 +5,7 @@ A request moves from the owner's words to a clarified request, a spec change, a 
 A strict review runs on every commit.
 
 The main session is the coordinator.
-Seven subagents do the work, and each one reports back to the coordinator.
+Nine subagents do the work, and each one reports back to the coordinator.
 Only the coordinator asks the owner questions, pushes, opens pull requests or merges.
 
 ## What it contains
@@ -14,12 +14,14 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 |---|---|---|
 | Agent | `clarification` | Finds what a request leaves open, and returns questions with options. Read-only. |
 | Agent | `specification` | Writes the settled rules into the spec, marked as planned, before the code changes. |
+| Agent | `ui-design` | Draws two or three UI designs for the planned rules, with renders in light and dark theme, and weighs them. It never chooses. |
+| Agent | `ui-design-review` | Reviews the designs for readability, discoverability, accessibility, themes, platform fit and maintainability, before the owner chooses. Read-only. |
 | Agent | `planning` | Turns a spec change into a milestone file, or a task list for small work. |
 | Agent | `coding` | Builds one task and commits it, with tests that it proved can fail. |
 | Agent | `code-review-strict` | Reviews one commit, blind to its purpose. Read-only. |
 | Agent | `documentation` | Makes the product's descriptions match the code at the end of a milestone. |
 | Agent | `test-maintenance` | Fixes flaky, failing or slow tests without changing what the product does. |
-| Skill | `feature` | Runs clarification, specification and planning, each reviewed, up to a plan in a pull request or a branch. |
+| Skill | `feature` | Runs clarification, specification, UI design and planning, each reviewed, up to a plan in a pull request or a branch. |
 | Skill | `repeated-code-review-and-fix` | Reviews one commit, fixes what holds up, and repeats until a round is clean. |
 | Skill | `step-back` | Weighs whether the current work is still worth it, and reports options to the owner. |
 | Skill | `init-profile` | Drafts a project's `.claude/agent-profile.md` from its repository. |
@@ -51,6 +53,8 @@ flowchart LR
     Owner([Owner]) <-->|requests, questions, approvals| Coord[Coordinator<br/>main session]
     Coord <-->|request / questions| Clar[Clarification]
     Coord <-->|settled request / spec commit| Spec[Specification]
+    Coord <-->|spec change / designs| Design[UI design]
+    Coord <-->|design commit / findings| DRev[UI design review]
     Coord <-->|spec change / milestone file| Plan[Planning]
     Coord <-->|task / commit| Code[Coding]
     Coord <-->|milestone end / commit| Docs[Documentation]
@@ -62,11 +66,19 @@ A full request moves through the stages in this order:
 
 1. Clarification finds what the request leaves open, and the coordinator asks the owner.
 2. Specification writes the new rules into the spec file.
-3. Planning turns the spec change into a milestone, and the coordinator puts it to the owner.
-4. Coding builds each task.
-5. Documentation brings the descriptions up to date at the end of the milestone.
+3. UI design draws two or three designs for the screens the rules change, and the owner chooses one.
+   It runs only when the rules add or change a screen, and the profile's "UI" is not "none".
+4. Planning turns the spec change and the chosen design into a milestone, and the coordinator puts it to the owner.
+5. Coding builds each task.
+6. Documentation brings the descriptions up to date at the end of the milestone.
 
-Review runs on every commit that any agent makes.
+UI design comes after the spec review and before planning.
+The designs need settled rules, and the plan needs a settled design.
+The choice is the owner's, so it is a gate of its own, not a step inside the plan.
+A rule that the chosen design needs goes back to the spec, in a commit of its own.
+
+The UI design review runs on each design commit, before the owner sees the designs.
+The strict review runs on every other commit that any agent makes.
 The coordinator sends the findings back to the agent that wrote the commit, and runs rounds until one is clean.
 Test maintenance runs when a test flakes, fails for a reason outside the change, or gets slow.
 

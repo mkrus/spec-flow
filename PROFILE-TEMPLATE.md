@@ -39,6 +39,7 @@ The file every agent reads first, and the sections in it that each kind of rule 
 - API docs: `docs/api/`
 - Runbooks: `docs/operations/`
 - Architecture: `docs/architecture/`
+- Designs: `docs/design/`, one folder per feature
 - Milestones: `docs/plan/milestones/`, archived to `docs/history/milestones/`
 - Milestone tables: `docs/plan/milestones/README.md`, `README.md`
 - Product summary: `README.md`, `FEATURES.md`
@@ -68,11 +69,28 @@ The reviewer checks each diff against this table.
 |---|---|
 | Clarification | its reply only |
 | Specification | the spec; a new ADR and glossary terms when the brief asks |
+| UI design | the designs folder |
+| UI design review | its reply only |
 | Planning | the milestones folder and the milestone tables |
 | Coding | `app/`, `scripts/`, and the doc pages its change touches |
 | Review | its reply only |
 | Documentation | `README.md`, `FEATURES.md`, `docs/`, and generated files |
 | Test maintenance | `app/tests/` and the flakes registry |
+
+## UI
+
+The facts for the UI design stage.
+Write "none" for a product with no UI, and the stage never runs.
+
+- Platforms and toolkit: macOS and iOS, SwiftUI
+- Guidelines: the Apple Human Interface Guidelines
+- Accessibility target: WCAG 2.2 AA
+- Themes: light and dark, from the system setting
+- Theme and component files: `app/Theme/`, `app/Components/`
+- Render method: one self-contained HTML file per design, light and dark side by side
+- Screenshot command: none
+- Priorities: the ui-design defaults.
+  Or list the changes, such as "Discoverability before usability" or "Dark theme only".
 
 ## Never
 

@@ -59,11 +59,17 @@ Keep its headings and their order: the agents look them up by name.
    Look for a history tool other than plain `git`, such as a stacked-branch tool, in the rules file.
 7. **Find the protected tests.**
    Read the rules file for tests it says must never be deleted, and find each one's file.
-8. **Find the extra checks and the traps.**
+8. **Find the UI facts.**
+   Read the project files and the docs for the platforms, the UI toolkit, and the theme and component files.
+   Look for light and dark theme support, an accessibility target, and a preview or screenshot tool, such as a Slint viewer, SwiftUI previews or Storybook.
+   Write "none" under "UI" only when the product has no screens.
+   Leave "Priorities" as "the ui-design defaults" unless the rules file says otherwise.
+   Put a design folder under "Paths", next to the spec, unless the project already has one.
+9. **Find the extra checks and the traps.**
    Read the rules file, the decisions and any lessons log for checks that this product always needs:
    money, privacy, accessibility, multi-tenant settings, a mobile client, seed data.
    Read them also for traps that cost time when forgotten, and sort them under "Coding" and "Tests".
-9. **Write and report.**
+10. **Write and report.**
    Write `.claude/agent-profile.md`.
    Tell the owner, in a short list: each `TODO`, each existing agent file whose facts moved, and each fact you are unsure of.
    The owner reviews the file and commits it.

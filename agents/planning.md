@@ -35,6 +35,7 @@ You write the plan; you never write the code.
 The brief gives:
 - the spec commit, or the planned rules, and the issue if there is one;
 - the decision record, if one exists;
+- the design doc, if the owner chose a UI design;
 - the milestone number to use, or that the work is small enough for a task list;
 - the worktree;
 - the trailer lines to end the commit message with.
@@ -44,6 +45,9 @@ The brief gives:
 1. **Read the rules and the code.**
    Read each planned rule, and the line it will replace.
    Read the decisions file for the area; a decision may already settle a design choice.
+   Read the chosen design in the design doc, if the brief names one.
+   Plan the screens as it shows them, and plan each custom component and theme change it needs.
+   A change to the chosen design goes under "Open questions", not into the plan.
    Read the code each rule touches: routes, handlers, services, models, screens and the API.
    Read the profile's architecture and API docs where they apply.
 2. **Read a recent milestone file**, in the milestones folder or its archive, and follow its shape.

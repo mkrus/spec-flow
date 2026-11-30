@@ -1,12 +1,12 @@
 ---
 name: feature
-description: Take a feature request from the owner's words to a reviewed spec and milestone plan, through the spec-flow clarification, specification, planning and review agents. Use when the owner asks for a new feature or a change in what the product does, or names an issue to plan. It stops before any code.
+description: Take a feature request from the owner's words to a reviewed spec, a chosen UI design when screens change, and a milestone plan, through the spec-flow clarification, specification, UI design, planning and review agents. Use when the owner asks for a new feature or a change in what the product does, or names an issue to plan. It stops before any code.
 ---
 
 # From a request to a reviewed plan
 
 You are the coordinator: the main session, which briefs each agent and keeps the state.
-This skill runs the first stages of a feature: clarification, specification and planning, each reviewed.
+This skill runs the first stages of a feature: clarification, specification, UI design and planning, each reviewed.
 It stops at a reviewed plan, handed over as the profile's "Git" says: in a pull request, or as a branch for the owner.
 Building the plan is a separate request.
 
@@ -62,22 +62,39 @@ The agents need its paths, its commands and its write paths.
    Send the findings to the specification agent, and run rounds until one is clean, as the project's review rules say.
    If they set no cap, ask the owner after round 10.
    A rule that the review finds beyond the owner's decisions goes to the owner, not into the spec.
-5. **Plan.**
+5. **Design the UI.**
+   Skip this step when the profile's "UI" says "none", or when the rules add or change no screen.
+   Say that you skip it, and why.
+   Run the `spec-flow:ui-design` agent on the same branch, in the spec's worktree, after the spec commit,
+   with the rules, the owner's decisions, the design folder and a short name for the feature.
+   Do not tell it which design you prefer.
+6. **Review the designs, and let the owner choose.**
+   Run the `spec-flow:ui-design-review` agent with the design commit, the worktree and the owner's decisions.
+   Send the findings to the design agent, and run rounds until one is clean, as in step 4.
+   Then show the owner the designs: the renders of each one, the comparison, the recommendation and the review's last findings.
+   Put the renders on one page side by side when you can, such as an artifact, and give the path of each file.
+   Ask the owner to choose, or to ask for changes.
+   Send the choice to the design agent, to fill "Chosen" in the design doc.
+   Send each new rule that the chosen design needs to the `spec-flow:specification` agent, in a commit of its own on the same branch.
+   Ask it to write a decision record for the choice, if the project records decisions.
+   Run step 4 on that commit.
+7. **Plan.**
    For a milestone, find the next free milestone number in the profile's milestones folder and its archive.
    Run the `spec-flow:planning` agent on the same branch, in the spec's worktree, after the spec commit, with the rules, the issue if there is one, the decision record and the number.
+   Give it the design doc, if step 5 ran.
    Put its open questions to the owner.
    Send the answers back to it.
    Answers that are new rules go to the `spec-flow:specification` agent, in a commit of its own on the same branch.
-6. **Review the plan.**
-   Run the `spec-flow:code-review-strict` agent on each commit of the branch, with the hash, the worktree, the writing agent and the owner's decisions, as in step 4.
+8. **Review the plan.**
+   Run the `spec-flow:code-review-strict` agent on each commit of the branch that step 6 did not review, with the hash, the worktree, the writing agent and the owner's decisions, as in step 4.
    Send each finding to the agent that wrote that commit, and run rounds until one is clean.
-7. **Hand over.**
+9. **Hand over.**
    Run the profile's doc link check, if it has one.
    If the "Pull requests" line is missing or still says `TODO`, ask the owner how to hand the plan over, and offer to fill the line.
    - **A pull request:** when the line names a command.
      Ask the owner before the push and the pull request, unless they have already approved that kind of action for this work.
      Push the branch from its worktree, then open the pull request as that line says.
-     List the owner's decisions and the plan's steps in it.
+     List the owner's decisions, the chosen design if there is one, and the plan's steps in it.
    - **A branch:** when the line says "none".
      Do not push.
      Give the owner the branch, its commits, the decisions and the plan's steps.

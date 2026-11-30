@@ -75,6 +75,8 @@ Report any rule that goes beyond them.
 ## Checklist
 
 - **Spec match:** the code does what the spec file says, and the spec file says what the code does.
+- **Design match:** a screen that has a chosen design in the profile's designs folder follows it, in both themes.
+  Each accessible name, focus order and visible action that the design gives is in the code.
 - **Docs follow code:** a change in behavior updates its spec file, and its workflow, API or runbook page.
   Each generator in the profile's "Commands" that the change calls for was run, and its output is in the diff.
 - **Simplicity:** the change is no larger than its goal.
