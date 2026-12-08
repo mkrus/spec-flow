@@ -87,6 +87,98 @@ A one-line fix goes straight to coding and review.
 A question about the code goes to no agent at all.
 The coordinator decides, and says which stages it skipped.
 
+## Progress log
+
+The plugin records where a run is, so the owner can follow it and a later viewer can plot it.
+The task list stays the single source.
+The log mirrors the task list and adds the agent events.
+
+- **Not built.** A plugin hook, a shell script, appends one JSON line per event.
+  The events are the `TaskCreate`, `TaskUpdate` and `Agent` tools, and `SubagentStart` and `SubagentStop`.
+  The hook runs in every project that installs the plugin.
+  It logs every session there, not only spec-flow runs.
+  It logs task subjects, metadata and `Agent` call descriptions as written.
+  A subject can hold project text, so that text goes in the log.
+  It never logs a task's description or an `Agent` prompt.
+- **Not built.** The hook prints nothing on stdout or stderr, so it costs no model tokens in any context.
+  The coordinator's own task calls still cost model tokens.
+- **Not built.** The hook writes only to the plugin data folder and sends nothing over the network.
+- **Not built.** The hook never blocks or fails a tool call, even when the data folder or `jq` is missing.
+  It logs nothing and exits 0 when `${CLAUDE_PLUGIN_DATA}` is unset or not writable.
+  It writes each line in one append, so short lines from parallel agents do not mix.
+- **Not built.** The log is one file per session: `${CLAUDE_PLUGIN_DATA}/progress/<session_id>.jsonl`.
+  The file is append-only, and it is never pruned, because it is a few KB per session.
+- **Not built.** Every log line is one JSON object with one set of possible keys for all events.
+  A key is left out when the event has no value for it.
+  Every line has `ts`, `session`, `project` and `event`.
+  The task keys are `task_id`, `subject`, `status` and `metadata`.
+  The agent keys are `agent_id`, `agent_type`, `description` and `stamped_task_id`.
+  `ts` is the time in ISO 8601 UTC, such as `2026-01-31T14:05:09Z`.
+  `project` is the project folder.
+  `metadata` holds the stage and the round.
+  `status` is left out on `task_create`, because a new task is pending.
+  `status` appears on `task_update` only when that call sets it.
+  `subject` and `metadata` appear on `task_update` only when that call sets them.
+  So a viewer can tell a rename from a status-only update.
+  `description` is the `Agent` call's description, and never a task's description.
+  `agent_type` is the agent's name, such as `spec-flow:specification`.
+  `event` is one of `task_create`, `task_update`, `agent_call`, `subagent_start` or `subagent_stop`.
+  The hook logs the metadata of both `TaskCreate` and `TaskUpdate`.
+  The hook takes a created task's id from the tool's result.
+  A `task_update` takes `task_id` from the tool input.
+  `task_id` is left out when the result holds no id.
+  The hook logs no event for a failed tool call.
+  A failed tool call changes neither the log nor the state file.
+- **Not built.** The hook links each agent to its stage.
+  It remembers the last task set to `in_progress` in the session.
+  Any `TaskUpdate` with status `in_progress` makes its task the remembered one, even when the task was already `in_progress`.
+  When a `TaskUpdate` gives the remembered task any status other than `in_progress`, the hook forgets it.
+  Later agent events have no stamp.
+  A `deleted` status counts as a status other than `in_progress`.
+  It keeps that task per session, in a state file named by the session id.
+  The file is in the plugin data folder next to the log, never in a project.
+  It is tiny and, like the log, never pruned.
+- **Not built.** The hook puts the remembered task's id in `stamped_task_id`, on `agent_call`, `subagent_start` and `subagent_stop`.
+  `task_id` is only for `task_create` and `task_update`.
+  Every agent in a review stage carries the review task's stamp, the fix agent between rounds included.
+  The stamped task id is a best guess.
+  It is wrong in three cases.
+  Two stages run at once.
+  Another task goes `in_progress` during a stage.
+  The coordinator skips a status update.
+- **Not built.** The hook logs `agent_call` when the `Agent` tool returns, with the call's description, agent type and agent id.
+  `agent_id` is left out of `agent_call` when the tool result holds no id.
+  `subagent_start` and `subagent_stop` carry `agent_id` and `agent_type`, as `agent_call` does, so a viewer can pair a start with its stop.
+  The three events carry the same agent id for one agent, so a viewer can join them.
+  They give an agent's span.
+  `agent_call` carries the stamp at the time the tool returns, and `subagent_start` the stamp at start.
+  They can differ when a `TaskUpdate` lands in between.
+- **Not built.** A later viewer can draw a kanban board and a gantt chart from the log.
+  No viewer is part of this change.
+- **Not built.** After the coordinator finds the request, it creates one task for every stage of the run.
+  The pending tasks are the next steps.
+  A skipped stage is set to completed, with "skipped" in its subject.
+- **Not built.** The coordinator sets each stage task to `in_progress` before it calls the stage's first agent, and to completed when the stage ends.
+- **Not built.** Every stage task carries its stage in the metadata, set at `TaskCreate`.
+  A review task also carries the round.
+  The coordinator sets the round with the same `TaskUpdate` that renames the subject.
+- **Not built.** Each review stage has one task.
+  The coordinator renames it at the start of every round, round 1 included.
+  The subject keeps the stage name and adds the round, such as "Review the spec, round 2".
+  The same `TaskUpdate` sets the status to `in_progress`, so the stamp follows the round.
+  The log has the same shape in every round, and later rounds need no new task.
+  The review task stays `in_progress` from round 1 until the review stage ends.
+  The coordinator then sets it to completed, for any reason, such as the 10-round cap, an early stop or an owner decision.
+  The clean round is the usual end.
+  This holds for the review steps of the `feature` skill and for `repeated-code-review-and-fix`.
+  When `feature` step 6 reruns the spec review after the design choice, the coordinator reopens the review-spec task.
+  It does this before the spec agent writes the design's new rules, so that agent carries the review-spec stamp.
+  It sets the task back to `in_progress` and goes on counting rounds, as round N+1, with no new task.
+  The `feature` skill runs the reviewer directly, so `repeated-code-review-and-fix` always runs on its own.
+  Each run of the loop creates its one review task, with its stage in the metadata.
+- **Not built.** Only the `feature` and `repeated-code-review-and-fix` skills change.
+  The nine agent files, `init-profile` and `step-back` stay as they are.
+
 ## What stays with the coordinator and the owner
 
 - Anything outward-facing: a push, a pull request, an issue, a comment, a release, a deploy.
