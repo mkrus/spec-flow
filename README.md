@@ -25,6 +25,7 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 | Skill | `repeated-code-review-and-fix` | Reviews one commit, fixes what holds up, and repeats until a round is clean. |
 | Skill | `step-back` | Weighs whether the current work is still worth it, and reports options to the owner. |
 | Skill | `init-profile` | Drafts a project's `.claude/agent-profile.md` from its repository. |
+| Hook | `progress-log` | Appends one JSON line per task or agent event to the plugin data folder. |
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
 
@@ -93,22 +94,22 @@ The plugin records where a run is, so the owner can follow it and a later viewer
 The task list stays the single source.
 The log mirrors the task list and adds the agent events.
 
-- **Not built.** A plugin hook, a shell script, appends one JSON line per event.
+- A plugin hook, a shell script, appends one JSON line per event.
   The events are the `TaskCreate`, `TaskUpdate` and `Agent` tools, and `SubagentStart` and `SubagentStop`.
   The hook runs in every project that installs the plugin.
   It logs every session there, not only spec-flow runs.
   It logs task subjects, metadata and `Agent` call descriptions as written.
   A subject can hold project text, so that text goes in the log.
   It never logs a task's description or an `Agent` prompt.
-- **Not built.** The hook prints nothing on stdout or stderr, so it costs no model tokens in any context.
+- The hook prints nothing on stdout or stderr, so it costs no model tokens in any context.
   The coordinator's own task calls still cost model tokens.
-- **Not built.** The hook writes only to the plugin data folder and sends nothing over the network.
-- **Not built.** The hook never blocks or fails a tool call, even when the data folder or `jq` is missing.
+- The hook writes only to the plugin data folder and sends nothing over the network.
+- The hook never blocks or fails a tool call, even when the data folder or `jq` is missing.
   It logs nothing and exits 0 when `${CLAUDE_PLUGIN_DATA}` is unset or not writable.
   It writes each line in one append, so short lines from parallel agents do not mix.
-- **Not built.** The log is one file per session: `${CLAUDE_PLUGIN_DATA}/progress/<session_id>.jsonl`.
+- The log is one file per session: `${CLAUDE_PLUGIN_DATA}/progress/<session_id>.jsonl`.
   The file is append-only, and it is never pruned, because it is a few KB per session.
-- **Not built.** Every log line is one JSON object with one set of possible keys for all events.
+- Every log line is one JSON object with one set of possible keys for all events.
   A key is left out when the event has no value for it.
   Every line has `ts`, `session`, `project` and `event`.
   The task keys are `task_id`, `subject`, `status` and `metadata`.
@@ -129,7 +130,7 @@ The log mirrors the task list and adds the agent events.
   `task_id` is left out when the result holds no id.
   The hook logs no event for a failed tool call.
   A failed tool call changes neither the log nor the state file.
-- **Not built.** The hook links each agent to its stage.
+- The hook links each agent to its stage.
   It remembers the last task set to `in_progress` in the session.
   Any `TaskUpdate` with status `in_progress` makes its task the remembered one, even when the task was already `in_progress`.
   When a `TaskUpdate` gives the remembered task any status other than `in_progress`, the hook forgets it.
@@ -138,7 +139,7 @@ The log mirrors the task list and adds the agent events.
   It keeps that task per session, in a state file named by the session id.
   The file is in the plugin data folder next to the log, never in a project.
   It is tiny and, like the log, never pruned.
-- **Not built.** The hook puts the remembered task's id in `stamped_task_id`, on `agent_call`, `subagent_start` and `subagent_stop`.
+- The hook puts the remembered task's id in `stamped_task_id`, on `agent_call`, `subagent_start` and `subagent_stop`.
   `task_id` is only for `task_create` and `task_update`.
   Every agent in a review stage carries the review task's stamp, the fix agent between rounds included.
   The stamped task id is a best guess.
@@ -146,7 +147,7 @@ The log mirrors the task list and adds the agent events.
   Two stages run at once.
   Another task goes `in_progress` during a stage.
   The coordinator skips a status update.
-- **Not built.** The hook logs `agent_call` when the `Agent` tool returns, with the call's description, agent type and agent id.
+- The hook logs `agent_call` when the `Agent` tool returns, with the call's description, agent type and agent id.
   `agent_id` is left out of `agent_call` when the tool result holds no id.
   `subagent_start` and `subagent_stop` carry `agent_id` and `agent_type`, as `agent_call` does, so a viewer can pair a start with its stop.
   The three events carry the same agent id for one agent, so a viewer can join them.
@@ -242,6 +243,9 @@ To declare it for every contributor of a project, add it to the project's `.clau
   "enabledPlugins": { "spec-flow@spec-flow": true }
 }
 ```
+
+The `progress-log` hook needs `jq`, and it writes only under the plugin data folder.
+Without `jq`, it logs nothing.
 
 Each contributor still runs `claude plugin install spec-flow@spec-flow` once, and trusts the folder.
 The project entry overrides a contributor's own `spec-flow` marketplace, such as a local clone, inside that project.
