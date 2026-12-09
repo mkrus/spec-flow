@@ -12,7 +12,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 
 ## What you see
 
-- **Placement**: a mod panel in the `sidebar-right` column, as a tab beside space-patrol's other tabs. **Not built**
+- **Placement**: a mod panel, as a tab of the stack `sidebar-right-tabs` in the `sidebar-right` column, beside space-patrol's other tabs. **Not built**
   - The tab has the title `Spec flow` and a checklist icon. **Not built**
 - **Fixed rows** above the list:
   - They do not scroll with the list. **Not built**
@@ -205,12 +205,16 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A line the panel cannot place is ignored. **Not built**
   - Examples: an update for an unseen task, a `task_create` with no `task_id`, an unknown key or event, a line that is not JSON. **Not built**
   - A missing key leaves that part blank. **Not built**
+  - A `ts` is unreadable when it is missing, or when `Date.parse` cannot read it and returns `NaN`. **Not built**
+  - A time computed from an unreadable `ts` is blank, and so is any time computed from that time. **Not built**
+  - In a session that is not live, an open span adds no time, so its unreadable `ts` blanks nothing. **Not built**
   - The panel never guesses a value and never fails on a line. **Not built**
 - **Stage task**: a task whose `metadata` has the key `stage`. **Not built**
   - It becomes one at the line that gives it `stage`, and stops at the line that deletes the key. **Not built**
   - Other tasks, and their updates, are ignored. **Not built**
   - A deleted task, and a task that lost `stage`, have no box. **Not built**
   - Both count as deleted for the run test. **Not built**
+  - A deleted task stays deleted, even if a later line names it. **Not built**
 - **Runs**: a new run starts at the line that makes a task a stage task. **Not built**
   - That holds only after every earlier stage task is completed, deleted or no longer a stage task. **Not built**
   - The panel shows the last run that has boxes, open. **Not built**
@@ -237,6 +241,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Agent rows**:
   - A span starts at `subagent_start` and ends at `subagent_stop`; the events join by `agent_id`. **Not built**
   - An agent with no `subagent_start`, or an `agent_call` with no `agent_id`, is a row of its own, with no start. **Not built**
+  - An agent whose `subagent_start` has a missing or unreadable `ts` counts as having no start. **Not built**
+  - Its `stamped_task_id` still places it in the box its log line names. **Not built**
+  - An agent with an unreadable `subagent_stop` `ts` is still stopped, not running, and its time is blank. **Not built**
   - With a start and no stop, the span is open. **Not built**
   - Rows in a box, and in "Other agents", show in the order of the `ts` of their `subagent_start`, then file order, with rows with no start last. **Not built**
   - An agent belongs to the run current at its first line, by file order. **Not built**
@@ -285,12 +292,14 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - `mods/spec-flow/mod.json`: `place: "none"` and a palette entry for `spec-flow.demo`; `place` is a build choice for planning to confirm. **Not built**
   - `mod.json` names the tab icon, `stages.svg`, a checklist file in the mod folder, with its `"icon"` entry. **Not built**
   - A shown copy waits on `nextCommand()` for the command. **Not built**
-- The layout: a block `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "content": { "mod": "spec-flow" } }` in `sidebar-right`. **Not built**
+- The layout: the block `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }` is appended to the `children` of the stack `sidebar-right-tabs`. **Not built**
+  - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`. **Not built**
+  - A block added to the column itself makes a separate row, not a tab. **Not built**
   - The owner merges this change into the layout by hand, and the mod never edits a layout. **Not built**
-  - Space-patrol's tab strip adds a mod found in the column as a tab. **Not built**
+  - The tab strip shows each child of the stack as a tab. **Not built**
 - `init()` starts nothing while `checking()` is true. **Not built**
 - Precondition: two changes land in `~/Code/spec-flow/README.md`, "Progress log", in one spec-flow commit, before this mod's code does. **Not built**
-  - One says a `task_update`'s `metadata` holds only the keys that call set, merged as `TaskUpdate` merges, with a null key deleted. **Not built**
+  - One says a `task_update`'s `metadata` holds only the keys that call set, merged as `TaskUpdate` merges, with a null key deleted, and that the hook logs only a non-null `stage` and `round`. **Not built**
   - The other changes the bullet that says the Herdr reader "reads local files only". **Not built**
   - It must say the reader reads the log on the agent's machine, through Herdr, and writes nothing. **Not built**
 - The `exec` programs are for the planning step to pick, and each is a planning flag. **Not built**
@@ -327,6 +336,10 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 ## Watch out
 
 - `stamped_task_id` is a best guess; the contract names four wrong cases.
+- Spec-flow's hook (`~/Code/spec-flow/scripts/progress-log.sh`) logs only a non-null `stage` and `round`.
+  A deleted `stage` key never reaches the log, so a task cannot lose `stage` in a real log.
+  In Claude's own task list a task can lose `stage`, but the log never shows it, so the panel keeps that box.
+  Only the `deleted` status removes a box, and the rules on a lost `stage` and a null key stay as tolerance.
 - A missing `session_end` does not prove a session is live.
 - An agent that crashes leaves no `subagent_stop`, so its open span looks like a running agent.
 - `readTextFile` reads one file, and the `herdr` module has no call that lists a folder.
@@ -349,7 +362,8 @@ The rule's text is above.
 
 - Run a session at stage 3 of 6: six boxes in creation order, the third active with its agents. **Not built**
 - Log a task with no `stage` key: no box, no run. Then give it `stage`: a box from that line. **Not built**
-- Delete a task, or its `stage` key: its box goes, and the run test counts it as deleted. **Not built**
+- Delete a task: its box goes, and the run test counts it as deleted. **Not built**
+- Try a hand-made log line that deletes a `stage` key: the box goes, and the run test counts it as deleted. **Not built**
 - Make a stage task after all earlier ones are completed, deleted or no longer stage tasks: a new run starts. **Not built**
 - Log an update for an unseen task, and a `task_create` with no `task_id`: the panel does not change. **Not built**
 - Log a `metadata` with a null key: that key goes and the others stay. **Not built**
@@ -369,6 +383,14 @@ The rule's text is above.
 - Open a live session with a started agent and no stop: its row ticks and shows `running`. **Not built**
 - Log an agent with no stamp, or a stamp that names no box, a pending box or a skipped box: it is in its run's "Other agents". **Not built**
 - Log an agent before the first stage task: it is not shown. An agent from an earlier run shows under that run. **Not built**
+- Log a task, then `deleted`, then a later update or a `task_create` with the same `task_id`: it stays deleted and shows no box. **Not built**
+- Log a `subagent_start` with a missing `ts`, or one `Date.parse` cannot read: its row shows `no start recorded` and still sits in its stamped box. **Not built**
+- Log a `subagent_stop` with an unreadable `ts`: the row is stopped, not running, and its time is blank. **Not built**
+- Log an unreadable `ts` on a line that opens or closes a counted span: that box's time is blank. **Not built**
+- Make that line a run's first `in_progress` or last `completed`: the run's total is blank too. **Not built**
+- Open a live session with an open span whose start `ts` is unreadable: the box's time is blank. **Not built**
+- Open a dead session with an open span whose start `ts` is unreadable, and a closed span: the closed spans' time still shows. **Not built**
+- Log an unreadable `ts` on a repeated `in_progress` that starts no span: the box's time still shows. **Not built**
 - Log an `agent_call` with no `agent_id`, or an agent with no start: a row with `no start recorded` and no time. **Not built**
 - Log an agent with no `description`: its row has the type and time only. **Not built**
 - Log agents with start times out of file order: rows follow the start `ts`, no-start rows last, in a box and in "Other agents". **Not built**
@@ -451,7 +473,7 @@ The rule's text is above.
 - Fail a probe, listing or read after a good view: the view stays, with an error line, and retries at the next refresh. **Not built**
 - Open a remote space's tab: it shows that machine's session, reads again within 10 seconds, and at once on a status change. **Not built**
 - Hide Herdr's window: the clock stops and a remote tab stops reading. **Not built**
-- Merge the layout block: the panel is a tab in `sidebar-right` with the title `Spec flow` and a checklist icon. **Not built**
+- Merge the layout block into the stack's `children`: the panel is a tab beside the other tabs, with the title `Spec flow` and a checklist icon. **Not built**
 - Scroll to a far box, then log a line: the list reveals the active box by the smallest move, and a box in view does not move. **Not built**
 - Change the picker choice, tab, agent set or focused agent: the list reveals the active box, and an agent status change alone does not count. **Not built**
 - Scroll the list by hand, or fold a box by click or key, then log a line: the list stays put. Tabbing alone leaves following on. **Not built**
