@@ -104,16 +104,16 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - It has no fill, a 1 px `border` edge and an 8 px radius like the boxes, so it does not read as a control. **Not built**
   - It is one line at normal width, and wraps to more lines at large text or in a narrow panel. **Not built**
 - **Messages**, one text for each case that "Switch state" and "Which agent" name:
-  - A message is centered: a speech-bubble glyph in `muted`, a bold title, and a help line in `muted`. **Not built**
-  - It has no spinner and no animation. **Not built**
+  - A message is centered: a speech-bubble glyph in `muted`, a bold title, and a help line in `muted`.
+  - It has no spinner and no animation.
   - Log off: `The progress log is off` / `Turn it on with /spec-flow:progress-log on`, with no period after the command. **Not built**
   - The `progress/` folder missing: `No progress folder` / `Not installed, data folder gone, or nothing logged yet.` **Not built**
   - No session log: `No log for this session yet` / `The panel shows it when spec-flow logs its first line.` **Not built**
   - No stage task: `No spec-flow run in this session` / `Start a spec-flow stage and it shows here.` **Not built**
   - Only non-Claude agents: `No spec-flow log for this agent` / `Spec flow reads the logs of Claude agents.` **Not built**
   - No agent in the tab: `No agent in this tab` / `Open a Claude agent in this tab to see its run.` **Not built**
-  - First load, before the probe returns: `Looking for this agent's log` / `The panel shows the run when it finds the session.` **Not built**
-  - The first-load message has no loading cue beyond its words. **Not built**
+  - First load, before the probe returns: `Looking for this agent's log` / `The panel shows the run when it finds the session.`
+  - The first-load message has no loading cue beyond its words.
 - **Error line**: a strip with a 1 px `blocked` border, a 6 px radius, and a `surface` fill. **Not built**
   - It has 12 px `foreground` text, and a 14 px warning triangle at the left. **Not built**
   - Over a good view it reads `Could not read the log. This view may be old. Trying again.` **Not built**
@@ -147,7 +147,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 
 ## How it behaves
 
-- **Claude agent**: an agent whose `AgentInfo.app` is `"claude-code"` or whose `program.key` is `"claude"`. **Not built**
+- **Claude agent**: an agent whose `AgentInfo.app` is `"claude-code"` or whose `program.key` is `"claude"`.
   - This test is a build choice for planning to confirm. **Not built**
 - **Which agent**: the panel follows the active Herdr tab. **Not built**
   - It takes the focused pane's agent if that is a Claude agent, else the tab's only Claude agent. **Not built**
@@ -285,7 +285,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A scroll jumps and never animates. **Not built**
 - **Demo mode**: `herdr-app do spec-flow.demo` toggles it, and made-up data is drawn while it is on. **Not built**
   - Its data comes from the mod's code, never from the spec-flow data folder. **Not built**
-- **Keys**: none; `keys.json` does not change. **Not built**
+- **Keys**: none; `keys.json` does not change.
 
 ## Built from
 
@@ -297,7 +297,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A block added to the column itself makes a separate row, not a tab. **Not built**
   - The owner merges this change into the layout by hand, and the mod never edits a layout. **Not built**
   - The tab strip shows each child of the stack as a tab. **Not built**
-- `init()` starts nothing while `checking()` is true. **Not built**
+- `init()` starts nothing while `checking()` is true.
 - Precondition: two changes land in `~/Code/spec-flow/README.md`, "Progress log", in one spec-flow commit, before this mod's code does. **Not built**
   - One says a `task_update`'s `metadata` holds only the keys that call set, merged as `TaskUpdate` merges, with a null key deleted, and that the hook logs only a non-null `stage` and `round`. **Not built**
   - The other changes the bullet that says the Herdr reader "reads local files only". **Not built**
@@ -330,7 +330,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A content change can clamp the offset and cause a false pause. **Not built**
   - Such changes are a box removed, a fold, a run switch and a zoom change. **Not built**
   - Event sizes are window pixels. **Not built**
-- `install.sh` copies `mods/spec-flow` into `~/.config/herdr-app/mods/`, as space-patrol's does. **Not built**
+- `install.sh` copies `mods/spec-flow` into `~/.config/herdr-app/mods/`, as space-patrol's does.
 - Screenshots and `preview.png` use demo data only, since a log line can hold project text. **Not built**
 
 ## Watch out
@@ -485,7 +485,7 @@ The rule's text is above.
 - Watch an in-progress box: its mark does not animate. **Not built**
 - Check the `exec` programs: they run on macOS and Linux, and pids, folders and session ids pass as arguments. **Not built**
 - Check the contract: both precondition changes are in `~/Code/spec-flow/README.md` before this mod's code lands. **Not built**
-- Check the keys: the panel has none, and `keys.json` does not change. **Not built**
+- Check the keys: the panel has none, and `keys.json` does not change.
 - Run `herdr-app do spec-flow.demo`: demo data shows, and again hides it. **Not built**
 - Run the panel: no file in the spec-flow data folder or a project's profile changes. **Not built**
-- Run `./install.sh` then `herdr-app check ~/.config/herdr-app/mods/spec-flow`: it passes. **Not built**
+- Run `./install.sh` then `herdr-app check ~/.config/herdr-app/mods/spec-flow`: it passes.
