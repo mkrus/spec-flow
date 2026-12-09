@@ -76,7 +76,7 @@ export const viewKey = (tab, targets) => [tab, ...targets.map((t) => `${t.key}|$
 // The six switch-state checks, in order. `note` is true when the note shows above the view.
 export function decide({ candidates, shown, model, exists, on }) {
   if (shown) return shown.over ? { kind: "over", shown, note: !on } : { kind: "log", shown, model, note: !on };
-  if (candidates.length > 0) return { kind: "message", key: "noStage", note: !on };
-  if (!on) return { kind: "message", key: "logOff", note: false };
-  return { kind: "message", key: exists ? "noLog" : "noFolder", note: false };
+  if (candidates.length > 0) return { kind: "message", text: "noStage", note: !on };
+  if (!on) return { kind: "message", text: "logOff", note: false };
+  return { kind: "message", text: exists ? "noLog" : "noFolder", note: false };
 }

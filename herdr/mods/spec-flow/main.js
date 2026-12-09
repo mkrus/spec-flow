@@ -1,7 +1,8 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { checking, theme } from "herdr";
+import { checking, nextCommand, theme } from "herdr";
 import { followed, targets } from "./agents.js";
+import { COUNT, scenario } from "./demo.js";
 import { load } from "./load.js";
 import { mark, statusOf } from "./marks.js";
 import { message } from "./messages.js";
@@ -36,7 +37,7 @@ function firstBox(box, t) {
 const fixedRows = (...rows) => {
   const here = rows.filter(Boolean);
   if (here.length === 0) return null;
-  return div().id("fixed").flex_none().max_h(FIXED_CAP).overflow_y_scrollbar().child(v_flex().p(8).pb(0).gap(6).children(here));
+  return div().id("fixed").flex_none().max_h(FIXED_CAP).overflow_y_scroll().child(v_flex().p(8).pb(0).gap(6).children(here));
 };
 
 const list = (...children) => div().id("list").size_full().overflow_y_scrollbar().child(v_flex().p(8).gap(6).children(children));
@@ -49,6 +50,7 @@ export default class SpecFlow extends View {
     this.failed = false;
     this.chosen = new Map();
     this.picking = false;
+    this.demo = null;
     this.focus = cx.focus_handle();
     this.refresh = new Refresh({
       snapshot: () => this.snapshot(),
@@ -57,19 +59,38 @@ export default class SpecFlow extends View {
         this.failed = false;
       },
       begin: (snap) => this.begin(snap),
-      load: (cx, snap) => load(cx, this.source, snap.taken),
+      load: (cx, snap) => load(cx, this.demo?.source ?? this.source, snap.taken),
       show: (cx, result) => this.show(cx, result),
     });
     this.refresh.start(cx);
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const c = /^demo(\d*)$/.exec(String(await nextCommand()).split(".").pop());
+        if (c) this.setDemo(c[1] === "" ? (this.demo ? 0 : 1) : Number(c[1]));
+        cx.notify();
+      }
+    });
+  }
+
+  // `demo` toggles demo mode; `demoN` shows scenario N. The panel then ignores Herdr's agents and files.
+  setDemo(n) {
+    this.demo = n === 0 ? null : scenario(Math.min(n, COUNT), Date.now()) ?? this.demo;
+  }
+
+  // What the panel follows now: { tab, kind, agents, taken, sig }.
+  // Demo mode answers from demo.js, so every state shows whatever tab has focus.
+  follow() {
+    if (this.demo) return this.demo;
+    const now = followed();
+    if (now.kind !== "claude") return { ...now, taken: [], sig: "" };
+    return { ...now, taken: targets(now.agents), sig: now.agents.map((a) => `${a.address}:${a.status}`).join(",") };
   }
 
   // What the panel follows now, or null when no Claude agent is in the tab.
   snapshot() {
-    const now = followed();
+    const now = this.follow();
     if (now.kind !== "claude") return null;
-    const taken = targets(now.agents);
-    const sig = now.agents.map((a) => `${a.address}:${a.status}`).join(",");
-    return { tab: now.tab, taken, key: viewKey(now.tab, taken), sig };
+    return { tab: now.tab, taken: now.taken, key: viewKey(now.tab, now.taken), sig: now.sig };
   }
 
   // A new view key: the old picker state and the other choices of this tab go.
@@ -77,6 +98,9 @@ export default class SpecFlow extends View {
     this.picking = false;
     this.failed = false;
     for (const k of [...this.chosen.keys()]) if (k !== key && k.startsWith(`${tab},`)) this.chosen.delete(k);
+    if (!this.demo) return;
+    this.picking = this.demo.picking;
+    if (this.demo.choose) this.chosen.set(key, this.demo.choose);
   }
 
   // A good read replaces the view. A failed one keeps a good view of the same key and flags it.
@@ -112,17 +136,17 @@ export default class SpecFlow extends View {
 
   render(cx) {
     const t = theme();
-    const now = followed();
+    const now = this.follow();
     let body;
     let fixed = null;
     if (now.kind !== "claude") {
       body = message(now.kind, cx);
     } else {
       const old = this.failed ? errorStrip(OLD_VIEW_TEXT, t) : null;
-      const view = this.view?.key === viewKey(now.tab, targets(now.agents)) ? this.view : null;
+      const view = this.view?.key === viewKey(now.tab, now.taken) ? this.view : null;
       if (!view) body = message("loading", cx);
       else if (view.kind === "message") {
-        body = message(view.key, cx);
+        body = message(view.text, cx);
         fixed = fixedRows(view.note ? note(cx, t) : null, old);
       } else if (view.kind === "error") body = list(errorStrip(NO_VIEW_TEXT, t));
       else {

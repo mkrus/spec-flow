@@ -16,7 +16,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The tab has the title `Spec flow` and a checklist icon. **Not built**
 - **Fixed rows** above the list:
   - They do not scroll with the list. **Not built**
-  - The order is the note, then an error line over a good view, then the `Sessions` control. **Not built**
+  - The order is the note, then an error line over a good view, then the `Sessions` control.
   - They are capped at 40% of the panel's height, and scroll inside that cap. **Not built**
 - **Stage box**, one per stage task, in the order the tasks were created, which is the run's step order:
   - It shows, left to right: a status mark, the subject, the time, and a chevron if the box can fold. **Not built**
@@ -29,9 +29,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Pending: a hollow ring, `idle`.
   - In progress: a solid triangle pointing right, `working`, static and never animated.
   - Completed: a check, `done`.
-  - Skipped: a dash, `idle`. **Not built**
-  - No end recorded: a solid square, `blocked`. **Not built**
-  - An error line and an over-limit log: a warning triangle, an outline triangle with a bar, `blocked`. **Not built**
+  - Skipped: a dash, `idle`.
+  - No end recorded: a solid square, `blocked`.
+  - An error line and an over-limit log: a warning triangle, an outline triangle with a bar, `blocked`.
 - **Box look**:
   - An active box in a live session has a 1 px `accent` edge. **Not built**
   - A box with no end recorded, in a session that is not live, has the plain `border` edge. **Not built**
@@ -84,11 +84,11 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - It adds the year (`8 Dec 2025 14:05`) in an earlier year. **Not built**
   - A picker row's age is the time since the last write, rounded down. **Not built**
   - It shows `<1m ago` under 1 minute, `Nm ago` under 1 hour, `Nh ago` under 24 hours, and `Nd ago` from 24 hours. **Not built**
-- **Picker**: a list of sessions, with the heading `Choose a session`. **Not built**
-  - A row shows the project folder name in bold with the age at the right, and the cleaned stage subject on a second line. **Not built**
+- **Picker**: a list of sessions, with the heading `Choose a session`.
+  - A row shows the project folder name in bold with the age at the right, and the cleaned stage subject on a second line.
   - The subject stays on one line and is cut, so that rows have equal heights. **Not built**
-  - The row of the session now shown has the word `current` at the right end of its second line, in `muted`. **Not built**
-  - An over-limit row shows the warning triangle, the folder name and the age. **Not built**
+  - The row of the session now shown has the word `current` at the right end of its second line, in `muted`.
+  - An over-limit row shows the warning triangle, the folder name and the age.
   - It also shows the text `This log is over 1 MiB, so it is not shown.`, which wraps and is never cut. **Not built**
   - A click on a row shows that session. **Not built**
   - A click on an over-limit row shows its error line alone. **Not built**
@@ -96,33 +96,33 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - `Close`, or `Escape` while the panel has keyboard focus, shows the view that was there before the picker opened. **Not built**
   - When the picker is the first view and nothing was chosen yet, `Close` is hidden and `Escape` does nothing. **Not built**
   - The choice is kept in memory for that tab until the tab's agents change, and not across reloads. **Not built**
-- **Sessions control**: the text `Sessions`, an up-down chevron glyph before it, and the number of candidates (`Sessions 3`). **Not built**
+- **Sessions control**: the text `Sessions`, an up-down chevron glyph before it, and the number of candidates (`Sessions 3`).
   - It opens the picker again, has the label `Sessions, N candidates, choose another`, and sits in the fixed rows. **Not built**
-  - While the picker shows, the heading row replaces it. **Not built**
-  - An error line still shows above the heading row. **Not built**
-- **Note on top**: the text `Log is off: /spec-flow:progress-log on`, above the log or a message. **Not built**
-  - It has no fill, a 1 px `border` edge and an 8 px radius like the boxes, so it does not read as a control. **Not built**
+  - While the picker shows, the heading row replaces it.
+  - An error line still shows above the heading row.
+- **Note on top**: the text `Log is off: /spec-flow:progress-log on`, above the log or a message.
+  - It has no fill, a 1 px `border` edge and an 8 px radius like the boxes, so it does not read as a control.
   - It is one line at normal width, and wraps to more lines at large text or in a narrow panel. **Not built**
 - **Messages**, one text for each case that "Switch state" and "Which agent" name:
   - A message is centered: a speech-bubble glyph in `muted`, a bold title, and a help line in `muted`.
   - It has no spinner and no animation.
-  - Log off: `The progress log is off` / `Turn it on with /spec-flow:progress-log on`, with no period after the command. **Not built**
-  - The `progress/` folder missing: `No progress folder` / `Not installed, data folder gone, or nothing logged yet.` **Not built**
-  - No session log: `No log for this session yet` / `The panel shows it when spec-flow logs its first line.` **Not built**
-  - No stage task: `No spec-flow run in this session` / `Start a spec-flow stage and it shows here.` **Not built**
-  - Only non-Claude agents: `No spec-flow log for this agent` / `Spec flow reads the logs of Claude agents.` **Not built**
-  - No agent in the tab: `No agent in this tab` / `Open a Claude agent in this tab to see its run.` **Not built**
+  - Log off: `The progress log is off` / `Turn it on with /spec-flow:progress-log on`, with no period after the command.
+  - The `progress/` folder missing: `No progress folder` / `Not installed, data folder gone, or nothing logged yet.`
+  - No session log: `No log for this session yet` / `The panel shows it when spec-flow logs its first line.`
+  - No stage task: `No spec-flow run in this session` / `Start a spec-flow stage and it shows here.`
+  - Only non-Claude agents: `No spec-flow log for this agent` / `Spec flow reads the logs of Claude agents.`
+  - No agent in the tab: `No agent in this tab` / `Open a Claude agent in this tab to see its run.`
   - First load, before the probe returns: `Looking for this agent's log` / `The panel shows the run when it finds the session.`
   - The first-load message has no loading cue beyond its words.
-- **Error line**: a strip with a 1 px `blocked` border, a 6 px radius, and a `surface` fill. **Not built**
-  - It has 12 px `foreground` text, and a 14 px warning triangle at the left. **Not built**
-  - Over a good view it reads `Could not read the log. This view may be old. Trying again.` **Not built**
-  - With no good view it reads `Could not read the log. Trying again.` **Not built**
-  - With no good view it shows alone, as the same strip at the top of the list area. **Not built**
-  - It is then not a fixed row and not a centered message. **Not built**
+- **Error line**: a strip with a 1 px `blocked` border, a 6 px radius, and a `surface` fill.
+  - It has 12 px `foreground` text, and a 14 px warning triangle at the left.
+  - Over a good view it reads `Could not read the log. This view may be old. Trying again.`
+  - With no good view it reads `Could not read the log. Trying again.`
+  - With no good view it shows alone, as the same strip at the top of the list area.
+  - It is then not a fixed row and not a centered message.
   - It clears at the next good read. **Not built**
-  - A log over the limit, shown alone, reads `This log is over 1 MiB, so it is not shown.` **Not built**
-- **The command** `/spec-flow:progress-log on`, in the note and in the log-off message, is plain 12 px monospace text with no chip. **Not built**
+  - A log over the limit, shown alone, reads `This log is over 1 MiB, so it is not shown.`
+- **The command** `/spec-flow:progress-log on`, in the note and in the log-off message, is plain 12 px monospace text with no chip.
   - It is never ellipsized. **Not built**
   - It is one no-wrap element. **Not built**
   - If it does not fit the line it moves whole to its own line. **Not built**
@@ -285,15 +285,18 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Tabbing alone does not pause it, so a reveal may move a focused control. **Not built**
   - With two active boxes only the first is revealed, so the second can tick off screen. **Not built**
   - A scroll jumps and never animates. **Not built**
-- **Demo mode**: `herdr-app do spec-flow.demo` toggles it, and made-up data is drawn while it is on. **Not built**
-  - Its data comes from the mod's code, never from the spec-flow data folder. **Not built**
+- **Demo mode**: `herdr-app do spec-flow.demo` toggles it, and made-up data is drawn while it is on.
+  - Its data comes from the mod's code, never from the spec-flow data folder.
 - **Keys**: none; `keys.json` does not change.
 
 ## Built from
 
-- `mods/spec-flow/mod.json`: `place: "none"` and a palette entry for `spec-flow.demo`; `place` is a build choice for planning to confirm. **Not built**
+- `mods/spec-flow/mod.json`: `place: "none"` and a palette entry for `spec-flow.demo`; `place` is a build choice for planning to confirm.
   - `mod.json` names the tab icon, `stages.svg`, a checklist file in the mod folder, with its `"icon"` entry. **Not built**
-  - A shown copy waits on `nextCommand()` for the command. **Not built**
+  - A shown copy waits on `nextCommand()` for the command.
+  - `herdr-app do spec-flow.demoN` shows scenario N of `mods/spec-flow/demo.js`, from 1 up, with no click.
+  - A scenario stands in for the focused tab, the probe, the listing, the logs and the profile, so the focused tab does not matter.
+  - Its tab is a remote one, so the panel reads again every 10 seconds and shows a failed read as the error line.
 - The layout: the block `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }` is appended to the `children` of the stack `sidebar-right-tabs`. **Not built**
   - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`. **Not built**
   - A block added to the column itself makes a separate row, not a tab. **Not built**
@@ -406,8 +409,8 @@ The rule's text is above.
 - Reload with boxes and earlier runs open: all are folded. **Not built**
 - Check the chevron and hover: it points right closed and down open in `foreground`, and a hovered header or earlier-run line takes `hover`. **Not built**
 - View the five states in grayscale: five distinct shapes tell them apart. **Not built**
-- Check the mark colors: pending and skipped `idle`, in progress `working`, completed `done`, no end `blocked`. **Not built**
-- Trigger an error line and an over-limit log: each shows the outline warning triangle, not the in-progress triangle. **Not built**
+- Check the mark colors: pending and skipped `idle`, in progress `working`, completed `done`, no end `blocked`.
+- Trigger an error line and an over-limit log: each shows the outline warning triangle, not the in-progress triangle.
 - Open a live active box: it has the `accent` 1 px edge. **Not built**
 - Open a no-end box in a dead session: it has the plain `border` edge. **Not built**
 - Check the subjects: bold when active, regular `foreground` when done, regular `muted` when pending or skipped, and a no-end box in its earlier style. **Not built**
@@ -419,16 +422,16 @@ The rule's text is above.
 - Open a session log with the switch off: the log shows with the note on top, also for a log over 1 MiB. **Not built**
 - Use switch values `on`, `ON`, ` on` and no line: only the exact line turns it on. **Not built**
 - Open with no candidate log and the switch off: the log-off message shows, with or without a `progress/` folder. **Not built**
-- Open with the switch on and no candidate log: a missing and an existing `progress/` folder show their own messages. **Not built**
+- Open with the switch on and no candidate log: a missing and an existing `progress/` folder show their own messages.
 - Turn the log on with no `progress/` folder: the first log line shows within 10 seconds. **Not built**
-- Open candidates that all lack a stage task, or whose stage tasks were all deleted: the no-stage-task message shows, with the note above if the switch is off. **Not built**
+- Open candidates that all lack a stage task, or whose stage tasks were all deleted: the no-stage-task message shows, with the note above if the switch is off.
 - Read the profile: it comes from the probed session file's `cwd`, else the focused Claude pane's `cwd`, else the first Claude agent pane's, never a parent. **Not built**
 - Open a tab with only non-Claude agents, and then one with no agent: each shows its message. **Not built**
-- Check each message: title and help line as given, centered, with the glyph, no spinner. **Not built**
+- Check each message: title and help line as given, centered, with the glyph, no spinner.
 - Change tabs before the probe returns: the first-load message shows, never the other tab's view. **Not built**
 - Fail a read over a good view, then read well: the old-view error line shows, then clears. **Not built**
-- Fail the first load: the error line shows alone at the top of the list area, in the given style. **Not built**
-- Open a log over 1 MiB alone: its error text shows. **Not built**
+- Fail the first load: the error line shows alone at the top of the list area, in the given style.
+- Open a log over 1 MiB alone: its error text shows.
 - Open a tab with two Claude agents, one probe failing: both are probed, and the failed one adds its folder-match logs. **Not built**
 - Open a tab with a Claude agent and a shell, with the shell focused: the Claude agent's session shows. **Not built**
 - Focus a Claude pane in a tab with several: its session wins over the tab's other agents. **Not built**
@@ -436,23 +439,23 @@ The rule's text is above.
 - Start an agent with another config folder: it is found by the folder match. **Not built**
 - Use a pane `cwd` that is a subfolder of a log's `project`: no match. **Not built**
 - Check the log folder: it follows `CLAUDE_CODE_PLUGIN_CACHE_DIR`. **Not built**
-- Open two candidates with stage tasks: the picker lists them newest first, with the heading, a bold folder name, the age and the cleaned subject. **Not built**
-- Look at the shown session's row: `current` stands at the right end of its second line. **Not built**
+- Open two candidates with stage tasks: the picker lists them newest first, with the heading, a bold folder name, the age and the cleaned subject.
+- Look at the shown session's row: `current` stands at the right end of its second line.
 - Log `in_progress` on two stage tasks of a candidate: its row shows the subject of the most recent one, even if done now. **Not built**
 - Open a candidate where no stage task went `in_progress`: its row shows the first stage task's subject. **Not built**
-- Open one candidate with a stage task: its session shows with no picker and no control. **Not built**
+- Open one candidate with a stage task: its session shows with no picker and no control.
 - Open an over-limit candidate: it has an error row, a click shows its error alone, and the folder match finds it. **Not built**
 - Click a picker row, open the picker again, change agents, reload: the choice holds until the agents change and not across a reload. **Not built**
 - Press `Close` and `Escape` in the picker: the earlier view returns, and with the picker as the first view `Close` is hidden and `Escape` does nothing. **Not built**
-- Open `Sessions`: the up-down glyph, the word and the count show. **Not built**
+- Open `Sessions`: the up-down glyph, the word and the count show.
 - Read its label: `Sessions, N candidates, choose another`. **Not built**
-- Open the picker: the heading row replaces `Sessions`. **Not built**
-- Open the picker with an error line and the switch off: no note shows, and the error line stays above the heading row. **Not built**
+- Open the picker: the heading row replaces `Sessions`.
+- Open the picker with an error line and the switch off: no note shows, and the error line stays above the heading row.
 - Scroll the list: the fixed rows stay put. **Not built**
-- Show the note, an error line over a good view and `Sessions`: they stand in that order. **Not built**
+- Show the note, an error line over a good view and `Sessions`: they stand in that order.
 - Fill the fixed rows past 40% of the panel's height: they stop at the cap and scroll inside it. **Not built**
-- Read the note: its text is as given. **Not built**
-- Look at the note: no fill, a 1 px `border` edge and an 8 px radius. **Not built**
+- Read the note: its text is as given.
+- Look at the note: no fill, a 1 px `border` edge and an 8 px radius.
 - Narrow the panel or enlarge the text: the note wraps to more lines. **Not built**
 - Check the command: plain 12 px monospace, never ellipsized, whole on its own line when it does not fit. **Not built**
 - Read the project text on screen: only subjects, types, descriptions, folder names and picker subjects. **Not built**
@@ -489,6 +492,6 @@ The rule's text is above.
 - Check the `exec` programs: they run on macOS and Linux, and pids, folders and session ids pass as arguments. **Not built**
 - Check the contract: both precondition changes are in `~/Code/spec-flow/README.md` before this mod's code lands. **Not built**
 - Check the keys: the panel has none, and `keys.json` does not change.
-- Run `herdr-app do spec-flow.demo`: demo data shows, and again hides it. **Not built**
+- Run `herdr-app do spec-flow.demo`: demo data shows, and again hides it.
 - Run the panel: no file in the spec-flow data folder or a project's profile changes. **Not built**
 - Run `./install.sh` then `herdr-app check ~/.config/herdr-app/mods/spec-flow`: it passes.
