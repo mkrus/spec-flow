@@ -1,5 +1,5 @@
 #!/bin/bash
-# Appends one JSON line per task or agent event. Never prints, never fails.
+# Appends one JSON line per task, agent or session event. Never prints, never fails.
 exec 2>/dev/null
 [ -n "$CLAUDE_PROJECT_DIR" ] || exit 0
 grep -Eq '^- Progress log: on[[:space:]]*$' "$CLAUDE_PROJECT_DIR/.claude/agent-profile.md" || exit 0
@@ -17,6 +17,7 @@ out=$(printf '%s' "$input" | jq -r --arg stamp "$stamp" '
   def clean: with_entries(select(.value != null));
   def obj: if type == "object" then . else {} end;
   def str: if . == null then null else tostring end;
+  walk(if . == "" then null else . end) |
   (.tool_input | obj) as $i | (.tool_response | obj) as $r
   | (if ($i.metadata | type) == "object" then ($i.metadata | {stage, round} | clean) else {} end) as $m
   | (if $m == {} then null else $m end) as $meta
@@ -33,6 +34,10 @@ out=$(printf '%s' "$input" | jq -r --arg stamp "$stamp" '
       {event: "subagent_start", agent_id: .agent_id, agent_type: .agent_type}
     elif .hook_event_name == "SubagentStop" then
       {event: "subagent_stop", agent_id: .agent_id, agent_type: .agent_type}
+    elif .hook_event_name == "SessionStart" then
+      {event: "session_start", source: .source}
+    elif .hook_event_name == "SessionEnd" then
+      {event: "session_end", reason: .reason}
     else empty end) as $ev
   | (if $ev.event == "task_update" and $ev.task_id != null then
       if $ev.status == "in_progress" then "set:" + $ev.task_id
