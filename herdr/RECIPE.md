@@ -322,7 +322,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - The layout: a block is appended to the `children` of the stack `sidebar-right-tabs`.
   - The block is `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }`.
   - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`.
-  - A block added to the column itself makes a separate row, not a tab.
+  - With space-patrol's setting "Right sidebar panels in tabs" on, a block added to the column itself joins the stack as a tab.
+    With it off, every block of the column, the stack's too, is a separate row.
   - The owner merges this change into the layout by hand, and the mod never edits a layout.
   - The tab strip shows each child of the stack as a tab.
 - `init()` starts nothing while `checking()` is true.
@@ -379,7 +380,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - `boxes.js`, `agents-view.js`, `runs-view.js`, `picker.js`, `strip.js`, `messages.js`, `marks.js` and `control.js` draw; `box-text.js`, `runs-text.js` and `fmt.js` make their text.
   - `agents.js` finds the tab's agents; `demo.js` holds the demo scenarios and a fake `Source`.
 - `install.sh` copies `mods/spec-flow` into `~/.config/herdr-app/mods/`, as space-patrol's does.
-- Screenshots and `preview.png` use demo data only, since a log line can hold project text. **Not built**
+- Screenshots and `preview.png` use demo data only, since a log line can hold project text.
 
 ## Watch out
 
