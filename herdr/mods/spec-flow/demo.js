@@ -246,11 +246,88 @@ function history(now) {
   return w.lines;
 }
 
+// The stage names of a long run. `tag` gives the task ids, so a run can have its own.
+const STAGES = [
+  ["Clarify the request", "clarify"], ["Write the spec", "spec"], ["Review the spec", "spec-review"], ["Design the screens", "design"],
+  ["Review the design", "design-review"], ["Plan the work", "plan"], ["Review the plan", "plan-review"], ["Build step 1: the model", "build"],
+  ["Build step 2: the storage", "build"], ["Build step 3: the screens", "build"], ["Build step 4: the sync job", "build"],
+  ["Build step 5: the settings form", "build"], ["Review the build", "build-review"], ["Fix the review findings", "fix"],
+  ["Document the change", "docs"], ["Review the docs", "docs-review"],
+];
+
+const longRun = () => Array.from({ length: 30 }, (_, i) => STAGES[i] ?? [`Build step ${i - 5}: part ${i - 5}`, "build"]);
+
+// A live session of 30 stages whose 24th is active, far below the fold of a panel of normal height.
+function tower(now) {
+  const w = writer(now, "tower-main", `${ROOT}/tower`);
+  longRun().forEach(([subject, stage], i) => w.create(2 * HOUR, `w${i + 1}`, subject, stage));
+  for (let i = 0; i < 23; i++) {
+    w.update(2 * HOUR - (i * 4 + 1) * MIN, `w${i + 1}`, "in_progress");
+    w.update(2 * HOUR - (i * 4 + 3) * MIN, `w${i + 1}`, "completed");
+  }
+  w.update(30 * MIN, "w24", "in_progress");
+  w.call(29 * MIN, "v1", "spec-flow:coding", "Build the settings form with its field checks", "w24");
+  w.start(29 * MIN, "v1", "spec-flow:coding", "w24");
+  w.call(8 * MIN, "v2", "spec-flow:review", "Check the form against the screen design", "w24");
+  w.start(8 * MIN, "v2", "spec-flow:review", "w24");
+  return w.lines;
+}
+
+// A live session whose active box has 14 agents, so the box is taller than the list.
+function giant(now) {
+  const w = writer(now, "giant-main", `${ROOT}/giant`);
+  STAGES.slice(0, 6).forEach(([subject, stage], i) => w.create(2 * HOUR, `g${i + 1}`, subject, stage));
+  for (let i = 0; i < 3; i++) {
+    w.update(2 * HOUR - (i * 8 + 1) * MIN, `g${i + 1}`, "in_progress");
+    w.update(2 * HOUR - (i * 8 + 7) * MIN, `g${i + 1}`, "completed");
+  }
+  w.update(40 * MIN, "g4", "in_progress");
+  for (let i = 0; i < 14; i++) {
+    const id = `q${i + 1}`;
+    w.call((39 - i) * MIN, id, "spec-flow:coding", `Check screen ${i + 1} of the design against the build, and write down each part that does not match`, "g4");
+    w.start((39 - i) * MIN, id, "spec-flow:coding", "g4");
+    if (i < 8) w.stop((30 - i) * MIN, id, "spec-flow:coding", "g4");
+  }
+  return w.lines;
+}
+
+// A session that grows by one stage every read. The lines come in `cuts` steps: a step ends the active stage and starts the next, with agents.
+// `lines` holds every step's lines, and `cuts[k]` is how many show at step k.
+function spiral(now) {
+  const w = writer(now, "spiral-main", `${ROOT}/spiral`);
+  const STEPS = 5;
+  const at = (k) => (STEPS - k) * 10000;
+  longRun().forEach(([subject, stage], i) => w.create(HOUR, `s${i + 1}`, subject, stage));
+  for (let i = 0; i < 20; i++) {
+    w.update(HOUR - (i * 2 + 1) * MIN, `s${i + 1}`, "in_progress");
+    w.update(HOUR - (i * 2 + 2) * MIN, `s${i + 1}`, "completed");
+  }
+  const cuts = [w.lines.length];
+  w.update(at(0) + 3000, "s21", "in_progress");
+  cuts.push(w.lines.length);
+  for (let k = 1; k < STEPS; k++) {
+    const box = `s${20 + k}`;
+    const next = `s${21 + k}`;
+    w.call(at(k), `p${k}a`, "spec-flow:coding", `Build part ${k} of the screens`, box);
+    w.start(at(k), `p${k}a`, "spec-flow:coding", box);
+    w.call(at(k) - 1000, `p${k}b`, "spec-flow:review", `Check part ${k} against the design`, box);
+    w.start(at(k) - 1000, `p${k}b`, "spec-flow:review", box);
+    cuts.push(w.lines.length);
+    w.stop(at(k) - 2000, `p${k}a`, "spec-flow:coding", box);
+    w.stop(at(k) - 2000, `p${k}b`, "spec-flow:review", box);
+    w.update(at(k) - 2000, box, "completed");
+    w.update(at(k) - 2000, next, "in_progress");
+    cuts.push(w.lines.length);
+  }
+  return { lines: w.lines, cuts };
+}
+
 const text = (lines) => lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
 
 // One listed file: `ago` is the last write; `lines` give the text, `size` the listed size when it is not the text's.
-function file(session, project, ago, lines, size = null) {
-  return { session, project, ago, lines, size };
+// `cuts` makes the log grow: each list call shows `cuts[k]` lines, one more step than the call before, up to the last.
+function file(session, project, ago, lines, size = null, cuts = null) {
+  return { session, project, ago, lines, size, cuts };
 }
 
 const WORLDS = {
@@ -279,6 +356,21 @@ const WORLDS = {
     files: [file("harbor-main", `${ROOT}/harbor`, MIN, history(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/harbor`, focused: true, probe: "harbor-main" }],
   }),
+  tower: (now) => ({
+    files: [file("tower-main", `${ROOT}/tower`, MIN, tower(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/tower`, focused: true, probe: "tower-main" }],
+  }),
+  giant: (now) => ({
+    files: [file("giant-main", `${ROOT}/giant`, MIN, giant(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/giant`, focused: true, probe: "giant-main" }],
+  }),
+  spiral: (now) => {
+    const grown = spiral(now);
+    return {
+      files: [file("spiral-main", `${ROOT}/spiral`, MIN, grown.lines, null, grown.cuts)],
+      targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/spiral`, focused: true, probe: "spiral-main" }],
+    };
+  },
   ahead: (now) => ({
     files: [file("ahead-main", `${ROOT}/ahead`, MIN, ahead(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/ahead`, focused: true, probe: "ahead-main" }],
@@ -318,6 +410,9 @@ const SCENARIOS = [
   { name: "done boxes open", world: "single", unfold: true },
   { name: "earlier runs", world: "history" },
   { name: "earlier runs open", world: "history", openRuns: true, unfold: true },
+  { name: "active box below the fold", world: "tower" },
+  { name: "box taller than the list", world: "giant" },
+  { name: "log that grows, one step each read", world: "spiral" },
 ];
 
 export const COUNT = SCENARIOS.length;
@@ -345,14 +440,23 @@ export class DemoSource {
     if (this.fail === "always" || (this.fail === "after" && this.lists > 1)) throw new Error("The demo listing fails");
     if (!this.data.files) return { exists: false, dir: null, files: [] };
     const files = this.data.files.map((f) => ({
-      session: f.session, file: `${f.session}.jsonl`, size: f.size ?? text(f.lines).length, mtimeMs: f.at, project: f.project,
+      session: f.session, file: `${f.session}.jsonl`, size: f.size ?? text(this.shown(f)).length, mtimeMs: f.at + this.step(f) * 1000, project: f.project,
     }));
     return { exists: true, dir: DIR, files };
   }
 
   async log(_cx, _machine, _dir, entry) {
     const f = this.byFile.get(entry.file);
-    return f ? text(f.lines) : null;
+    return f ? text(this.shown(f)) : null;
+  }
+
+  // A growing log is at step `lists - 1`, up to its last cut.
+  step(f) {
+    return f.cuts ? Math.min(this.lists - 1, f.cuts.length - 1) : 0;
+  }
+
+  shown(f) {
+    return f.cuts ? f.lines.slice(0, f.cuts[this.step(f)]) : f.lines;
   }
 
   async profile() {

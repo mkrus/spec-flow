@@ -271,13 +271,14 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A probe that runs and finds no session file falls back with no error line. **Not built**
 - **Following the active box**:
   - A session change is the first draw, a picker choice, or a tab change. **Not built**
+  - It is also the box list coming back after a picker, a message or an error replaced it, with no new session chosen. **Not built**
   - It is also a change in the set of agents in the tab, or in which of them is the tab's focused agent. **Not built**
   - A change in an agent's status is not a session change. **Not built**
   - The steps below run on each new line in the shown session's log, and on each session change, in this order. **Not built**
     1. On a session change, or when a box turns active at this line, clear the paused flag and record the current offset. **Not built**
        A box that turns active again after a status change counts. **Not built**
     2. Otherwise, if the current offset differs from the recorded offset, set the paused flag. **Not built**
-    3. If not paused, reveal the first active box with the smallest scroll that shows it. **Not built**
+    3. If not paused, reveal the first active box with the smallest scroll that shows it.
        A box already in view does not move. **Not built**
        On a session change with no active box, scroll to the top instead. **Not built**
        A log line with no active box moves nothing. **Not built**
@@ -299,6 +300,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - `herdr-app do spec-flow.demoN` shows scenario N of `mods/spec-flow/demo.js`, from 1 up, with no click.
   - A scenario stands in for the focused tab, the probe, the listing, the logs and the profile, so the focused tab does not matter.
   - Its tab is a remote one, so the panel reads again every 10 seconds and shows a failed read as the error line.
+  - Scenarios 23 to 25 show an active box below the fold, a box taller than the list, and a log that grows by one step at each read.
 - The layout: the block `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }` is appended to the `children` of the stack `sidebar-right-tabs`. **Not built**
   - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`. **Not built**
   - A block added to the column itself makes a separate row, not a tab. **Not built**
@@ -332,10 +334,16 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A cut line has no tooltip; a tooltip with the full text is a pointer extra the build may add. **Not built**
   - The focus ring: gpui-kit has no outline or offset, so one hint is a wrapper with 2 px of padding and a 2 px `foreground` border. **Not built**
   - As the list's direct child, the wrapper sits inside the child's bounds and does not clip at the list's edge. **Not built**
-  - For a box taller than the list, the reveal gives what `scroll_to_item` gives; the top of the box at the top of the list is the expected result. **Not built**
+  - For a box taller than the list, the reveal gives what `scroll_to_item` gives, which is the top of the box at the top of the list.
   - With several agents probed, the profile folder comes from the session file of the agent first in the order the profile rule uses. **Not built**
   - It is a build choice, not settled elsewhere. **Not built**
-  - The recorded offset of step 4 is read after the panel's own `scroll_to_item` has run, also after the scroll to the top. **Not built**
+  - The recorded offset of step 4 is read in the second render after the request, also after the scroll to the top.
+    The first render draws the change and its layout runs the request, and the first render starts one timer that fires once and asks for the second.
+    Only a render starts it, so at most two renders follow each request, and no polling runs whether the window is hidden or not.
+    The second render reads the offset of that layout.
+  - The same read follows a line that leaves following on, and a zoom, text size or list size change, so a clamp is not read as a user scroll.
+    Until that read has run, a step adopts the offset and does not compare it. **Not built**
+  - The list's children are a 2 px spacer, then the boxes, so `scroll_to_item(0)` shows the top and box i is child i + 1. **Not built**
   - A content change can clamp the offset and cause a false pause. **Not built**
   - Such changes are a box removed, a fold, a run switch and a zoom change. **Not built**
   - Event sizes are window pixels. **Not built**

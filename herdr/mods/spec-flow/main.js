@@ -1,9 +1,10 @@
 import { View, div } from "gpui-kit";
-import { v_flex } from "gpui-base";
+import { ScrollHandle, v_flex } from "gpui-base";
 import { checking, nextCommand, settings, theme, window } from "herdr";
 import { followed, targets } from "./agents.js";
 import { otherAgents } from "./agents-view.js";
 import { foldable } from "./box-text.js";
+import { folded, initial, moved, settled, step } from "./follow.js";
 import { stageBox } from "./boxes.js";
 import { COUNT, scenario } from "./demo.js";
 import { load } from "./load.js";
@@ -19,6 +20,7 @@ import { errorStrip, note } from "./strip.js";
 
 const FIXED_CAP = "40%";
 const CLOCK_MS = 5000;
+const TOP_GAP = 2;
 const OLD_VIEW_TEXT = "Could not read the log. This view may be old. Trying again.";
 const NO_VIEW_TEXT = "Could not read the log. Trying again.";
 
@@ -29,7 +31,13 @@ const fixedRows = (...rows) => {
   return div().id("fixed").flex_none().max_h(FIXED_CAP).overflow_y_scroll().child(v_flex().p(8).pb(0).gap(6).children(here));
 };
 
-const list = (...children) => div().id("list").size_full().overflow_y_scrollbar().child(v_flex().p(8).gap(6).children(children.filter(Boolean)));
+// The children of the scroll area are a spacer, then the boxes, so `scroll_to_item(i + 1)` reaches box i.
+// The spacer and the gap make the 8 px above the first box, and `scroll_to_item(0)` shows them.
+// Each child keeps its height, since a box clips its content and a flex child that clips could shrink.
+const list = (scroll, onSize, ...children) => v_flex().id("list").size_full().overflow_y_scrollbar().px(8).pb(8).gap(6)
+  .track_scroll(scroll).on_size_change(onSize)
+  .child(div().flex_none().h(TOP_GAP))
+  .children(children.filter(Boolean).map((c) => c.flex_none()));
 
 export default class SpecFlow extends View {
   init(_props, cx) {
@@ -44,12 +52,18 @@ export default class SpecFlow extends View {
     this.open = new Set();
     this.openRuns = new Set();
     this.runsWidth = null;
+    this.scroll = ScrollHandle.new();
+    this.pin = initial();
+    this.look = null;
+    this.armed = false;
+    this.onSize = (_size, cx) => this.layoutMoved(cx);
     this.focus = cx.focus_handle();
     this.refresh = new Refresh({
       snapshot: () => this.snapshot(),
       clear: () => {
         this.view = null;
         this.failed = false;
+        this.pin = initial();
       },
       begin: (snap) => this.begin(snap),
       load: (cx, snap) => load(cx, this.demo?.source ?? this.source, snap.taken),
@@ -84,6 +98,7 @@ export default class SpecFlow extends View {
 
   // What the panel follows now, or null when no Claude agent is in the tab.
   snapshot() {
+    if (this.watchLook()) this.refresh?.cx?.notify();
     const now = this.follow();
     if (now.kind !== "claude") return null;
     return { tab: now.tab, taken: now.taken, key: viewKey(now.tab, now.taken), sig: now.sig };
@@ -109,13 +124,75 @@ export default class SpecFlow extends View {
   fold(key, want, cx) {
     if (want) this.open.add(key);
     else this.open.delete(key);
+    this.pin = folded(this.pin);
     cx.notify();
   }
 
   foldRun(key, want, cx) {
     if (want) this.openRuns.add(key);
     else this.openRuns.delete(key);
+    this.pin = folded(this.pin);
     cx.notify();
+  }
+
+  // What is on the list for the tab now: the loaded view of the current view key, or null.
+  listed(now) {
+    if (now.kind !== "claude") return null;
+    return this.view?.key === viewKey(now.tab, now.taken) ? this.view : null;
+  }
+
+  // The shown log, or null while a picker, a message, an error or nothing is on the list.
+  shownLog() {
+    const view = this.listed(this.follow());
+    if (view?.kind !== "sessions") return null;
+    const a = arrange(view.items, this.chosen.get(view.key), this.picking);
+    if (a.picker || a.shown?.view.kind !== "log") return null;
+    return { view, item: a.shown };
+  }
+
+  // Runs the follow rules for a new line in the shown log or a session change, and asks for the scroll they give.
+  // Box i is child i + 1 of the list, after the spacer; child 0 is the top.
+  followStep(cx) {
+    const shown = this.shownLog();
+    let input = null;
+    if (shown) {
+      const { view, item } = shown;
+      const boxes = item.view.model.last?.boxes ?? [];
+      const at = boxes.map((b) => statusOf(b) === "active");
+      const first = at.indexOf(true);
+      input = {
+        session: `${view.key}|${item.id}`,
+        sig: `${item.c.entry.size}|${item.c.entry.mtimeMs}`,
+        active: boxes.filter((_b, i) => at[i]).map((b) => b.id),
+        index: first < 0 ? -1 : first + 1,
+        offset: this.scroll.offset().y,
+      };
+    }
+    const r = step(this.pin, input);
+    this.pin = r.s;
+    if (r.reveal !== null) this.scroll.scroll_to_item(r.reveal);
+    if (r.record) this.armed = false;
+  }
+
+  // The list's size changed: the layout may have clamped the offset.
+  layoutMoved(cx) {
+    this.pin = moved(this.pin);
+    this.armed = false;
+    cx.notify();
+  }
+
+  // A zoom or text size change can clamp the offset too. True when the look changed.
+  watchLook() {
+    const s = settings();
+    const look = `${s.zoom}|${s.font_size}|${s.ui_font_size}`;
+    const first = this.look === null;
+    if (look === this.look) return false;
+    this.look = look;
+    // `pin` is unset during a check, where `init` returns early.
+    if (first || !this.pin) return false;
+    this.pin = moved(this.pin);
+    this.armed = false;
+    return true;
   }
 
   // The width the earlier-run lines have, in window px.
@@ -137,6 +214,7 @@ export default class SpecFlow extends View {
       this.view = { kind: "error", key: snap.key };
       this.failed = false;
     }
+    this.followStep(cx);
     cx.notify();
   }
 
@@ -154,6 +232,7 @@ export default class SpecFlow extends View {
     this.chosen.set(this.view.key, id);
     this.picking = false;
     this.focus.focus();
+    this.followStep(cx);
     cx.notify();
   }
 
@@ -164,6 +243,7 @@ export default class SpecFlow extends View {
     if (!arrange(view.items, this.chosen.get(view.key), this.picking).close) return;
     this.picking = false;
     this.focus.focus();
+    this.followStep(cx);
     cx.notify();
   }
 
@@ -183,35 +263,46 @@ export default class SpecFlow extends View {
   render(cx) {
     const t = theme();
     const now = this.follow();
+    this.watchLook();
+    // The pending offset is read in the second render after a request or a layout change.
+    // The first render draws the change and its layout runs it, and starts a timer that fires once and asks for the second.
+    // Only a render starts it, so at most two renders follow each request, and a step adopts the offset until the read.
+    if (this.pin?.pending) {
+      if (this.armed) this.pin = settled(this.pin, this.scroll.offset().y);
+      else {
+        this.armed = true;
+        cx.timer.after(0, (cx) => cx.notify());
+      }
+    }
     let body;
     let fixed = null;
     if (now.kind !== "claude") {
       body = message(now.kind, cx);
     } else {
       const old = this.failed ? errorStrip(OLD_VIEW_TEXT, t) : null;
-      const view = this.view?.key === viewKey(now.tab, now.taken) ? this.view : null;
+      const view = this.listed(now);
       if (!view) body = message("loading", cx);
       else if (view.kind === "message") {
         body = message(view.text, cx);
         fixed = fixedRows(view.note ? note(cx, t) : null, old);
-      } else if (view.kind === "error") body = list(errorStrip(NO_VIEW_TEXT, t));
+      } else if (view.kind === "error") body = list(this.scroll, this.onSize, errorStrip(NO_VIEW_TEXT, t));
       else {
         const items = view.items;
         const a = arrange(items, this.chosen.get(view.key), this.picking);
         const shown = a.shown?.view;
-        const close = a.close ? (_e, cx) => { this.picking = false; this.focus.focus(); cx.notify(); } : null;
-        const open = (_e, cx) => { this.picking = true; this.focus.focus(); cx.notify(); };
+        const close = a.close ? (_e, cx) => { this.picking = false; this.focus.focus(); this.followStep(cx); cx.notify(); } : null;
+        const open = (_e, cx) => { this.picking = true; this.focus.focus(); this.followStep(cx); cx.notify(); };
         const bar = a.picker ? pickerHeading(t, close) : a.control ? sessionsControl(items.length, t, open) : null;
         fixed = fixedRows(!a.picker && shown?.note ? note(cx, t) : null, old, bar);
         if (a.picker) {
           const at = Date.now();
-          body = list(...items.map((i) => pickerRow(i, i.id === a.shown?.id, at, t, (_e, cx) => this.choose(i.id, cx))));
-        } else if (shown.kind === "over") body = list(errorStrip(OVER_TEXT, t));
+          body = list(this.scroll, this.onSize, ...items.map((i) => pickerRow(i, i.id === a.shown?.id, at, t, (_e, cx) => this.choose(i.id, cx))));
+        } else if (shown.kind === "over") body = list(this.scroll, this.onSize, errorStrip(OVER_TEXT, t));
         else {
           const at = Date.now();
           const last = shown.model.last;
           const mine = (b) => `${view.key}|${a.shown.id}|${b.id}`;
-          body = list(...last.boxes.map((b) => stageBox(b, t, cx, at, this.open.has(mine(b)), (want, cx) => this.fold(mine(b), want, cx))),
+          body = list(this.scroll, this.onSize, ...last.boxes.map((b) => stageBox(b, t, cx, at, this.open.has(mine(b)), (want, cx) => this.fold(mine(b), want, cx))),
             otherAgents(last.others, at, t, cx, "last"), this.earlier(shown.model, mine, view.key, a.shown.id, at, t, cx));
         }
       }
