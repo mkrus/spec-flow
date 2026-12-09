@@ -181,7 +181,7 @@ The log mirrors the task list and adds the agent events.
   It makes the rule "A key is left out when the event has no value for it" true.
 - `ts`, `session`, `project` and `event` are never empty.
   The hook writes nothing when `CLAUDE_PROJECT_DIR` is empty, or when the session id is empty or fails `^[A-Za-z0-9_-]+$`.
-- **Not built.** The log is a contract.
+- The log is a contract.
   A reader may rely on the file location, the line shape, the keys and the events in this section.
   A change to them is a change to the contract, and this README is where it is stated.
   The contract covers `stamped_task_id` and its meaning, not the accuracy of its value.
