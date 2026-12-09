@@ -197,7 +197,8 @@ The log mirrors the task list and adds the agent events.
 - **Not built.** The first reader is a Herdr mod in its own repository, apart from this plugin.
   It reads local files only.
   Its rules are in that repository, not here.
-- **Not built.** The link to the mod's repository, and later views such as a kanban board or a gantt chart.
+- **Not built.** The link to the mod's repository, and a later kanban board view.
+  The gantt chart has its own rules in "Progress chart".
 - After the coordinator finds the request, it creates one task for every stage of the run.
   The pending tasks are the next steps.
   A skipped stage is set to completed, with "skipped" in its subject.
@@ -267,6 +268,78 @@ The log mirrors the task list and adds the agent events.
   The output names the path and says `off`.
 - The coordinator creates and updates the stage tasks of `feature` and `repeated-code-review-and-fix` whether the log is on or off.
 - `PROFILE-TEMPLATE.md` has the "Progress log" heading, with the line set to `off`.
+
+### Progress chart
+
+- **Not built.** The `documentation` agent makes a Mermaid gantt chart of a run, at milestone end.
+  It makes the chart when the option is on, the log is on, and the log has data for a `feature` run.
+  The `feature` skill stops at hand-over and does not make it.
+  The coordinator runs the agent after coding.
+- **Not built.** The option is the profile line `- Progress chart: on`, under the heading "Progress log".
+  It is read like the log switch.
+  Only a line that is exactly `- Progress chart: on` is on, and trailing white space is ignored.
+  A missing line, a missing profile or any other value means off, and is not a gap for an agent to report.
+  The chart also needs `- Progress log: on`.
+  With the log not on, there is no chart, and the agent says so under "Skipped" in its report.
+- **Not built.** A shell script in `scripts/` builds the chart, and has its own test.
+  The `documentation` agent runs it.
+  The log contract does not change.
+- **Not built.** The script finds the data folder as follows.
+  It uses `CLAUDE_PLUGIN_DATA` when set.
+  Otherwise it uses the contract's lookup: `<plugins root>/data/<id>/`, with the plugins root from `CLAUDE_CODE_PLUGIN_CACHE_DIR`, else `~/.claude/plugins`.
+  As a best effort, when `CLAUDE_CODE_PLUGIN_CACHE_DIR` is not set and `CLAUDE_CONFIG_DIR` is set, the plugins root is `$CLAUDE_CONFIG_DIR/plugins`.
+  This `CLAUDE_CONFIG_DIR` part is outside the contract.
+  The script builds `<id>` from the `name` in `.claude-plugin/plugin.json` and the top-level `name` in `.claude-plugin/marketplace.json`, both in the plugin root, which is the parent of `scripts/`.
+  It joins them as `<plugin>@<marketplace>`, then replaces each character other than a letter, digit, `_` or `-` with `-`.
+- **Not built.** The script reads the session files that hold the project.
+  The brief gives the project folder: the folder of the main session, which is the value of the `project` key.
+  The script does not read `CLAUDE_PROJECT_DIR`, because an agent's shell may not have it, and a worktree folder differs from the key.
+  It keeps the lines whose `project` equals that folder exactly, from all session files.
+- **Not built.** The span starts at the `ts` of the last `task_create` line whose `metadata.stage` is `clarify`.
+  That task is the first stage task of the last `feature` run.
+  The span runs until now, so it includes later sessions of the same project.
+  With no such `task_create`, there is no `feature` run, so there is no chart, and the agent says so under "Skipped".
+  No log file, no line for the project, and no `clarify` task all count as no log data.
+- **Not built.** The script identifies a task by `session` plus `task_id`, because task ids are per session.
+  It joins a `task_update` to its `task_create` only inside one session.
+  Every task created in the span gets a section of the chart, titled with its latest subject, whether or not it has `metadata.stage`.
+  A task's bars are its segments.
+  A segment starts at each `task_update` with status `in_progress`.
+  It ends at the next `task_update` of that task with any other status, or at the next `in_progress` update, whichever comes first.
+  So each review round, and a stage reopened after `completed`, is a segment of its own.
+  A segment is labeled with the subject that the task has at its start.
+  A subject set by the opening update itself counts, so a round is never labeled with the previous round's subject.
+  A task with no `in_progress` update gets one segment, from its `task_create` to its first update with another status.
+  A task that is created and never updated is included.
+  Its one segment is open, and runs to the end of the span.
+- **Not built.** Every agent in the span gets a bar, labeled with its agent type, in the section of its stamp.
+  The stamp is the task in `stamped_task_id` on its `subagent_start`, in the same session.
+  An agent goes in a section titled "Agents" when it has no stamp, or when its stamp names a task that is not in the span or not in the log.
+  It starts at `subagent_start` and ends at the `subagent_stop` with the same `agent_id`.
+  The chart holds no `Agent` call description and no project path.
+  The time axis is wall clock in UTC, and each bar's label holds its duration.
+- **Not built.** An open bar is a segment with no ending update, or an agent with no `subagent_stop`.
+  It ends at the last `ts` of the kept lines, not at now, so the output is the same on each run.
+  An incomplete log is a log with a `feature` run and at least one open bar.
+  It gives a chart with a one-line note under it that names what is open, a never-updated task included.
+- **Not built.** The script cleans each label and section title.
+  It replaces each `:`, `;`, `#`, comma and control character, a newline included, with a space, and merges runs of spaces.
+  So the subject "Plan: a;b #1" becomes "Plan a b 1".
+  The cleaning applies to an agent type too, so `spec-flow:specification` shows as `spec-flow specification`.
+  A label that is empty after cleaning, such as the subject ";", is "untitled".
+  A duration in a label is written with units and no `:`, such as `1h 2m 5s`, `2m 5s` or `45s`, and a zero duration is `0s`.
+- **Not built.** The agent never writes to the issue tracker, so it returns the chart to the coordinator.
+  The brief tells the agent whether the run has an issue.
+  - With no issue, the agent writes the chart into the milestone file itself.
+  - With an issue, the agent returns the chart and writes no file.
+    The coordinator shows the owner the chart, and asks before every post to the issue.
+    The standing approval in "What stays with the coordinator and the owner" does not apply to a chart post.
+    When the owner agrees, the coordinator posts the chart as a comment.
+    When the owner declines, the coordinator runs the `documentation` agent again, with the chart in the brief, and the agent writes it into the milestone file.
+    The coordinator never writes the file itself.
+- **Not built.** In the milestone file, the chart is a "Timeline" section.
+  Every write replaces that section, so a rerun leaves one.
+- **Not built.** `init-profile` and `PROFILE-TEMPLATE.md` get the `- Progress chart:` line, set to `off`.
 
 ## What stays with the coordinator and the owner
 
