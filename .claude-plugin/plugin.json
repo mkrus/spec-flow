@@ -1,6 +1,6 @@
 {
   "name": "spec-flow",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Spec-first work with subagents: clarify, specify, plan, code and document, with a strict review on every commit. Project facts come from .claude/agent-profile.md.",
   "author": { "name": "Mike Krus" },
   "license": "MIT",
