@@ -42,7 +42,8 @@ Run `/spec-flow:init-profile` to draft one.
 
 An agent that finds no profile, or a missing heading, says so in its report and does not guess.
 A heading that says "none" is a fact, not a gap.
-The hook, the command and `init-profile` read the `- Progress log:` line.
+The hook, the command, `init-profile` and the `documentation` agent read the `- Progress log:` line.
+`init-profile` and the `documentation` agent also read the `- Progress chart:` line.
 A missing line, or a missing profile, means off, and is not a gap for an agent to report.
 The `specification`, `planning` and `documentation` agents stop without a profile, because they cannot know where the docs live.
 The other agents fall back to `CLAUDE.md` or `AGENTS.md`, with generic checks only.
@@ -224,7 +225,7 @@ The log mirrors the task list and adds the agent events.
   Each run of the loop creates its one review task, with its stage in the metadata.
 - The `feature` and `repeated-code-review-and-fix` skills change for the stage tasks.
 - The `init-profile` skill changes, and the `progress-log` skill is new.
-  The nine agent files and `step-back` stay as they are.
+  The nine agent files and `step-back` need no change for the log.
 
 ### Switch
 
@@ -296,6 +297,7 @@ The log mirrors the task list and adds the agent events.
   The brief gives the project folder: the folder of the main session, which is the value of the `project` key.
   The script does not read `CLAUDE_PROJECT_DIR`, because an agent's shell may not have it, and a worktree folder differs from the key.
   It keeps the lines whose `project` equals that folder exactly, from all session files.
+  It strips one trailing slash from the folder before it compares.
 - The span starts at the `ts` of the last `task_create` line whose `metadata.stage` is `clarify`.
   That task is the first stage task of the last `feature` run.
   The span runs until now, so it includes later sessions of the same project.
@@ -317,7 +319,9 @@ The log mirrors the task list and adds the agent events.
 - Every agent in the span gets a bar, labeled with its agent type, in the section of its stamp.
   The stamp is the task in `stamped_task_id` on its `subagent_start`, in the same session.
   An agent goes in a section titled "Agents" when it has no stamp, or when its stamp names a task that is not in the span or not in the log.
-  It starts at `subagent_start` and ends at the `subagent_stop` with the same `agent_id`.
+  The "Agents" section comes last.
+  An agent with no `agent_type` is labeled "agent".
+  It starts at `subagent_start` and ends at the next `subagent_stop` with the same `session` and `agent_id`.
   The chart holds no `Agent` call description and no project path.
   The time axis is wall clock in UTC, and each bar's label holds its duration.
 - An open bar is a segment with no ending update, or an agent with no `subagent_stop`.
@@ -326,6 +330,7 @@ The log mirrors the task list and adds the agent events.
   It gives a chart with a one-line note under it that names what is open, a never-updated task included.
 - The script cleans each label and section title.
   It replaces each `:`, `;`, `#`, comma and control character, a newline included, with a space, and merges runs of spaces.
+  It also replaces the Unicode line and paragraph separators, and trims spaces at both ends.
   So the subject "Plan: a;b #1" becomes "Plan a b 1".
   The cleaning applies to an agent type too, so `spec-flow:specification` shows as `spec-flow specification`.
   A label that is empty after cleaning, such as the subject ";", is "untitled".
@@ -333,6 +338,7 @@ The log mirrors the task list and adds the agent events.
 - The agent never writes to the issue tracker, so it returns the chart to the coordinator.
   The brief tells the agent whether the run has an issue.
   - With no issue, the agent writes the chart into the milestone file itself.
+    When the brief names no milestone file, it writes no file, returns the chart, and says so under "Skipped".
   - With an issue, the agent returns the chart and writes no file.
     The coordinator shows the owner the chart, and asks before every post to the issue.
     The standing approval in "What stays with the coordinator and the owner" does not apply to a chart post.
@@ -341,7 +347,12 @@ The log mirrors the task list and adds the agent events.
     The coordinator never writes the file itself.
 - In the milestone file, the chart is a "Timeline" section.
   Every write replaces that section, so a rerun leaves one.
-- `init-profile` and `PROFILE-TEMPLATE.md` get the `- Progress chart:` line, set to `off`.
+- `PROFILE-TEMPLATE.md` has the `- Progress chart:` line under the heading "Progress log", set to `off`.
+- `/spec-flow:init-profile` keeps an existing chart line.
+  With no chart line and the log on, it asks the owner whether to turn the chart on.
+  It says that the chart writes task subjects into the milestone file or the issue.
+  An empty answer writes `off`.
+  With no chart line and the log off, it writes `off` and does not ask.
 
 ## What stays with the coordinator and the owner
 
@@ -409,6 +420,8 @@ To declare it for every contributor of a project, add it to the project's `.clau
 
 When the switch is on, the `progress-log` hook needs `jq`, and it writes only under the plugin data folder.
 Without `jq`, it logs nothing.
+The `progress-chart` script needs `jq` too.
+Without `jq`, the `documentation` agent makes no chart, and says so under "Skipped".
 
 Each contributor still runs `claude plugin install spec-flow@spec-flow` once, and trusts the folder.
 The project entry overrides a contributor's own `spec-flow` marketplace, such as a local clone, inside that project.

@@ -345,3 +345,73 @@ The owner settled these:
 - The plugin version is 0.5.0, in step 1.
 - The coordinator adds the new test to the profile's fast tier and gate when it briefs step 1.
 - The exit codes are 0 with a chart, 3 for no log data and 2 for a bad call.
+
+## Timeline
+
+```mermaid
+gantt
+    dateFormat YYYY-MM-DD HH:mm:ss
+    axisFormat %m-%d %H:%M
+    section Clarify
+    8m 27s Clarify :t1, 2026-12-09 17:39:04, 2026-12-09 17:47:31
+    45s spec-flow clarification :a1, 2026-12-09 17:39:25, 2026-12-09 17:40:10
+    section Specify
+    54s Specify :t2, 2026-12-09 17:47:31, 2026-12-09 17:48:25
+    29s spec-flow specification :a2, 2026-12-09 17:47:44, 2026-12-09 17:48:13
+    section Review the spec round 4
+    1h 44m 38s Review the spec round 1 :t3, 2026-12-09 17:48:25, 2026-12-09 19:33:03
+    2m 24s Review the spec round 2 :t4, 2026-12-09 19:33:03, 2026-12-09 19:35:27
+    48s Review the spec round 3 :t5, 2026-12-09 19:35:27, 2026-12-09 19:36:15
+    13s Review the spec round 4 :t6, 2026-12-09 19:36:15, 2026-12-09 19:36:28
+    35s spec-flow code-review-strict :a3, 2026-12-09 17:48:31, 2026-12-09 17:49:06
+    40s spec-flow specification :a4, 2026-12-09 19:31:09, 2026-12-09 19:31:49
+    27s spec-flow code-review-strict :a5, 2026-12-09 19:33:08, 2026-12-09 19:33:35
+    30s spec-flow specification :a6, 2026-12-09 19:33:52, 2026-12-09 19:34:22
+    20s spec-flow code-review-strict :a7, 2026-12-09 19:35:29, 2026-12-09 19:35:49
+    13s spec-flow specification :a8, 2026-12-09 19:36:00, 2026-12-09 19:36:13
+    7s spec-flow code-review-strict :a9, 2026-12-09 19:36:17, 2026-12-09 19:36:24
+    section Design the UI (skipped)
+    0s Design the UI (skipped) :t7, 2026-12-09 19:36:29, 2026-12-09 19:36:29
+    section Review the designs (skipped)
+    0s Review the designs (skipped) :t8, 2026-12-09 19:36:29, 2026-12-09 19:36:29
+    section Plan
+    13m 21s Plan :t9, 2026-12-09 19:36:36, 2026-12-09 19:49:57
+    1m 41s spec-flow planning :a10, 2026-12-09 19:36:46, 2026-12-09 19:38:27
+    27s spec-flow planning :a11, 2026-12-09 19:49:26, 2026-12-09 19:49:53
+    section Review the plan round 3
+    3m 14s Review the plan round 1 :t10, 2026-12-09 19:49:58, 2026-12-09 19:53:12
+    46s Review the plan round 2 :t11, 2026-12-09 19:53:12, 2026-12-09 19:53:58
+    14s Review the plan round 3 :t12, 2026-12-09 19:53:58, 2026-12-09 19:54:12
+    1m 1s spec-flow code-review-strict :a12, 2026-12-09 19:50:07, 2026-12-09 19:51:08
+    30s claude-code-guide :a13, 2026-12-09 19:51:24, 2026-12-09 19:51:54
+    51s spec-flow planning :a14, 2026-12-09 19:52:17, 2026-12-09 19:53:08
+    22s spec-flow code-review-strict :a15, 2026-12-09 19:53:14, 2026-12-09 19:53:36
+    10s spec-flow planning :a16, 2026-12-09 19:53:45, 2026-12-09 19:53:55
+    6s spec-flow code-review-strict :a17, 2026-12-09 19:53:59, 2026-12-09 19:54:05
+    section Hand over
+    7s Hand over :t13, 2026-12-09 19:54:12, 2026-12-09 19:54:19
+    section Step 1 build the chart script and the agent flow
+    4m 53s Step 1 build the chart script and the agent flow :t14, 2026-12-09 19:55:21, 2026-12-09 20:00:14
+    4m 38s spec-flow coding :a18, 2026-12-09 19:55:30, 2026-12-09 20:00:08
+    section Review step 1 round 2 then the real run
+    22m 2s Review step 1 round 1 :t15, 2026-12-09 20:00:23, 2026-12-09 20:22:25
+    6m 47s Review step 1 round 2 :t16, 2026-12-09 20:22:25, 2026-12-09 20:29:12
+    1m 19s spec-flow code-review-strict :a19, 2026-12-09 20:00:25, 2026-12-09 20:01:44
+    1m 5s spec-flow coding :a20, 2026-12-09 20:21:17, 2026-12-09 20:22:22
+    15s spec-flow code-review-strict :a21, 2026-12-09 20:22:27, 2026-12-09 20:22:42
+    9s spec-flow coding :a22, 2026-12-09 20:28:54, 2026-12-09 20:29:03
+    section Step 2 add the chart switch to the profile
+    29s Step 2 add the chart switch to the profile :t17, 2026-12-09 20:29:13, 2026-12-09 20:29:42
+    19s spec-flow coding :a23, 2026-12-09 20:29:18, 2026-12-09 20:29:37
+    section Review step 2 round 2
+    1m 40s Review step 2 round 1 :t18, 2026-12-09 20:29:43, 2026-12-09 20:31:23
+    1m 28s Review step 2 round 2 :t19, 2026-12-09 20:31:23, 2026-12-09 20:32:51
+    17s spec-flow code-review-strict :a24, 2026-12-09 20:29:46, 2026-12-09 20:30:03
+    12s spec-flow coding :a25, 2026-12-09 20:31:06, 2026-12-09 20:31:18
+    8s spec-flow code-review-strict :a26, 2026-12-09 20:31:24, 2026-12-09 20:31:32
+    8s spec-flow coding :a27, 2026-12-09 20:32:22, 2026-12-09 20:32:30
+    section Step 3 check the docs and archive milestone 3
+    7s Step 3 check the docs and archive milestone 3 :t20, 2026-12-09 20:32:52, 2026-12-09 20:32:59
+    0s general-purpose :a28, 2026-12-09 20:32:59, 2026-12-09 20:32:59
+```
+Open at the end of the log: Step 3 check the docs and archive milestone 3, general-purpose.
