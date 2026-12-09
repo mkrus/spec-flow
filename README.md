@@ -26,7 +26,7 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 | Skill | `step-back` | Weighs whether the current work is still worth it, and reports options to the owner. |
 | Skill | `init-profile` | Drafts a project's `.claude/agent-profile.md` from its repository. |
 | Skill | `progress-log` | Turns the progress log on or off, and shows its state. |
-| Hook | `progress-log` | Appends one JSON line per task or agent event to the plugin data folder. Off by default; the profile's `- Progress log:` line turns it on. |
+| Hook | `progress-log` | Appends one JSON line per task, agent or session event to the plugin data folder. Off by default; the profile's `- Progress log:` line turns it on. |
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
 
@@ -99,7 +99,7 @@ The task list stays the single source.
 The log mirrors the task list and adds the agent events.
 
 - A plugin hook, a shell script, appends one JSON line per event.
-  The events are the `TaskCreate`, `TaskUpdate` and `Agent` tools, and `SubagentStart` and `SubagentStop`.
+  The events are the `TaskCreate`, `TaskUpdate` and `Agent` tools, and `SubagentStart`, `SubagentStop`, `SessionStart` and `SessionEnd`.
   The hook starts in every project that installs the plugin.
   It reads the switch on each event, and logs only where the switch is on.
   When the switch is on, it logs every session there, not only spec-flow runs.
@@ -119,6 +119,7 @@ The log mirrors the task list and adds the agent events.
   Every line has `ts`, `session`, `project` and `event`.
   The task keys are `task_id`, `subject`, `status` and `metadata`.
   The agent keys are `agent_id`, `agent_type`, `description` and `stamped_task_id`.
+  The session keys are `source` and `reason`.
   `ts` is the time in ISO 8601 UTC, such as `2026-01-31T14:05:09Z`.
   `project` is the project folder.
   `metadata` holds the stage and the round.
@@ -128,7 +129,7 @@ The log mirrors the task list and adds the agent events.
   So a viewer can tell a rename from a status-only update.
   `description` is the `Agent` call's description, and never a task's description.
   `agent_type` is the agent's name, such as `spec-flow:specification`.
-  `event` is one of `task_create`, `task_update`, `agent_call`, `subagent_start` or `subagent_stop`.
+  `event` is one of `task_create`, `task_update`, `agent_call`, `subagent_start`, `subagent_stop`, `session_start` or `session_end`.
   The hook logs the metadata of both `TaskCreate` and `TaskUpdate`.
   The hook takes a created task's id from the tool's result.
   A `task_update` takes `task_id` from the tool input.
@@ -160,10 +161,9 @@ The log mirrors the task list and adds the agent events.
   They give an agent's span.
   `agent_call` carries the stamp at the time the tool returns, and `subagent_start` the stamp at start.
   They can differ when a `TaskUpdate` lands in between.
-- **Not built.** The hook logs `session_start` and `session_end` events.
-  They come from the `SessionStart` and `SessionEnd` hook events, which `hooks/hooks.json` does not register today.
+- The hook logs `session_start` and `session_end` events.
+  They come from the `SessionStart` and `SessionEnd` hook events.
   They follow the switch like every other event: with the switch not on, they write no file at all.
-  They add to the event list above, and `event` then also takes `session_start` and `session_end`.
   `session_start` adds the key `source`, and `session_end` adds the key `reason`, each as Claude Code gives it.
   The README names the keys and not their values, because Claude Code owns the values and can add new ones.
   A reader tolerates a value it does not know.

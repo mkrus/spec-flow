@@ -57,6 +57,30 @@ ok empty-project-dir "$(wc -l < "$log"):$(ls -A "$D/progress" | wc -l)" "$n:$f"
 echo "$st" | sed 's/"s1"/""/' | bash "$S"
 ok empty-session-lines "$(wc -l < "$log")" "$n"
 ok empty-session-files "$(ls -A "$D/progress" | wc -l)" "$f"
+# Session events.
+ss() { echo '{"hook_event_name":"SessionStart","session_id":"s1","cwd":"/p","source":"'$1'"}'; }
+se() { echo '{"hook_event_name":"SessionEnd","session_id":"s1","cwd":"/p","reason":"'$1'"}'; }
+keys='[keys[]] | sort | join(",")'
+sh=$(cat "$D/progress/s1.state"); n=$(wc -l < "$log" | tr -d " ")
+run "$(ss startup)"; ok session-start "$(last '[.event,.source]')" '["session_start","startup"]'
+ok session-start-keys "$(last "$keys")" '"event,project,session,source,ts"'
+run "$(se clear)"; ok session-end "$(last '[.event,.reason]')" '["session_end","clear"]'
+ok session-end-keys "$(last "$keys")" '"event,project,reason,session,ts"'
+run "$(ss x-new)"; ok session-unknown "$(last .source)" '"x-new"'
+run "$(ss resume)"; run "$(se other)"
+ok session-all-logged "$(wc -l < "$log" | tr -d " ")" $((n + 5))
+ok session-state-kept "$(cat "$D/progress/s1.state")" "$sh"
+echo "$sh" | grep -q . && { rm "$D/progress/s1.state"; run "$(ss clear)"; run "$(se logout)"
+  [ -e "$D/progress/s1.state" ] && g=made || g=none; ok session-no-state "$g" none; printf '%s\n' "$sh" > "$D/progress/s1.state"; }
+run '{"hook_event_name":"SessionStart","session_id":"s1","source":""}'
+ok empty-source "$(last '[.event,has("source")]')" '["session_start",false]'
+run '{"hook_event_name":"SessionEnd","session_id":"s1","reason":""}'
+ok empty-reason "$(last '[.event,has("reason")]')" '["session_end",false]'
+run '{"hook_event_name":"SessionEnd","session_id":"s1"}'
+ok missing-reason "$(last '[.event,has("reason")]')" '["session_end",false]'
+# Session events and the stamp: no agent, task or stamp key.
+run "$(ss startup)"
+ok session-no-stamp "$(last 'has("stamped_task_id") or has("agent_id") or has("agent_type") or has("task_id")')" false
 # Switch: the log is off unless a line is exactly "- Progress log: on".
 swt() { printf -- "$2" > "$PD/.claude/agent-profile.md"; [ "$2" = NOFILE ] && rm "$PD/.claude/agent-profile.md"; rm -rf "$D/progress/sw"*
   echo "$st" | sed 's/"s1"/"sw"/' | bash "$S"; [ -e "$D/progress/sw.jsonl" ] && g=on || g=off; ok "switch $1" "$g" "$3"; }
@@ -86,4 +110,25 @@ if [ "$(id -u)" != 0 ]; then
   o=$(echo "$st" | CLAUDE_PLUGIN_DATA=$T/ro bash "$S" 2>&1); ok unwritable "$?:$o" "0:"
   chmod 500 "$T/ro"; o=$(echo "$st" | CLAUDE_PLUGIN_DATA=$T/ro/new bash "$S" 2>&1); ok no-mkdir "$?:$o" "0:"
 fi
+# The session events follow the switch and never block.
+for ev in "$(ss startup)" "$(se clear)"; do
+  name=$(echo "$ev" | jq -r .hook_event_name)
+  printf -- '- Progress log: off\n' > "$PD/.claude/agent-profile.md"
+  rm -rf "$D/progress/sw"*; echo "$ev" | sed 's/"s1"/"sw"/' | bash "$S"
+  ok "$name off" "$(ls "$D/progress" | grep -c '^sw')" 0
+  rm "$PD/.claude/agent-profile.md"
+  echo "$ev" | sed 's/"s1"/"sw"/' | bash "$S"
+  ok "$name no-profile" "$(ls "$D/progress" | grep -c '^sw')" 0
+  printf -- '- Progress log: on\n' > "$PD/.claude/agent-profile.md"
+  echo "$ev" | sed 's/"s1"/"sw"/' | env -u CLAUDE_PROJECT_DIR bash "$S"
+  ok "$name unset-project-dir" "$(ls "$D/progress" | grep -c '^sw')" 0
+  echo "$ev" | env -u CLAUDE_PLUGIN_DATA bash "$S"; ok "$name no-data" $? 0
+  echo "$ev" | sed 's/"s1"/"s5"/' | CLAUDE_PLUGIN_DATA=$T/nojq PATH=$B "$(command -v bash)" "$S"
+  rc=$?; [ -e "$T/nojq" ] && nj=made || nj=none; ok "$name no-jq" "$rc:$nj" 0:none
+  echo "$ev" | sed 's/"s1"/"..\/x"/' | bash "$S"
+  ok "$name bad-sid" "$(find "$T" -name 'x*' | wc -l | tr -d ' ')" 0
+  if [ "$(id -u)" != 0 ]; then
+    o=$(echo "$ev" | CLAUDE_PLUGIN_DATA=$T/ro bash "$S" 2>&1); ok "$name unwritable" "$?:$o" "0:"
+  fi
+done
 [ $fail = 0 ] && echo "all passed"; exit $fail
