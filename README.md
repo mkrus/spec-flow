@@ -127,6 +127,11 @@ The log mirrors the task list and adds the agent events.
   `status` appears on `task_update` only when that call sets it.
   `subject` and `metadata` appear on `task_update` only when that call sets them.
   So a viewer can tell a rename from a status-only update.
+  A `task_update`'s `metadata` holds only the keys that call set.
+  A reader merges it into the task's metadata, as `TaskUpdate` merges, and a null key deletes that key.
+  The hook logs only a `stage` and `round` with a value, and no other metadata key.
+  So a `TaskUpdate` that deletes `stage` or `round` leaves no trace in the log.
+  A reader tolerates both: a null key, and a deleted key that the log never shows.
   `description` is the `Agent` call's description, and never a task's description.
   `agent_type` is the agent's name, such as `spec-flow:specification`.
   `event` is one of `task_create`, `task_update`, `agent_call`, `subagent_start`, `subagent_stop`, `session_start` or `session_end`.
@@ -195,7 +200,7 @@ The log mirrors the task list and adds the agent events.
   Uninstalling the plugin from its last scope deletes the data folder, and the logs with it, unless `--keep-data` is given.
   A reader tolerates a key or an event it does not know.
 - **Not built.** The first reader is a Herdr mod in its own repository, apart from this plugin.
-  It reads local files only.
+  It reads the log on the agent's machine, through Herdr, and writes nothing.
   Its rules are in that repository, not here.
 - **Not built.** The link to the mod's repository, and later views such as a kanban board or a gantt chart.
 - After the coordinator finds the request, it creates one task for every stage of the run.
