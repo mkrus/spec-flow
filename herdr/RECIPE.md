@@ -26,9 +26,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A past review round has no box of its own, since the contract keeps one task per review stage. **Not built**
 - **Marks**, one shape for each state, with a color role:
   - A status is a shape, never only a color. **Not built**
-  - Pending: a hollow ring, `idle`. **Not built**
-  - In progress: a solid triangle pointing right, `working`, static and never animated. **Not built**
-  - Completed: a check, `done`. **Not built**
+  - Pending: a hollow ring, `idle`.
+  - In progress: a solid triangle pointing right, `working`, static and never animated.
+  - Completed: a check, `done`.
   - Skipped: a dash, `idle`. **Not built**
   - No end recorded: a solid square, `blocked`. **Not built**
   - An error line and an over-limit log: a warning triangle, an outline triangle with a bar, `blocked`. **Not built**

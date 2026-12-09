@@ -1,0 +1,40 @@
+// One load: probe, list, read, then settle what to show. It reads only.
+
+import { buildModel } from "./log.js";
+import { findCandidates, keep, pickShown, profileFolder, profileOn, readable, decide } from "./state.js";
+
+const READ_AT_ONCE = 8;
+
+const local = (machine) => machine || null;
+
+// `source` is a Source and `targets` come from agents.js `targets()`.
+// It throws when the listing or a read fails.
+export async function load(cx, source, targets) {
+  const machines = [...new Set(targets.map((t) => t.machine ?? ""))];
+  const probes = new Map();
+  const listings = new Map();
+  await Promise.all(machines.map(async (machine) => {
+    const here = targets.filter((t) => (t.machine ?? "") === machine);
+    const [found, listing] = await Promise.all([source.probe(local(machine), here.map((t) => t.pid).filter(Boolean)), source.list(local(machine))]);
+    listings.set(machine, listing);
+    for (const t of here) if (t.pid && found.has(t.pid)) probes.set(t.key, found.get(t.pid));
+  }));
+
+  const candidates = findCandidates(targets, probes, listings);
+  const models = new Map();
+  const todo = readable(candidates);
+  for (let i = 0; i < todo.length; i += READ_AT_ONCE) {
+    await Promise.all(todo.slice(i, i + READ_AT_ONCE).map(async (c) => {
+      const text = await source.log(cx, local(c.machine), c.dir, c.entry);
+      if (text === null) throw new Error("A listed log could not be read");
+      models.set(c.id, buildModel(text, c.live));
+    }));
+  }
+
+  const kept = keep(candidates, (c) => models.get(c.id));
+  const shown = pickShown(kept);
+  const where = profileFolder({ shown, targets, probes });
+  const profile = where ? await source.profile(cx, local(where.machine), where.folder) : null;
+  const exists = [...listings.values()].some((l) => l.exists);
+  return decide({ candidates, shown, model: shown ? models.get(shown.id) ?? null : null, exists, on: profileOn(profile) });
+}
