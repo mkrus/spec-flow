@@ -71,7 +71,7 @@ export default class SpecFlow extends View {
     });
     this.refresh.start(cx);
     cx.timer.every(CLOCK_MS, (cx) => {
-      if (window()?.visible === true && this.ticks()) cx.notify();
+      if (window()?.visible !== false && this.ticks()) cx.notify();
     });
     cx.spawn(async (cx) => {
       for (;;) {
@@ -152,7 +152,7 @@ export default class SpecFlow extends View {
 
   // Runs the follow rules for a new line in the shown log or a session change, and asks for the scroll they give.
   // Box i is child i + 1 of the list, after the spacer; child 0 is the top.
-  followStep(cx) {
+  followStep() {
     const shown = this.shownLog();
     let input = null;
     if (shown) {
@@ -214,7 +214,7 @@ export default class SpecFlow extends View {
       this.view = { kind: "error", key: snap.key };
       this.failed = false;
     }
-    this.followStep(cx);
+    this.followStep();
     cx.notify();
   }
 
@@ -228,12 +228,17 @@ export default class SpecFlow extends View {
     }
   }
 
+  // Shows or hides the picker, and runs the follow rules for the list that comes back.
+  setPicking(want, cx) {
+    this.picking = want;
+    this.focus.focus();
+    this.followStep();
+    cx.notify();
+  }
+
   choose(id, cx) {
     this.chosen.set(this.view.key, id);
-    this.picking = false;
-    this.focus.focus();
-    this.followStep(cx);
-    cx.notify();
+    this.setPicking(false, cx);
   }
 
   // Escape closes the picker only when Close shows.
@@ -241,10 +246,7 @@ export default class SpecFlow extends View {
     const view = this.view;
     if (e.keystroke !== "escape" || view?.kind !== "sessions") return;
     if (!arrange(view.items, this.chosen.get(view.key), this.picking).close) return;
-    this.picking = false;
-    this.focus.focus();
-    this.followStep(cx);
-    cx.notify();
+    this.setPicking(false, cx);
   }
 
   // The earlier runs under the current run, folded until clicked.
@@ -290,8 +292,8 @@ export default class SpecFlow extends View {
         const items = view.items;
         const a = arrange(items, this.chosen.get(view.key), this.picking);
         const shown = a.shown?.view;
-        const close = a.close ? (_e, cx) => { this.picking = false; this.focus.focus(); this.followStep(cx); cx.notify(); } : null;
-        const open = (_e, cx) => { this.picking = true; this.focus.focus(); this.followStep(cx); cx.notify(); };
+        const close = a.close ? (_e, cx) => this.setPicking(false, cx) : null;
+        const open = (_e, cx) => this.setPicking(true, cx);
         const bar = a.picker ? pickerHeading(t, close) : a.control ? sessionsControl(items.length, t, open) : null;
         fixed = fixedRows(!a.picker && shown?.note ? note(cx, t) : null, old, bar);
         if (a.picker) {

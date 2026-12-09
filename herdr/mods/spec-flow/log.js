@@ -58,44 +58,33 @@ export function openElapsed(startMs, nowMs) {
   return duration(startMs, nowMs);
 }
 
-// A box's time: its closed spans, plus the open span while the box is live.
-// Null for a pending or skipped box, a box with no span, or a blank `ts` that a counted span needs.
-export function elapsed(box, nowMs) {
-  if (box.status === "pending" || box.skipped) return null;
+// The time of closed spans, plus the open span while `live`.
+// Null for no span to count, or a blank `ts` that a counted span needs.
+function spanTotal({ spans, open, live }, nowMs) {
   let sum = 0;
   let any = false;
-  for (const s of box.spans) {
+  for (const s of spans) {
     if (s.start === null || s.end === null) return null;
     sum += duration(s.start, s.end);
     any = true;
   }
-  if (box.open && box.live) {
-    const open = openElapsed(box.open.start, nowMs);
-    if (open === null) return null;
-    sum += open;
+  if (open && live) {
+    const t = openElapsed(open.start, nowMs);
+    if (t === null) return null;
+    sum += t;
     any = true;
   }
   return any ? sum : null;
 }
 
-// An agent's time: its closed spans, plus the open span while the session is live.
-// Null for a row with no start, a row with no span to count, or a blank `ts` that a counted span needs.
+// A box's time. Null for a pending or skipped box.
+export function elapsed(box, nowMs) {
+  return box.status === "pending" || box.skipped ? null : spanTotal(box, nowMs);
+}
+
+// An agent's time. Null for a row with no start.
 export function agentElapsed(row, nowMs) {
-  if (!row.hasStart) return null;
-  let sum = 0;
-  let any = false;
-  for (const s of row.spans) {
-    if (s.start === null || s.end === null) return null;
-    sum += duration(s.start, s.end);
-    any = true;
-  }
-  if (row.open && row.live) {
-    const open = openElapsed(row.open.start, nowMs);
-    if (open === null) return null;
-    sum += open;
-    any = true;
-  }
-  return any ? sum : null;
+  return row.hasStart ? spanTotal(row, nowMs) : null;
 }
 
 function endSpan(task, ts) {
@@ -240,8 +229,7 @@ export function buildModel(input, live = false) {
 
   const listed = runs.filter((r) => boxesOf(r).length > 0);
   const result = listed.map((run) => {
-    const finished = run.id < runs.length - 1;
-    const runLive = Boolean(live) && !finished;
+    const runLive = Boolean(live) && run.id === runs.length - 1;
     const tasksOfRun = boxesOf(run);
     const boxes = tasksOfRun.map((t) => {
       const split = splitRound(t.subject);
@@ -250,7 +238,6 @@ export function buildModel(input, live = false) {
         subject: split.text,
         round: roundOf(t, split),
         status: t.status,
-        active: t.status === "in_progress",
         skipped: t.status === "completed" && /skipped/i.test(t.subject),
         spans: t.spans.slice(),
         open: t.open ? { start: t.open.start } : null,
@@ -298,7 +285,7 @@ export function buildModel(input, live = false) {
       const last = dones.reduce((a, b) => (b.index > a.index ? b : a));
       if (first.ts !== null && last.ts !== null) totalMs = duration(first.ts, last.ts);
     }
-    return { id: run.id, startMs: run.startMs, finished, live: runLive, stageCount: boxes.length, totalMs, boxes, others };
+    return { id: run.id, startMs: run.startMs, stageCount: boxes.length, totalMs, boxes, others };
   });
 
   const all = listed.flatMap((r) => boxesOf(r));

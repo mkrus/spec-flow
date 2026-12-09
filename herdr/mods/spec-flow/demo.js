@@ -31,6 +31,7 @@ function writer(now, session, project) {
       add(ago, "agent_call", { agent_id: agent, agent_type: type, description, stamped_task_id: stamp }),
     start: (ago, agent, type, stamp) => add(ago, "subagent_start", { agent_id: agent, agent_type: type, stamped_task_id: stamp }),
     stop: (ago, agent, type, stamp) => add(ago, "subagent_stop", { agent_id: agent, agent_type: type, stamped_task_id: stamp }),
+    raw: (text) => lines.push(text),
   };
 }
 
@@ -122,7 +123,7 @@ function lanternOld(now) {
   w.update(5.4 * HOUR, "u1", "completed");
   w.update(5.4 * HOUR, "u2", "in_progress");
   w.update(5.3 * HOUR, "u2", "pending");
-  w.update(5.2 * HOUR, "u2", "in_progress");
+  w.update(BAD, "u2", "in_progress");
   w.update(5.1 * HOUR, "u3", "in_progress");
   w.update(BAD, "u4", "in_progress");
   w.update(5 * HOUR, "u5", "in_progress");
@@ -137,6 +138,25 @@ function lanternOld(now) {
   w.stop(BAD, "b3", "spec-flow:review", "u3");
   w.call(5.05 * HOUR, "b4", type, "Build the export", "u4");
   w.start(5.05 * HOUR, "b4", type, "u4");
+  // b5 is resumed and never stops again; a repeated start and an extra stop add no span.
+  w.call(5.04 * HOUR, "b5", type, "Check the export, then resume it", "u4");
+  w.start(5.04 * HOUR, "b5", type, "u4");
+  w.start(5.035 * HOUR, "b5", type, "u4");
+  w.stop(5.03 * HOUR, "b5", type, "u4");
+  w.stop(5.025 * HOUR, "b5", type, "u4");
+  w.start(5.02 * HOUR, "b5", type, "u4");
+  // b6 works in two boxes; its second span has an unreadable stop.
+  w.call(5.04 * HOUR, "b6", type, "Check both boxes", "u4");
+  w.start(5.04 * HOUR, "b6", type, "u4");
+  w.stop(5.035 * HOUR, "b6", type, "u4");
+  w.start(5.02 * HOUR, "b6", type, "u3");
+  w.stop(BAD, "b6", type, "u3");
+  // b7 starts with an unreadable time, then works again in the same box.
+  w.call(5.04 * HOUR, "b7", type, "Check the export again", "u4");
+  w.start(BAD, "b7", type, "u4");
+  w.stop(5.03 * HOUR, "b7", type, "u4");
+  w.start(5.02 * HOUR, "b7", type, "u4");
+  w.stop(5.01 * HOUR, "b7", type, "u4");
   return w.lines;
 }
 
@@ -331,7 +351,132 @@ function spiral(now) {
   return { lines: w.lines, cuts };
 }
 
-const text = (lines) => lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
+// A live session with the lines the panel must read with care, and one box of each time format.
+// Before the first stage task: an agent that is not shown. Lines the panel ignores: a non-JSON line,
+// an update for a task it never saw, and a task_create with no task_id.
+function gallery(now) {
+  const w = writer(now, "gallery-main", `${ROOT}/gallery`);
+  const type = "spec-flow:coding";
+  w.call(31 * HOUR, "p0", "spec-flow:clarification", "Asked before any stage task", null);
+  w.start(31 * HOUR, "p0", "spec-flow:clarification");
+  w.stop(30.9 * HOUR, "p0", "spec-flow:clarification");
+  w.raw("this line is not JSON");
+  w.update(30 * HOUR, "ghost", "completed");
+  w.create(30 * HOUR, undefined, "Nameless task", "build");
+  w.create(30 * HOUR, "g1", "Clarify the request", "clarify");
+  w.create(30 * HOUR, "g2", "Write the spec");
+  w.create(30 * HOUR, "g3", "Round 2: Review the spec", "spec-review", 2);
+  w.create(30 * HOUR, "g4", "round 4", "review");
+  w.create(30 * HOUR, "g5", "Spike a prototype", "spike");
+  w.create(30 * HOUR, "g6", "Build step 1: the importer", "build");
+  w.create(30 * HOUR, "g7", "Review the build", "build-review", 1);
+  w.create(30 * HOUR, "g8", "Document the change", "docs", 2);
+  w.create(30 * HOUR, "g9", "Build step 2: the exporter", "build");
+  w.create(30 * HOUR, "g10", "Build step 3: the settings form", "build");
+  w.create(30 * HOUR, "g11", "Draft the notes", "check");
+  w.update(29.9 * HOUR, "g2", undefined, { metadata: { stage: "spec" } });
+  w.update(29.8 * HOUR, "g5", undefined, { metadata: { stage: null } });
+  w.update(29 * HOUR, "g1", "in_progress");
+  w.update(3 * HOUR, "g1", "completed");
+  w.update(2.9 * HOUR, "g6", "in_progress");
+  w.update(2.8 * HOUR, "g6", "completed");
+  w.update(60 * MIN, "g7", "in_progress");
+  w.update(58 * MIN, "g7", "completed");
+  w.update(50 * MIN, "g7", "in_progress");
+  w.update(47.8 * MIN, "g7", "completed");
+  w.update(47 * MIN, "g7", undefined, { metadata: { round: 2 } });
+  w.update(46 * MIN, "g8", "in_progress");
+  w.update(45 * MIN + 19000, "g8", "completed");
+  w.update(46 * MIN, "g8", undefined, { metadata: { round: null } });
+  w.update(40 * MIN, "g9", "in_progress");
+  w.update(BAD, "g9", "in_progress");
+  w.update(30 * MIN, "g9", "completed");
+  w.update(25 * MIN, "g2", "in_progress");
+  w.update(24 * MIN, "g2", "completed");
+  w.update(20 * MIN, "g3", "in_progress");
+  w.update(19 * MIN, "g3", "completed");
+  w.update(18 * MIN, "g4", "completed");
+  w.update(10 * MIN, "g10", "in_progress");
+  w.update(9 * MIN, "g11", "in_progress");
+  w.update(9 * MIN, "g11", undefined, { subject: "Check the release notes" });
+  w.call(9 * MIN, "q1", "spec-flow:a-very-long-agent-type-name-that-cannot-fit-on-one-line", "Check the form against the screen design", "g10");
+  w.start(9 * MIN, "q1", "spec-flow:a-very-long-agent-type-name-that-cannot-fit-on-one-line");
+  w.start(8 * MIN, "q2", type, "g10");
+  w.stop(2 * MIN, "q2", type, "g10");
+  return w.lines;
+}
+
+// Six stage tasks: the first two done, the third active with agents, the rest pending.
+function six(now) {
+  const w = writer(now, "six-main", `${ROOT}/six`);
+  STAGES.slice(0, 6).forEach(([subject, stage], i) => w.create(HOUR, `k${i + 1}`, subject, stage));
+  for (const [i, id] of ["k1", "k2"].entries()) {
+    w.update(HOUR - (i * 10 + 1) * MIN, id, "in_progress");
+    w.update(HOUR - (i * 10 + 9) * MIN, id, "completed");
+  }
+  w.update(30 * MIN, "k3", "in_progress");
+  w.call(29 * MIN, "m1", "spec-flow:review", "Review the spec against the request", "k3");
+  w.start(29 * MIN, "m1", "spec-flow:review", "k3");
+  w.call(5 * MIN, "m2", "spec-flow:specification", "Fix what the review found", "k3");
+  w.start(5 * MIN, "m2", "spec-flow:specification", "k3");
+  return w.lines;
+}
+
+// One review stage for each separator next to "round N": every box shows "Review the spec" with "round 2" under it.
+function separators(now) {
+  const w = writer(now, "marks-main", `${ROOT}/marks`);
+  ["Review the spec round 2", "Review the spec - round 2", "Review the spec \u2013 round 2", "round 2: Review the spec",
+    "Review the spec, round 2", "Review the spec \u00b7 round 2", "Review the spec (round 2)", "Round 2 \u2013 Review the spec"]
+    .forEach((subject, i) => w.create(HOUR, `v${i + 1}`, subject, "spec-review"));
+  return w.lines;
+}
+
+// One stage task: a picker row of that session.
+// `how` is "started" (the task is in progress), "none" (no task went in progress) or "done" (a later task started and finished).
+function mini(now, name, ago, subject, how = "started") {
+  const w = writer(now, `${name}-main`, `${ROOT}/${name}`);
+  w.create(ago, "x1", subject, "build");
+  if (how === "done") w.create(ago, "x2", "Document the change", "docs");
+  if (how !== "none") w.update(ago, "x1", "in_progress");
+  if (how === "done") {
+    w.update(ago, "x2", "in_progress");
+    w.update(ago, "x2", "completed");
+  }
+  return w.lines;
+}
+
+// Runs: a task that lost its stage and a deleted task leave their run, so the next stage task starts a new run.
+// A run whose tasks were all deleted is not listed. An earlier run with an unreadable last `completed` has no total.
+// With `gone`, the newest run has only deleted tasks, so the run before it shows open.
+function runs(now, gone) {
+  const w = writer(now, "relay-main", `${ROOT}/relay`);
+  const DAY = 24 * HOUR;
+  const done = (ago, id, subject, stage, minutes, end = null) => {
+    w.create(ago, id, subject, stage);
+    w.update(ago, id, "in_progress");
+    w.update(end ?? ago - minutes * MIN, id, "completed");
+  };
+  done(3 * DAY, "p1", "Write the spec", "spec", 10);
+  w.create(3 * DAY, "p2", "Spike a prototype", "spike");
+  w.update(3 * DAY - HOUR, "p2", undefined, { metadata: { stage: null } });
+  done(2 * DAY, "p3", "Build step 1: the relay", "build", 40);
+  w.create(DAY, "p4", "Quick fix", "build");
+  w.update(DAY, "p4", "deleted");
+  done(10 * HOUR, "p5", "Write the spec again", "spec", 15, BAD);
+  if (gone) {
+    w.create(2 * HOUR, "p6", "Spike again", "spike");
+    w.update(2 * HOUR, "p6", "deleted");
+    return w.lines;
+  }
+  w.create(HOUR, "p6", "Build step 2: the relay", "build");
+  w.create(HOUR, "p7", "Document the change", "docs");
+  w.update(30 * MIN, "p6", "in_progress");
+  w.call(29 * MIN, "r1", "spec-flow:coding", "Build the relay", "p6");
+  w.start(29 * MIN, "r1", "spec-flow:coding", "p6");
+  return w.lines;
+}
+
+const text = (lines) => lines.map((l) => (typeof l === "string" ? l : JSON.stringify(l))).join("\n") + "\n";
 
 // One listed file: `ago` is the last write; `lines` give the text, `size` the listed size when it is not the text's.
 // `cuts` makes the log grow: each list call shows `cuts[k]` lines, one more step than the call before, up to the last.
@@ -380,6 +525,35 @@ const WORLDS = {
       targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/spiral`, focused: true, probe: "spiral-main" }],
     };
   },
+  gallery: (now) => ({
+    files: [file("gallery-main", `${ROOT}/gallery`, MIN, gallery(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/gallery`, focused: true, probe: "gallery-main" }],
+  }),
+  six: (now) => ({
+    files: [file("six-main", `${ROOT}/six`, MIN, six(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/six`, focused: true, probe: "six-main" }],
+  }),
+  separators: (now) => ({
+    files: [file("marks-main", `${ROOT}/marks`, MIN, separators(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/marks`, focused: true, probe: "marks-main" }],
+  }),
+  relay: (now) => ({
+    files: [file("relay-main", `${ROOT}/relay`, MIN, runs(now, false))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/relay`, focused: true, probe: "relay-main" }],
+  }),
+  relayGone: (now) => ({
+    files: [file("relay-main", `${ROOT}/relay`, MIN, runs(now, true))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/relay`, focused: true, probe: "relay-main" }],
+  }),
+  ages: (now) => ({
+    files: [
+      file("alder-main", `${ROOT}/alder`, 30000, mini(now, "alder", HOUR, "Build step 4: a subject that is much too long to fit on one line of a picker row")),
+      file("birch-main", `${ROOT}/birch`, 45 * MIN, mini(now, "birch", 2 * HOUR, "Build step 1: the importer", "none")),
+      file("cedar-main", `${ROOT}/cedar`, 7 * HOUR, mini(now, "cedar", 8 * HOUR, "Write the spec", "done")),
+      file("elm-main", `${ROOT}/elm`, 72 * HOUR, mini(now, "elm", 73 * HOUR, "Document the change")),
+    ],
+    targets: ["alder", "birch", "cedar", "elm"].map((n, i) => ({ key: `demo-${i}`, pid: null, cwd: `${ROOT}/${n}`, focused: i === 0 })),
+  }),
   ahead: (now) => ({
     files: [file("ahead-main", `${ROOT}/ahead`, MIN, ahead(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/ahead`, focused: true, probe: "ahead-main" }],
@@ -422,6 +596,15 @@ const SCENARIOS = [
   { name: "active box below the fold", world: "tower" },
   { name: "box taller than the list", world: "giant" },
   { name: "log that grows, one step each read", world: "spiral" },
+  { name: "odd log lines and time formats", world: "gallery" },
+  { name: "stage 3 of 6", world: "six" },
+  { name: "picker ages and a long subject", world: "ages" },
+  { name: "runs after a lost stage, and a deleted run", world: "relay" },
+  { name: "newest run deleted", world: "relayGone" },
+  { name: "over-limit log, log off", world: "many", choose: "quarry-big", on: false },
+  { name: "no progress folder, log off", world: "nofolder", on: false },
+  { name: "newer of two folder-matched logs", world: "many", choose: "lantern-new" },
+  { name: "round separators in a subject", world: "separators" },
 ];
 
 export const COUNT = SCENARIOS.length;
@@ -466,6 +649,10 @@ export class DemoSource {
 
   shown(f) {
     return f.cuts ? f.lines.slice(0, f.cuts[this.step(f)]) : f.lines;
+  }
+
+  model(_machine, _file, _text, _live, build) {
+    return build();
   }
 
   async profile() {

@@ -7,6 +7,11 @@ const READ_AT_ONCE = 8;
 
 const local = (machine) => machine || null;
 
+// Runs `fn` over `list`, `READ_AT_ONCE` at a time.
+async function inBatches(list, fn) {
+  for (let i = 0; i < list.length; i += READ_AT_ONCE) await Promise.all(list.slice(i, i + READ_AT_ONCE).map(fn));
+}
+
 // `source` is a Source and `targets` come from agents.js `targets()`.
 // It gives `{ view, dir, warn }`: a settled view, or `sessions` with an item for each kept candidate, newest first,
 // the local progress folder, or null when it is missing or no agent is local,
@@ -26,32 +31,26 @@ export async function load(cx, source, targets) {
   }));
 
   const candidates = findCandidates(targets, probes, listings);
-  const models = new Map();
-  const todo = readable(candidates);
-  for (let i = 0; i < todo.length; i += READ_AT_ONCE) {
-    await Promise.all(todo.slice(i, i + READ_AT_ONCE).map(async (c) => {
-      const text = await source.log(cx, local(c.machine), c.dir, c.entry);
-      if (text === null) throw new Error("A listed log could not be read");
-      models.set(c.id, buildModel(text, c.live));
-    }));
-  }
+  const built = new Map();
+  await inBatches(readable(candidates), async (c) => {
+    const text = await source.log(cx, local(c.machine), c.dir, c.entry);
+    if (text === null) throw new Error("A listed log could not be read");
+    built.set(c.id, source.model(local(c.machine), c.entry.file, text, c.live, () => buildModel(text, c.live)));
+  });
 
-  const kept = keep(candidates, (c) => models.get(c.id)).sort(byNewest);
+  const kept = keep(candidates, (c) => built.get(c.id)).sort(byNewest);
   const exists = [...listings.values()].some((l) => l.exists);
-  const profiles = new Map();
-  const onFor = async (shown) => {
-    const where = profileFolder({ shown, targets, probes });
-    if (!where) return profileOn(null);
-    const at = `${where.machine ?? ""}|${where.folder}`;
-    if (!profiles.has(at)) profiles.set(at, profileOn(await source.profile(cx, local(where.machine), where.folder)));
-    return profiles.get(at);
-  };
   const dir = listings.get("")?.dir ?? null;
-  if (kept.length === 0) return { view: decide({ candidates, shown: null, model: null, exists, on: await onFor(null) }), dir, warn };
-  const items = [];
-  for (const c of kept) {
-    const model = models.get(c.id) ?? null;
-    items.push({ id: c.id, c, subject: model?.pickerSubject ?? null, view: decide({ candidates, shown: c, model, exists, on: await onFor(c) }) });
-  }
+  const shown = kept.length === 0 ? [null] : kept;
+  const where = shown.map((c) => profileFolder({ shown: c, targets, probes }));
+  const folders = new Map(where.filter(Boolean).map((w) => [`${w.machine ?? ""}|${w.folder}`, w]));
+  const ons = new Map();
+  await inBatches([...folders], async ([at, w]) => ons.set(at, profileOn(await source.profile(cx, local(w.machine), w.folder))));
+  const onAt = (i) => (where[i] ? ons.get(`${where[i].machine ?? ""}|${where[i].folder}`) : profileOn(null));
+  if (kept.length === 0) return { view: decide({ candidates, shown: null, model: null, exists, on: onAt(0) }), dir, warn };
+  const items = kept.map((c, i) => {
+    const model = built.get(c.id) ?? null;
+    return { id: c.id, c, subject: model?.pickerSubject ?? null, view: decide({ candidates, shown: c, model, exists, on: onAt(i) }) };
+  });
   return { view: { kind: "sessions", items }, dir, warn };
 }

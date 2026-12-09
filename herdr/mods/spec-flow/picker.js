@@ -40,7 +40,7 @@ export function pickerRow(item, current, now, t, onClick) {
     : v_flex().gap(2).child(head())
       .child(h_flex().items_center().gap(6)
         .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.foreground).child(item.subject ?? ""))
-        .when(current, (el) => el.child(div().flex_none().text_size(12).text_color(t.muted).child("current"))));
+        .when(current, (el) => el.child(here)));
   const label = [folder, over ? OVER_TEXT : item.subject, current ? "current" : "", ago].filter(Boolean).join(", ");
   return control(`pick-${item.id}`, label, t, onClick,
     div().w_full().px(10).py(8).rounded(8).border(1).border_color(t.border).hover((s) => s.bg(t.hover)).child(body)).w_full();

@@ -12,20 +12,20 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 
 ## What you see
 
-- **Placement**: a mod panel, as a tab of the stack `sidebar-right-tabs` in the `sidebar-right` column, beside space-patrol's other tabs. **Not built**
-  - The tab has the title `Spec flow` and a checklist icon. **Not built**
+- **Placement**: a mod panel, as a tab of the stack `sidebar-right-tabs` in the `sidebar-right` column, beside space-patrol's other tabs.
+  - The tab has the title `Spec flow` and a checklist icon.
 - **Fixed rows** above the list:
   - They do not scroll with the list. **Not built**
   - The order is the note, then an error line over a good view, then the `Sessions` control.
   - They are capped at 40% of the panel's height, and scroll inside that cap. **Not built**
 - **Stage box**, one per stage task, in the order the tasks were created, which is the run's step order:
-  - It shows, left to right: a status mark, the subject, the time, and a chevron if the box can fold. **Not built**
+  - It shows, left to right: a status mark, the subject, the time, and a chevron if the box can fold.
   - The time slot shows the word `skipped` for a skipped box.
   - The round shows as `round N` on its own line under the subject, in every state.
   - A subject wraps to a second line, then is cut.
-  - A past review round has no box of its own, since the contract keeps one task per review stage. **Not built**
+  - A past review round has no box of its own, since the contract keeps one task per review stage.
 - **Marks**, one shape for each state, with a color role:
-  - A status is a shape, never only a color. **Not built**
+  - A status is a shape, never only a color.
   - Pending: a hollow ring, `idle`.
   - In progress: a solid triangle pointing right, `working`, static and never animated.
   - Completed: a check, `done`.
@@ -35,7 +35,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Box look**:
   - An active box in a live session has a 1 px `accent` edge.
   - A box with no end recorded, in a session that is not live, has the plain `border` edge.
-  - An active box's subject is bold in `foreground`. **Not built**
+  - An active box's subject is bold in `foreground`.
   - A done box's subject is regular in `foreground`.
   - A pending or skipped box's subject is regular in `muted`.
   - A box with no end recorded uses the style of its status before the span opened: regular `foreground` with closed spans, else regular `muted`.
@@ -47,18 +47,18 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Active box**: each `in_progress` box lists its agents under its subject, one row each.
   - An active box with no agents shows its header only.
   - A row shows `agent_type` in a monospace font on one line, the `description` below it, and the time at the right.
-  - A `description` wraps to a second line, then is cut. **Not built**
-  - A row with no `description` shows its `agent_type` and its time only. **Not built**
+  - A `description` wraps to a second line, then is cut.
+  - A row with no `description` shows its `agent_type` and its time only.
   - A running agent in a live session shows its ticking time and, below it, the word `running`.
   - A row with no start shows `no start recorded`, with no run time and no clock.
-  - An agent with no stop in a session that is not live shows the line `no end recorded` and no time.
+  - An agent with no stop in a session that is not live shows the line `no end recorded` and the time of its closed spans, none when it has none.
 - **Done box**: a completed box that is not skipped, folded to its header, where the subject may use two lines and the round shows under it.
   - A click shows its agents, and another click folds it. **Not built**
   - A click on a pending, active or skipped box does nothing, and nor does a click on a done box with no agents. **Not built**
   - The chevron points right when the box is closed and down when it is open, in `foreground`, never weaker than `muted`.
   - A done box with no agents shows no chevron and is not a tab stop. **Not built**
   - A hovered foldable header takes the `hover` role as its background, and its text keeps its colors. **Not built**
-- **Other agents**: a group after a run's stage boxes, with the label `Other agents` in 12 px, weight 600, `muted`, with no uppercase and no letter-spacing. **Not built**
+- **Other agents**: a group after a run's stage boxes, with the label `Other agents` in 12 px, weight 600, `muted`, with no uppercase and no letter-spacing.
 - **Finished runs**: each earlier run folds to one line under the current run, newest first by start time.
   - A run with a blank start time keeps its place in the log among the other runs, and the runs with a start time sort newest first around it.
   - A group label `Earlier runs`, in the style of `Other agents`, stands above the lines.
@@ -75,20 +75,20 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Another click folds it. **Not built**
 - **Nothing is stored**: a reload folds every box and every finished run. **Not built**
 - **Times**:
-  - An elapsed time is rounded down. **Not built**
-  - It shows `0s` under one second, and `41s` under a minute. **Not built**
+  - An elapsed time is rounded down.
+  - It shows `0s` under one second, and `41s` under a minute.
   - It shows `4m 12s` under an hour, with a leading zero on the seconds (`3m 02s`).
   - It shows `1h 08m` from an hour, with a leading zero on the minutes.
-  - It shows `1d 02h` from 24 hours, with a leading zero on the hours. **Not built**
-  - A run's start time uses 24-hour time in the local time zone of the Mac running Herdr, also for a remote space. **Not built**
-  - It is the time alone (`11:20`) if the run began today. **Not built**
-  - It is the day, month and time (`8 Dec 14:05`) if it began earlier this year. **Not built**
-  - It adds the year (`8 Dec 2025 14:05`) in an earlier year. **Not built**
-  - A picker row's age is the time since the last write, rounded down. **Not built**
-  - It shows `<1m ago` under 1 minute, `Nm ago` under 1 hour, `Nh ago` under 24 hours, and `Nd ago` from 24 hours. **Not built**
+  - It shows `1d 02h` from 24 hours, with a leading zero on the hours.
+  - A run's start time uses 24-hour time in the local time zone of the Mac running Herdr, also for a remote space.
+  - It is the time alone (`11:20`) if the run began today.
+  - It is the day, month and time (`8 Dec 14:05`) if it began earlier this year.
+  - It adds the year (`8 Dec 2025 14:05`) in an earlier year.
+  - A picker row's age is the time since the last write, rounded down.
+  - It shows `<1m ago` under 1 minute, `Nm ago` under 1 hour, `Nh ago` under 24 hours, and `Nd ago` from 24 hours.
 - **Picker**: a list of sessions, with the heading `Choose a session`.
   - A row shows the project folder name in bold with the age at the right, and the cleaned stage subject on a second line.
-  - The subject stays on one line and is cut, so that rows have equal heights. **Not built**
+  - The subject stays on one line and is cut, so that rows have equal heights.
   - The row of the session now shown has the word `current` at the right end of its second line, in `muted`.
   - An over-limit row shows the warning triangle, the folder name and the age.
   - It also shows the text `This log is over 1 MiB, so it is not shown.`, which wraps and is never cut. **Not built**
@@ -129,7 +129,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - It is one no-wrap element. **Not built**
   - If it does not fit the line it moves whole to its own line. **Not built**
   - Only if it is still too wide does it wrap at its space. **Not built**
-- **Text shown**: only a subject, an `agent_type` and a `description`, plus the folder name and a stage subject in the picker. **Not built**
+- **Text shown**: only a subject, an `agent_type` and a `description`, plus the folder name and a stage subject in the picker.
 - **Accessibility**:
   - Each stage box, agent row, earlier-run line and button has an `accessibility_label`. **Not built**
   - It holds, in order: the full text (the cleaned subject), the state, the round, and the time. **Not built**
@@ -145,139 +145,143 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A mark and a chevron keep their 100% size (14 px and 12 px) when the text is larger. **Not built**
   - The row grows with the text. **Not built**
   - A control with text on screen, such as `Sessions` or `Close`, never becomes an icon alone, and its target is at least 28 px high. **Not built**
-- **Not shown**: tokens, cost, kanban, gantt, and any other view. **Not built**
+- **Not shown**: tokens, cost, kanban, gantt, and any other view.
 
 ## How it behaves
 
 - **Claude agent**: an agent whose `AgentInfo.app` is `"claude-code"` or whose `program.key` is `"claude"`.
-  - This test is a build choice for planning to confirm. **Not built**
+  - The test reads `app` and `program.key`, as `agents.js` does.
 - **Which agent**: the panel follows the active Herdr tab. **Not built**
   - It takes the focused pane's agent if that is a Claude agent, else the tab's only Claude agent. **Not built**
   - Else, with several Claude agents, it takes all of them. **Not built**
-  - A tab with only non-Claude agents, or with no agent, shows its message. **Not built**
+  - A tab with only non-Claude agents, or with no agent, shows its message.
   - A tab change shows the first-load message until the probe returns, never the other tab's view. **Not built**
 - **Finding the session**: the probe covers every Claude agent the panel takes. **Not built**
   - The pid is the terminal's `foreground.pid` from `terminals()`, as space-patrol reads it. **Not built**
-  - This source is a build choice for planning to confirm. **Not built**
-  - An `exec` reads `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sessions/<pid>.json` for `sessionId` and `cwd`. **Not built**
-  - That is the only config folder searched, as Herdr's environment sees it. **Not built**
+  - `foreground.pid` is untyped in `herdr.d.ts`, so `agents.js` reads it as space-patrol does. **Not built**
+  - An `exec` reads `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sessions/<pid>.json` for `sessionId` and `cwd`.
+  - That is the only config folder searched, as Herdr's environment sees it.
   - A probe that fails, or finds no file, falls back per agent. **Not built**
   - That agent's pane `cwd` must then equal a log's `project` exactly, and each such log is a candidate. **Not built**
-- **Candidates**: the probe's sessions and the folder-match logs of the agents taken. **Not built**
-  - A candidate counts only if it has a stage task that is not deleted, or if its log is over the limit. **Not built**
-  - The panel filters first, then counts. **Not built**
-  - One left: it shows that session, with no picker. **Not built**
-  - Two or more left: the picker lists them, newest first by the log's last-write time. **Not built**
-  - The control that opens the picker again shows only with two or more. **Not built**
-  - None left, or none to start with: the cases under "Switch state". **Not built**
-  - A picker row's subject is that of the stage task most recently set to `in_progress`, even if it is done now. **Not built**
-  - With no stage task ever `in_progress`, it is the first stage task's subject. **Not built**
-- **Listing and reading**: one `exec` lists the progress folder. **Not built**
-  - It prints each file's size, its time and the `project` of its first line. **Not built**
-  - It reports whether the `progress/` folder exists. **Not built**
-  - The panel reads in full only a probed session's log, or a log whose `project` matched. **Not built**
-  - It reads a file again only when its size or time changed. **Not built**
-  - The limit is 1 MiB, that is 1,048,576 bytes, and the check uses the listed size. **Not built**
-  - A log over the limit is not read: it gives an error line in place of its run, and an error row in the picker. **Not built**
-  - Its first-line `project` still serves the folder match, and the note still applies to it. **Not built**
-- **Log folder**: `${CLAUDE_CODE_PLUGIN_CACHE_DIR:-~/.claude/plugins}/data/spec-flow-spec-flow/progress/`, as Herdr's environment sees it. **Not built**
-  - The listing `exec` builds this path. **Not built**
-  - Any other move of the folder is unsupported. **Not built**
-- **Read only and remote**: the panel writes no copy, and never writes in the spec-flow data folder or a project's profile. **Not built**
-  - For a tab in a remote space, the probe, the listing, the profile read and the log read run on the space's `machine`, with `on:`. **Not built**
-  - The mod makes no network call of its own. **Not built**
+- **Candidates**: the probe's sessions and the folder-match logs of the agents taken.
+  - A candidate counts only if it has a stage task that is not deleted, or if its log is over the limit.
+  - The panel filters first, then counts.
+  - One left: it shows that session, with no picker.
+  - Two or more left: the picker lists them, newest first by the log's last-write time.
+  - The control that opens the picker again shows only with two or more.
+  - None left, or none to start with: the cases under "Switch state".
+  - A picker row's subject is that of the stage task most recently set to `in_progress`, even if it is done now.
+  - With no stage task ever `in_progress`, it is the first stage task's subject.
+- **Listing and reading**: one `exec` lists the progress folder.
+  - It prints each file's size, its time and the `project` of its first line.
+  - It reports whether the `progress/` folder exists.
+  - The panel reads in full only a probed session's log, or a log whose `project` matched.
+  - It reads a file again only when its size or time changed.
+  - The limit is 1 MiB, that is 1,048,576 bytes, and the check uses the listed size.
+  - A log over the limit is not read: it gives an error line in place of its run, and an error row in the picker.
+  - Its first-line `project` still serves the folder match, and the note still applies to it.
+- **Log folder**: `${CLAUDE_CODE_PLUGIN_CACHE_DIR:-~/.claude/plugins}/data/spec-flow-spec-flow/progress/`, as Herdr's environment sees it.
+  - The listing `exec` builds this path.
+  - Any other move of the folder is unsupported.
+- **Read only and remote**: the panel writes no copy, and never writes in the spec-flow data folder or a project's profile.
+  - For a tab in a remote space, the probe, the listing, the profile read and the log read run on the space's `machine`, with `on:`.
+  - The mod makes no network call of its own.
 - **Switch state**: the panel reads `.claude/agent-profile.md`, read only, in one folder and never its parents.
   - A shown session's folder is the log's `project`. **Not built**
   - Otherwise it is the probed session file's `cwd`, else the focused Claude pane's `cwd`. **Not built**
   - Else it is the first Claude agent pane's `cwd` in `agents()` order. **Not built**
   - The switch is on only for a line exactly `- Progress log: on`, anywhere, case-sensitive, trailing white space ignored. **Not built**
   - Any other value, no such line or no profile is off. **Not built**
-  - While the picker shows, no note shows. **Not built**
+  - While the picker shows, no note shows.
   - The checks run in this order:
-    1. A session is shown and the switch is off: the log, with the note on top. **Not built**
-    2. A session is shown and the switch is on: the log. **Not built**
-    3. Candidate logs exist and none has a stage task: the no-stage-task message, with the note above it if the switch is off. **Not built**
-    4. No candidate log and the switch is off: the "log off" message, even when the `progress/` folder is missing. **Not built**
-    5. No candidate log, the switch is on, and the `progress/` folder is missing: its message. **Not built**
-    6. No candidate log, the switch is on, and the `progress/` folder exists: the "no session log yet" message. **Not built**
+    1. A session is shown and the switch is off: the log, with the note on top.
+    2. A session is shown and the switch is on: the log.
+    3. Candidate logs exist and none has a stage task: the no-stage-task message, with the note above it if the switch is off.
+    4. No candidate log and the switch is off: the "log off" message, even when the `progress/` folder is missing.
+    5. No candidate log, the switch is on, and the `progress/` folder is missing: its message.
+    6. No candidate log, the switch is on, and the `progress/` folder exists: the "no session log yet" message.
 - **Task state**: the panel builds it from the session's lines in file order.
-  - A `task_create` makes a pending task. **Not built**
-  - A `task_update` sets only the keys it carries: `status`, `subject`, `metadata`. **Not built**
-  - A `metadata` merges into the task's metadata, and a null key is deleted. **Not built**
-  - A line the panel cannot place is ignored. **Not built**
-  - Examples: an update for an unseen task, a `task_create` with no `task_id`, an unknown key or event, a line that is not JSON. **Not built**
-  - A missing key leaves that part blank. **Not built**
-  - A `ts` is unreadable when it is missing, or when `Date.parse` cannot read it and returns `NaN`. **Not built**
-  - A time computed from an unreadable `ts` is blank, and so is any time computed from that time. **Not built**
-  - In a session that is not live, an open span adds no time, so its unreadable `ts` blanks nothing. **Not built**
-  - The panel never guesses a value and never fails on a line. **Not built**
-- **Stage task**: a task whose `metadata` has the key `stage`. **Not built**
-  - It becomes one at the line that gives it `stage`, and stops at the line that deletes the key. **Not built**
-  - Other tasks, and their updates, are ignored. **Not built**
-  - A deleted task, and a task that lost `stage`, have no box. **Not built**
-  - Both count as deleted for the run test. **Not built**
-  - A deleted task stays deleted, even if a later line names it. **Not built**
-- **Runs**: a new run starts at the line that makes a task a stage task. **Not built**
-  - That holds only after every earlier stage task is completed, deleted or no longer a stage task. **Not built**
-  - The panel shows the last run that has boxes, open. **Not built**
-  - A run with no stage task left is not listed, wherever it stands. **Not built**
-  - When that is the newest run, the run before it is the last and shows open. **Not built**
-  - That run is finished, so it shows no clock. **Not built**
-  - A run's start time is the `ts` of the line that made its first stage task. **Not built**
-  - Its total time is the wall time from its first `in_progress` to its last `completed`. **Not built**
-  - A run lacking either shows no total time. **Not built**
+  - A `task_create` makes a pending task.
+  - A `task_update` sets only the keys it carries: `status`, `subject`, `metadata`.
+  - A `metadata` merges into the task's metadata, and a null key is deleted.
+  - A line the panel cannot place is ignored.
+  - Examples: an update for an unseen task, a `task_create` with no `task_id`, an unknown key or event, a line that is not JSON.
+  - A missing key leaves that part blank.
+  - A `ts` is unreadable when it is missing, or when `Date.parse` cannot read it and returns `NaN`.
+  - A time computed from an unreadable `ts` is blank, and so is any time computed from that time.
+  - In a session that is not live, an open span adds no time, so its unreadable `ts` blanks nothing.
+  - The panel never guesses a value and never fails on a line.
+- **Stage task**: a task whose `metadata` has the key `stage`.
+  - It becomes one at the line that gives it `stage`, and stops at the line that deletes the key.
+  - Other tasks, and their updates, are ignored.
+  - A deleted task, and a task that lost `stage`, have no box.
+  - Both count as deleted for the run test.
+  - A deleted task stays deleted, even if a later line names it.
+- **Runs**: a new run starts at the line that makes a task a stage task.
+  - That holds only after every earlier stage task is completed, deleted or no longer a stage task.
+  - The panel shows the last run that has boxes, open.
+  - A run with no stage task left is not listed, wherever it stands.
+  - When that is the newest run, the run before it is the last and shows open.
+  - That run is finished, so it shows no clock.
+  - A run's start time is the `ts` of the line that made its first stage task.
+  - Its total time is the wall time from its first `in_progress` to its last `completed`.
+  - A run lacking either shows no total time.
 - **Stage box rules**:
-  - The round is `metadata.round`, else the "round N" in the subject. **Not built**
-  - The first match in the subject of `round` followed by digits, in any case, is removed with one adjacent separator. **Not built**
-  - A separator is a space, `-`, `–`, `:`, `,`, `·` or a parenthesis. **Not built**
-  - The subject is then trimmed. **Not built**
-  - This also applies when the round comes from `metadata.round`. **Not built**
-  - If the subject is only `round N`, the subject stays as logged and no round line shows. **Not built**
+  - The round is `metadata.round`, else the "round N" in the subject.
+  - The first match in the subject of `round` followed by digits, in any case, is removed with one adjacent separator.
+  - A separator is a space, `-`, `–`, `:`, `,`, `·` or a parenthesis.
+  - The subject is then trimmed.
+  - This also applies when the round comes from `metadata.round`.
+  - If the subject is only `round N`, the subject stays as logged and no round line shows.
   - The picker row and the label use the cleaned subject. **Not built**
-  - Skipped means completed with "skipped" in the subject, any case. **Not built**
-  - A pending box, a skipped box, and a completed box that never went `in_progress` show no time. **Not built**
-  - Elapsed is the sum of the task's `in_progress` spans, so a reopened review counts both spans and not the gap. **Not built**
-  - A span starts at a `task_update` that sets `in_progress`, unless the task is already `in_progress`. **Not built**
-  - It ends at the next `task_update` that sets another status, `deleted` included, as the contract treats it. **Not built**
-  - An open span's time is the mod's own time against the log's `ts`, and never shows below zero. **Not built**
+  - Skipped means completed with "skipped" in the subject, any case.
+  - A pending box, a skipped box, and a completed box that never went `in_progress` show no time.
+  - Elapsed is the sum of the task's `in_progress` spans, so a reopened review counts both spans and not the gap.
+  - A span starts at a `task_update` that sets `in_progress`, unless the task is already `in_progress`.
+  - It ends at the next `task_update` that sets another status, `deleted` included, as the contract treats it.
+  - An open span's time is the mod's own time against the log's `ts`, and never shows below zero.
 - **Agent rows**:
-  - A span starts at `subagent_start` and ends at `subagent_stop`; the events join by `agent_id`. **Not built**
-  - An agent with no `subagent_start`, or an `agent_call` with no `agent_id`, is a row of its own, with no start. **Not built**
-  - An agent whose `subagent_start` has a missing or unreadable `ts` counts as having no start. **Not built**
-  - Its `stamped_task_id` still places it in the box its log line names. **Not built**
-  - An agent with an unreadable `subagent_stop` `ts` is still stopped, not running, and its time is blank. **Not built**
-  - With a start and no stop, the span is open. **Not built**
-  - One `agent_id` may have several `subagent_start` and `subagent_stop` pairs, since the coordinator resumes an agent with SendMessage. **Not built**
-  - Each span goes in the box its `subagent_start` names, by the placement rules below, which a single start also follows. **Not built**
-  - The agent shows one row in each box where it worked, and in "Other agents" if a span lands there. **Not built**
-  - A row's time is the sum of the agent's spans in that box only, so the gaps and the work in other boxes do not count. **Not built**
-  - A row is running, with a clock, while its span in that box is open. **Not built**
-  - In a live session the open span counts against the clock, like any open span. **Not built**
-  - In a session that is not live, that row shows `no end recorded` and the time of its closed spans, and the open span adds no time. **Not built**
-  - A span with an unreadable `ts` blanks the sum of its row, as for any time. **Not built**
-  - A row whose first span in that box has an unreadable start shows `no start recorded`, with no time and no clock, like an agent with no readable first start. **Not built**
-  - A `subagent_start` inside an open span, and a `subagent_stop` with no open span, add no span. **Not built**
-  - An agent whose first `subagent_start` has no readable `ts` stays one row with no start, in the box of that start, and its later spans add no row. **Not built**
-  - Rows in a box, and in "Other agents", show in the order of the `ts` of the agent's first `subagent_start` in that box, then file order, with rows with no start last. **Not built**
-  - An agent belongs to the run current at its first line, by file order. **Not built**
-  - One logged before the first stage task is not shown. **Not built**
-  - The box of a span comes from its `subagent_start`'s `stamped_task_id`, else `agent_call`'s, as logged. **Not built**
-  - The contract's four wrong cases get no correction. **Not built**
-  - An agent with no stamp goes to its run's "Other agents". **Not built**
-  - So does one whose stamp names no box, a pending box or a skipped box in its run. **Not built**
+  - A span starts at `subagent_start` and ends at `subagent_stop`; the events join by `agent_id`.
+  - An agent with no `subagent_start`, or an `agent_call` with no `agent_id`, is a row of its own, with no start.
+  - An agent whose `subagent_start` has a missing or unreadable `ts` counts as having no start.
+  - Its `stamped_task_id` still places it in the box its log line names.
+  - An agent with an unreadable `subagent_stop` `ts` is still stopped, not running, and its time is blank.
+  - With a start and no stop, the span is open.
+  - One `agent_id` may have several `subagent_start` and `subagent_stop` pairs, since the coordinator resumes an agent with SendMessage.
+  - Each span goes in the box its `subagent_start` names, by the placement rules below, which a single start also follows.
+  - The agent shows one row in each box where it worked, and in "Other agents" if a span lands there.
+  - A row's time is the sum of the agent's spans in that box only, so the gaps and the work in other boxes do not count.
+  - A row is running, with a clock, while its span in that box is open.
+  - In a live session the open span counts against the clock, like any open span.
+  - In a session that is not live, that row shows `no end recorded` and the time of its closed spans, and the open span adds no time.
+  - A span with an unreadable `ts` blanks the sum of its row, as for any time.
+  - A row whose first span in that box has an unreadable start shows `no start recorded`, with no time and no clock.
+    It is like an agent with no readable first start.
+  - A `subagent_start` inside an open span, and a `subagent_stop` with no open span, add no span.
+  - An agent whose first `subagent_start` has no readable `ts` stays one row with no start, in the box of that start, and its later spans add no row.
+  - Rows in a box, and in "Other agents", show in the order of the `ts` of the agent's first `subagent_start` in that box,
+    then file order, with rows with no start last.
+  - An agent belongs to the run current at its first line, by file order.
+  - One logged before the first stage task is not shown.
+  - The box of a span comes from its `subagent_start`'s `stamped_task_id`, else `agent_call`'s, as logged.
+  - The contract's four wrong cases get no correction.
+  - An agent with no stamp goes to its run's "Other agents".
+  - So does one whose stamp names no box, a pending box or a skipped box in its run.
 - **Live**: a session is live while a Herdr agent runs it, on the agent's machine.
-  - Of several folder-matched logs, the newest by last-write time is live, while the matched agent is open. **Not built**
-  - The log's `session_end` line does not decide it, since the contract says a missing one proves nothing. **Not built**
+  - Of several folder-matched logs, the newest by last-write time is live, while the matched agent is open.
+  - The log's `session_end` line does not decide it, since the contract says a missing one proves nothing.
 - **Updates and failures**:
   - A local log reloads when `watchFolder` reports a change in the progress folder, which runs the listing `exec` again. **Not built**
-  - `watchFolder` takes no machine, so a remote tab reads again every 10 seconds. **Not built**
+  - `watchFolder` takes no machine, so a remote tab reads again every 10 seconds.
   - A remote tab also reads again at once when the agent's Herdr status changes. **Not built**
   - While the `progress/` folder is missing, the panel lists again every 10 seconds. **Not built**
   - It starts the watch once the folder exists. **Not built**
   - The clock ticks every 5 seconds.
-  - The width of the time text can change as it ticks, since gpui-kit has no tabular digits. **Not built**
-  - The clock, the remote re-read and the 10-second listing run only while `window()?.visible` is true. **Not built**
-  - A failed probe, listing or read keeps the last good view, shows an error line, and tries again at the next refresh. **Not built**
+  - The width of the time text can change as it ticks, since gpui-kit has no tabular digits.
+  - The clock, the remote re-read and the 10-second listing run only while the window is visible.
+    It counts as visible unless `window()?.visible` is `false`.
+    A missing window reads as visible, so the first load and the clock still run. **Not built**
+  - A failed probe, listing or read keeps the last good view, shows an error line, and tries again at the next refresh.
   - A probe that fails to run, or times out, still falls back per agent and also shows the error line. **Not built**
   - A probe that runs and finds no session file falls back with no error line. **Not built**
 - **Following the active box**:
@@ -305,59 +309,75 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 
 ## Built from
 
-- `mods/spec-flow/mod.json`: `place: "none"` and a palette entry for `spec-flow.demo`; `place` is a build choice for planning to confirm.
-  - `mod.json` names the tab icon, `stages.svg`, a checklist file in the mod folder, with its `"icon"` entry. **Not built**
+- `mods/spec-flow/mod.json`: `place: "none"` and a palette entry for `spec-flow.demo`.
+  - `mod.json` names the tab icon, `stages.svg`, a checklist file in the mod folder, with its `"icon"` entry.
   - A shown copy waits on `nextCommand()` for the command.
   - `herdr-app do spec-flow.demoN` shows scenario N of `mods/spec-flow/demo.js`, from 1 up, with no click.
   - A scenario stands in for the focused tab, the probe, the listing, the logs and the profile, so the focused tab does not matter.
   - Its tab is a remote one, so the panel reads again every 10 seconds and shows a failed read as the error line.
   - Scenarios 23 to 25 show an active box below the fold, a box taller than the list, and a log that grows by one step at each read.
-- The layout: the block `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }` is appended to the `children` of the stack `sidebar-right-tabs`. **Not built**
-  - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`. **Not built**
-  - A block added to the column itself makes a separate row, not a tab. **Not built**
-  - The owner merges this change into the layout by hand, and the mod never edits a layout. **Not built**
-  - The tab strip shows each child of the stack as a tab. **Not built**
+  - Scenarios 26 to 34 show odd log lines with every time format, stage 3 of 6, and picker ages with a long subject.
+  - They also show runs after a lost stage, a deleted newest run, an over-limit log with the log off, and no folder with the log off.
+  - They also show the newer of two folder-matched logs, and each separator next to `round N` in a subject.
+- The layout: a block is appended to the `children` of the stack `sidebar-right-tabs`.
+  - The block is `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }`.
+  - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`.
+  - A block added to the column itself makes a separate row, not a tab.
+  - The owner merges this change into the layout by hand, and the mod never edits a layout.
+  - The tab strip shows each child of the stack as a tab.
 - `init()` starts nothing while `checking()` is true.
-- Precondition: two changes land in `~/Code/spec-flow/README.md`, "Progress log", in one spec-flow commit, before this mod's code does. **Not built**
-  - One says a `task_update`'s `metadata` holds only the keys that call set, merged as `TaskUpdate` merges, with a null key deleted, and that the hook logs only a non-null `stage` and `round`. **Not built**
-  - The other changes the bullet that says the Herdr reader "reads local files only". **Not built**
-  - It must say the reader reads the log on the agent's machine, through Herdr, and writes nothing. **Not built**
-- The `exec` programs are for the planning step to pick, and each is a planning flag. **Not built**
+- Precondition: two changes land in `~/Code/spec-flow/README.md`, "Progress log", in one spec-flow commit, before this mod's code does.
+  - One says a `task_update`'s `metadata` holds only the keys that call set, with a null key deleted.
+    It also says a reader merges them as `TaskUpdate` merges, and that the hook logs only a non-null `stage` and `round`.
+  - The other changes the bullet that says the Herdr reader "reads local files only".
+  - It must say the reader reads the log on the agent's machine, through Herdr, and writes nothing.
+- The `exec` programs are `sh`, `cat`, `stat` and `printf`, plus the `read` builtin, and all of them only read.
   - They work on macOS and Linux, since a remote machine may be either. **Not built**
-  - Pids, folders and session ids pass to `exec` as arguments, never inside a shell string. **Not built**
-- State is in memory only, with no `shared(...)` store. **Not built**
+  - Pids, folders and session ids pass to `exec` as arguments, never inside a shell string.
+- State is in memory only, with no `shared(...)` store.
 - The panel reloads the log when it starts a watch. **Not built**
-- Herdr calls, a build choice for planning to confirm: `agents()`, `focused()`, `panes()`, `terminals()`, `spaces()` for a space's `machine`, `nextCommand()`, `exec`, `readTextFile`, `watchFolder`, `window()`, `theme()`. **Not built**
-- Colors come from `theme()`. **Not built**
-- The in-progress mark is a static triangle and never animates, though Herdr's `AGENTS.md` recommends native animation. **Not built**
-  - Only the clock, the polls, and the waits of the watch (300 ms to join a burst, 2 s before a new watch, 10 s after a watch that fails) use a timer. **Not built**
-  - The build also holds every other load while the window is hidden, and runs it when the window is visible again. **Not built**
-- For planning to confirm, each an open toolkit point behind a rule above:
-  - The two-line cut of a subject and a `description`: gpui-kit has no line-clamp, only `text_ellipsis` and `truncate`. **Not built**
-  - The fallback is a clip at two line heights with no ellipsis, which gives no sign that text was cut. **Not built**
-  - The picker age may reuse space-patrol's `ago()` with the suffix `ago` added. **Not built**
+- Herdr calls: `agents()`, `focused()`, `panes()`, `terminals()`, `spaces()` for a space's `machine`, `nextCommand()`, `exec`, `readTextFile`, `watchFolder`, `window()`, `theme()`, `settings()` and `checking()`.
+  - `settings()` gives the zoom and the font sizes, which a clamped offset needs to know about.
+- Colors come from `theme()`.
+- The in-progress mark is a static triangle and never animates, though Herdr's `AGENTS.md` recommends native animation.
+  - The timers are the 5 s clock, the 500 ms check, the polls, the waits of the watch, and the 8 s guard on each call.
+  - One more timer, `cx.timer.after(0, …)`, fires once in `render` to ask for the second render of the follow rules.
+  - The waits of the watch are 300 ms to join a burst, 2 s before a new watch, and 10 s after a watch that fails.
+  - The 500 ms check reads Herdr state only, and starts a load only while the window is visible.
+  - The guard races each `readTextFile` call against `cx.sleep(8000)`, and `exec` takes an 8 s timeout.
+  - The build holds every other load while the window is hidden, and runs it when the window is visible again. **Not built**
+- Toolkit points behind the rules above:
+  - The two-line cut of a subject and a `description`: gpui-kit has no line-clamp, only `text_ellipsis` and `truncate`.
+  - The fallback is a clip at two line heights with no ellipsis, which gives no sign that text was cut.
+  - The picker age is `age()` in `fmt.js`, a small function of its own, not space-patrol's `ago()`.
   - The stage count drops with `flex_wrap`, `overflow_hidden` and `flex_row_reverse`, since gpui-kit has no text measuring. **Not built**
   - The switch to two lines comes from the width that `on_size_change` reports and an estimate of the text width. **Not built**
   - The command's no-wrap element: gpui-kit has no word-break control. **Not built**
   - At 150% text and 260 px together its first part can run past the panel's edge, and the full command is in the label. **Not built**
-  - The tab title comes from the layout block's `"title"`, since space-patrol reads `c.title ?? … ?? c.content?.mod`. **Not built**
+  - The tab title comes from the layout block's `"title"`, since space-patrol reads `c.title ?? … ?? c.content?.mod`.
   - A plain `div` with an `accessibility_label` must be reachable by a screen reader. **Not built**
-  - A cut line has no tooltip; a tooltip with the full text is a pointer extra the build may add. **Not built**
+  - A cut line has no tooltip.
   - The focus ring: gpui-kit has no outline or offset, so one hint is a wrapper with 2 px of padding and a 2 px `foreground` border. **Not built**
   - As the list's direct child, the wrapper sits inside the child's bounds and does not clip at the list's edge. **Not built**
   - For a box taller than the list, the reveal gives what `scroll_to_item` gives, which is the top of the box at the top of the list.
-  - With several agents probed, the profile folder comes from the session file of the agent first in the order the profile rule uses. **Not built**
-  - It is a build choice, not settled elsewhere. **Not built**
+  - With several agents probed, the profile folder comes from the session file of the first probed agent, in `targets` order. **Not built**
   - The recorded offset of step 4 is read in the second render after the request, also after the scroll to the top.
     The first render draws the change and its layout runs the request, and the first render starts one timer that fires once and asks for the second.
     Only a render starts it, so at most two renders follow each request, and no polling runs whether the window is hidden or not.
     The second render reads the offset of that layout.
   - The same read follows a line that leaves following on, and a zoom, text size or list size change, so a clamp is not read as a user scroll.
     Until that read has run, a step adopts the offset and does not compare it. **Not built**
-  - The list's children are a 2 px spacer, then the boxes, so `scroll_to_item(0)` shows the top and box i is child i + 1. **Not built**
+  - The list's children are a 2 px spacer, then the boxes, so `scroll_to_item(0)` shows the top and box i is child i + 1.
   - A content change can clamp the offset and cause a false pause. **Not built**
   - Such changes are a box removed, a fold, a run switch and a zoom change. **Not built**
   - Event sizes are window pixels. **Not built**
+- The modules in `mods/spec-flow/`:
+  - `main.js` is the view: the root, the fixed rows, the list, the picker state and the follow glue.
+  - `refresh.js` runs the actions of `plan.js`, which decides when to load: the watch, the polls and the burst wait.
+  - `source.js` runs the `exec` scripts and `readTextFile`; `load.js` probes, lists, reads and settles one view; `state.js` picks candidates and the switch state.
+  - `log.js` turns log lines into runs, boxes and agent rows; `follow.js` holds the follow rules.
+  - `boxes.js`, `agents-view.js`, `runs-view.js`, `picker.js`, `strip.js`, `messages.js`, `marks.js` and `control.js` draw; `box-text.js`, `runs-text.js` and `fmt.js` make their text.
+  - `agents.js` finds the tab's agents; `demo.js` holds the demo scenarios and a fake `Source`.
 - `install.sh` copies `mods/spec-flow` into `~/.config/herdr-app/mods/`, as space-patrol's does.
 - Screenshots and `preview.png` use demo data only, since a log line can hold project text. **Not built**
 
@@ -372,9 +392,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - An agent that crashes leaves no `subagent_stop`, so its open span looks like a running agent.
 - `readTextFile` reads one file, and the `herdr` module has no call that lists a folder.
 - `terminals()` is typed `Record<string, any>`, so its `foreground.pid` field is untyped; space-patrol reads it in `agents.js`.
-- It is not checked whether a remote terminal's `foreground.pid` is a pid on the remote machine.
-  Planning or the first coding step checks it.
-  Without it, the probe fails and the folder match applies.
+- It was never checked whether a remote terminal's `foreground.pid` is a pid on the remote machine, since no remote machine was at hand.
+  If it is not, the probe finds no file and the folder match applies.
 - `watchFolder` takes no machine, is shared by every mod with at most 64 at once, and an idle watch can be reclaimed.
 - Timers run while the mod is hidden.
   Herdr gives a mod no call that tells whether its tab is the shown one in a stack, so a hidden tab may still tick.
@@ -388,74 +407,79 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 Each check is an action and the result a tester sees.
 The rule's text is above.
 
-- Run a session at stage 3 of 6: six boxes in creation order, the third active with its agents. **Not built**
-- Log a task with no `stage` key: no box, no run. Then give it `stage`: a box from that line. **Not built**
-- Delete a task: its box goes, and the run test counts it as deleted. **Not built**
-- Try a hand-made log line that deletes a `stage` key: the box goes, and the run test counts it as deleted. **Not built**
-- Make a stage task after all earlier ones are completed, deleted or no longer stage tasks: a new run starts. **Not built**
-- Log an update for an unseen task, and a `task_create` with no `task_id`: the panel does not change. **Not built**
-- Log a `metadata` with a null key: that key goes and the others stay. **Not built**
-- Complete and reopen a review task: its time is the sum of both spans. **Not built**
-- Log a second `in_progress` on an `in_progress` task: no new span starts. **Not built**
-- Log `deleted` on an open task: its span ends there. **Not built**
-- Rename a review to a new round: the box shows the new round, from `metadata.round` or else the subject. **Not built**
-- Give a subject `Round 2`, `round 2:` or only `round 2`: the first two lose it, and the third stays as logged with no round line. **Not built**
+- Run a session at stage 3 of 6: six boxes in creation order, the third active with its agents.
+- Log a task with no `stage` key: no box, no run.
+  Then give it `stage`: a box from that line.
+- Delete a task: its box goes, and the run test counts it as deleted.
+- Try a hand-made log line that deletes a `stage` key: the box goes, and the run test counts it as deleted.
+- Make a stage task after all earlier ones are completed, deleted or no longer stage tasks: a new run starts.
+- Log an update for an unseen task, and a `task_create` with no `task_id`: the panel does not change.
+- Log a `metadata` with a null key: that key goes and the others stay.
+- Complete and reopen a review task: its time is the sum of both spans.
+- Log a second `in_progress` on an `in_progress` task: no new span starts.
+- Log `deleted` on an open task: its span ends there.
+- Rename a review to a new round: the box shows the new round, from `metadata.round` or else the subject.
+- Give a subject `Round 2`, `round 2:` or only `round 2`: the first two lose it, and the third stays as logged with no round line.
 - Complete a task with `SKIPPED` in its subject: it shows as skipped.
 - Look at a pending, a skipped and a never-started completed box: none shows a time.
-- Set two stages `in_progress`: both boxes are active and tick. **Not built**
+- Set two stages `in_progress`: both boxes are active and tick.
 - Log a line with two active boxes: only the first is revealed. **Not built**
 - Set a log `ts` ahead of the clock: no time shows below zero.
 - Open a dead session with an open stage span and one closed span: the box shows the closed time and `no end recorded`.
-- Open one with no closed span: the time slot is empty. Add a round: `round N` comes first.
+- Open one with no closed span: the time slot is empty.
+  Add a round: `round N` comes first.
 - Open a dead session with a started agent and no stop: its row shows `no end recorded` and no time.
 - Open a live session with a started agent and no stop: its row ticks and shows `running`.
-- Log an agent with no stamp, or a stamp that names no box, a pending box or a skipped box: it is in its run's "Other agents". **Not built**
-- Log an agent before the first stage task: it is not shown. An agent from an earlier run shows under that run. **Not built**
-- Log a task, then `deleted`, then a later update or a `task_create` with the same `task_id`: it stays deleted and shows no box. **Not built**
-- Log a `subagent_start` with a missing `ts`, or one `Date.parse` cannot read: its row shows `no start recorded` and still sits in its stamped box. **Not built**
-- Log a `subagent_stop` with an unreadable `ts`: the row is stopped, not running, and its time is blank. **Not built**
-- Log an agent with three start-and-stop pairs in one box, minutes apart: its time is the sum of the three spans, not first start to last stop. **Not built**
-- Log pairs for one agent that name two boxes: it shows one row in each box, and each row's time is only that box's spans. **Not built**
-- Log a pair that names a pending box, a skipped box or no box: that row is in "Other agents". **Not built**
-- Log another `subagent_start` for it in one box, with no stop: in a live session that row ticks and shows `running`, and its time counts the earlier spans in that box. The other rows do not tick. **Not built**
-- Open the same log in a session that is not live: that row shows `no end recorded` and the time of its closed spans. **Not built**
-- Log a `subagent_start` or `subagent_stop` with an unreadable `ts` on a later span: that row's time is blank, and the agent's other rows keep theirs. **Not built**
-- Make that unreadable start the first span the agent has in that box: the row shows `no start recorded` and sorts last. **Not built**
-- Log an unreadable `ts` on a line that opens or closes a counted span: that box's time is blank. **Not built**
-- Make that line a run's first `in_progress` or last `completed`: the run's total is blank too. **Not built**
-- Open a live session with an open span whose start `ts` is unreadable: the box's time is blank. **Not built**
-- Open a dead session with an open span whose start `ts` is unreadable, and a closed span: the closed spans' time still shows. **Not built**
-- Log an unreadable `ts` on a repeated `in_progress` that starts no span: the box's time still shows. **Not built**
+- Log an agent with no stamp, or a stamp that names no box, a pending box or a skipped box: it is in its run's "Other agents".
+- Log an agent before the first stage task: it is not shown.
+  An agent from an earlier run shows under that run.
+- Log a task, then `deleted`, then a later update or a `task_create` with the same `task_id`: it stays deleted and shows no box.
+- Log a `subagent_start` with a missing `ts`, or one `Date.parse` cannot read: its row shows `no start recorded` and still sits in its stamped box.
+- Log a `subagent_stop` with an unreadable `ts`: the row is stopped, not running, and its time is blank.
+- Log an agent with three start-and-stop pairs in one box, minutes apart: its time is the sum of the three spans, not first start to last stop.
+- Log pairs for one agent that name two boxes: it shows one row in each box, and each row's time is only that box's spans.
+- Log a pair that names a pending box, a skipped box or no box: that row is in "Other agents".
+- Log another `subagent_start` for it in one box, with no stop:
+  in a live session that row ticks and shows `running`, and its time counts the earlier spans in that box.
+  The other rows do not tick.
+- Open the same log in a session that is not live: that row shows `no end recorded` and the time of its closed spans.
+- Log a `subagent_start` or `subagent_stop` with an unreadable `ts` on a later span: that row's time is blank, and the agent's other rows keep theirs.
+- Make that unreadable start the first span the agent has in that box: the row shows `no start recorded` and sorts last.
+- Log an unreadable `ts` on a line that opens or closes a counted span: that box's time is blank.
+- Make that line a run's first `in_progress` or last `completed`: the run's total is blank too.
+- Open a live session with an open span whose start `ts` is unreadable: the box's time is blank.
+- Open a dead session with an open span whose start `ts` is unreadable, and a closed span: the closed spans' time still shows.
+- Log an unreadable `ts` on a repeated `in_progress` that starts no span: the box's time still shows.
 - Log an `agent_call` with no `agent_id`, or an agent with no start: a row with `no start recorded` and no time.
-- Log an agent with no `description`: its row has the type and time only. **Not built**
-- Log agents with start times out of file order: rows follow the start `ts`, no-start rows last, in a box and in "Other agents". **Not built**
-- Give a long `agent_type`, `description` and subject: the type is cut at one line, the other two at two lines. **Not built**
-- Give a long subject on a picker row: it stays on one line. **Not built**
+- Log an agent with no `description`: its row has the type and time only.
+- Log agents with start times out of file order: rows follow the start `ts`, no-start rows last, in a box and in "Other agents".
+- Give a long `agent_type`, `description` and subject: the type is cut at one line, the other two at two lines.
+- Give a long subject on a picker row: it stays on one line.
 - Check an agent row and a box: monospace `agent_type`, `description` below, time at the right, and a header only for an active box with no agents.
-- Check the `Other agents` label: 12 px, weight 600, `muted`, no uppercase. **Not built**
+- Check the `Other agents` label: 12 px, weight 600, `muted`, no uppercase.
 - Fold and open: a done box shows its agents on one click and folds on the next. **Not built**
 - Click a pending, active or skipped box, or a done box with no agents: nothing happens, and the done box shows no chevron. **Not built**
 - Reload with boxes and earlier runs open: all are folded. **Not built**
 - Check the chevron and hover: it points right closed and down open in `foreground`, and a hovered header or earlier-run line takes `hover`. **Not built**
-- View the five states in grayscale: five distinct shapes tell them apart. **Not built**
+- View the five states in grayscale: five distinct shapes tell them apart.
 - Check the mark colors: pending and skipped `idle`, in progress `working`, completed `done`, no end `blocked`.
 - Trigger an error line and an over-limit log: each shows the outline warning triangle, not the in-progress triangle.
 - Open a live active box: it has the `accent` 1 px edge.
 - Open a no-end box in a dead session: it has the plain `border` edge.
-- Check the subjects: bold when active, regular `foreground` when done, regular `muted` when pending or skipped, and a no-end box in its earlier style. **Not built**
-- Check a stage box: mark, subject, time or `skipped`, a chevron when it folds, and `round N` under the subject. **Not built**
-- Check the times: `0s`, `41s`, `4m 12s`, `3m 02s`, `1h 08m` and `1d 02h` for matching spans. **Not built**
-- Check start times: `11:20`, `8 Dec 14:05` and `8 Dec 2025 14:05` for today, this year and an earlier year, in local time, also in a remote space. **Not built**
-- Check picker ages: `<1m ago`, `Nm ago`, `Nh ago` and `Nd ago`. **Not built**
+- Check the subjects: bold when active, regular `foreground` when done, regular `muted` when pending or skipped, and a no-end box in its earlier style.
+- Check a stage box: mark, subject, time or `skipped`, a chevron when it folds, and `round N` under the subject.
+- Check the times: `0s`, `41s`, `4m 12s`, `3m 02s`, `1h 08m` and `1d 02h` for matching spans.
+- Check start times: `11:20`, `8 Dec 14:05` and `8 Dec 2025 14:05` for today, this year and an earlier year, in local time, also in a remote space.
+- Check picker ages: `<1m ago`, `Nm ago`, `Nh ago` and `Nd ago`.
 - Watch the clock: it ticks every 5 seconds.
-- Open a session log with the switch off: the log shows with the note on top, also for a log over 1 MiB. **Not built**
+- Open a session log with the switch off: the log shows with the note on top, also for a log over 1 MiB.
 - Use switch values `on`, `ON`, ` on` and no line: only the exact line turns it on. **Not built**
-- Open with no candidate log and the switch off: the log-off message shows, with or without a `progress/` folder. **Not built**
+- Open with no candidate log and the switch off: the log-off message shows, with or without a `progress/` folder.
 - Open with the switch on and no candidate log: a missing and an existing `progress/` folder show their own messages.
 - Turn the log on with no `progress/` folder: the first log line shows within 10 seconds. **Not built**
 - Open candidates that all lack a stage task, or whose stage tasks were all deleted: the no-stage-task message shows, with the note above if the switch is off.
 - Read the profile: it comes from the probed session file's `cwd`, else the focused Claude pane's `cwd`, else the first Claude agent pane's, never a parent. **Not built**
-- Open a tab with only non-Claude agents, and then one with no agent: each shows its message. **Not built**
+- Open a tab with only non-Claude agents, and then one with no agent: each shows its message.
 - Check each message: title and help line as given, centered, with the glyph, no spinner.
 - Change tabs before the probe returns: the first-load message shows, never the other tab's view. **Not built**
 - Fail a read over a good view, then read well: the old-view error line shows, then clears. **Not built**
@@ -470,8 +494,8 @@ The rule's text is above.
 - Check the log folder: it follows `CLAUDE_CODE_PLUGIN_CACHE_DIR`. **Not built**
 - Open two candidates with stage tasks: the picker lists them newest first, with the heading, a bold folder name, the age and the cleaned subject.
 - Look at the shown session's row: `current` stands at the right end of its second line.
-- Log `in_progress` on two stage tasks of a candidate: its row shows the subject of the most recent one, even if done now. **Not built**
-- Open a candidate where no stage task went `in_progress`: its row shows the first stage task's subject. **Not built**
+- Log `in_progress` on two stage tasks of a candidate: its row shows the subject of the most recent one, even if done now.
+- Open a candidate where no stage task went `in_progress`: its row shows the first stage task's subject.
 - Open one candidate with a stage task: its session shows with no picker and no control.
 - Open an over-limit candidate: it has an error row, a click shows its error alone, and the folder match finds it. **Not built**
 - Click a picker row, open the picker again, change agents, reload: the choice holds until the agents change and not across a reload. **Not built**
@@ -487,41 +511,44 @@ The rule's text is above.
 - Look at the note: no fill, a 1 px `border` edge and an 8 px radius.
 - Narrow the panel or enlarge the text: the note wraps to more lines. **Not built**
 - Check the command: plain 12 px monospace, never ellipsized, whole on its own line when it does not fit. **Not built**
-- Read the project text on screen: only subjects, types, descriptions, folder names and picker subjects. **Not built**
+- Read the project text on screen: only subjects, types, descriptions, folder names and picker subjects.
 - Read each label: full text, state, round and time in that order, with spelled-out times, and the full text of a cut line. **Not built**
 - Tab through the panel: foldable headers, earlier-run lines, picker rows, `Sessions` and `Close` stop, and Enter or Space acts. **Not built**
 - Tab past pending, active and skipped boxes and agent rows: none stops, and nor does a done box with no agents. **Not built**
 - Focus a control: a 2 px `foreground` ring sits 2 px outside it, and the ring at the list's bottom edge does not clip. **Not built**
 - Raise the text size: marks and chevrons keep 14 px and 12 px, and `Sessions` and `Close` keep their text and a target of at least 28 px. **Not built**
-- Open two folder-matched logs with the agent open: the newer ticks and the older shows `no end recorded`. **Not built**
-- Read files: only probed or folder-matched logs are read in full, and a file is read again only when its size or time changed. **Not built**
-- Delete every stage task of an earlier run: it is not listed. **Not built**
-- Delete every stage task of the newest run: the run before it shows open with no clock. **Not built**
-- Open an earlier run with a missing `in_progress` or `completed` line: no total time shows. **Not built**
-- Open a run with both lines: the total is the wall time from the first `in_progress` to the last `completed`. **Not built**
-- Make a run's first stage task: the run's start time is the `ts` of that line. **Not built**
+- Open two folder-matched logs with the agent open: the newer ticks and the older shows `no end recorded`.
+- Read files: only probed or folder-matched logs are read in full, and a file is read again only when its size or time changed.
+- Delete every stage task of an earlier run: it is not listed.
+- Delete every stage task of the newest run: the run before it shows open with no clock.
+- Open an earlier run with a missing `in_progress` or `completed` line: no total time shows.
+- Open a run with both lines: the total is the wall time from the first `in_progress` to the last `completed`.
+- Make a run's first stage task: the run's start time is the `ts` of that line.
 - Check an earlier-run line: clock glyph and start time, stage count without deleted tasks, total time and chevron.
-- Open runs with start times out of order and one with a blank start time: the lines are newest first, and the blank one keeps its place in the log. Its line shows no glyph and no start time.
+- Open runs with start times out of order and one with a blank start time: the lines are newest first, and the blank one keeps its place in the log.
+  Its line shows no glyph and no start time.
 - Check earlier runs: newest first under `Earlier runs`, with the given label on each line, and a click shows and folds its boxes and "Other agents". **Not built**
 - Narrow an earlier-run line: the stage count drops first, then two lines with neither time cut. **Not built**
 - Open a run with no total time: its line shows the start time and stage count only.
 - Append a log line: the panel changes with no manual reload. **Not built**
-- Fail a probe, listing or read after a good view: the view stays, with an error line, and retries at the next refresh. **Not built**
+- Fail a probe, listing or read after a good view: the view stays, with an error line, and retries at the next refresh.
 - Open a remote space's tab: it shows that machine's session, reads again within 10 seconds, and at once on a status change. **Not built**
 - Hide Herdr's window: the clock stops and a remote tab stops reading. **Not built**
-- Merge the layout block into the stack's `children`: the panel is a tab beside the other tabs, with the title `Spec flow` and a checklist icon. **Not built**
+- Merge the layout block into the stack's `children`: the panel is a tab beside the other tabs, with the title `Spec flow` and a checklist icon.
 - Scroll to a far box, then log a line: the list reveals the active box by the smallest move, and a box in view does not move. **Not built**
 - Change the picker choice, tab, agent set or focused agent: the list reveals the active box, and an agent status change alone does not count. **Not built**
-- Scroll the list by hand, or fold a box by click or key, then log a line: the list stays put. Tabbing alone leaves following on. **Not built**
+- Scroll the list by hand, or fold a box by click or key, then log a line: the list stays put.
+  Tabbing alone leaves following on. **Not built**
 - Log a line in each case of steps 1 to 4: the clear and record, the pause test, the reveal and the offset record run in that order. **Not built**
 - Open a session whose active box is already in view, then log a line: following is not paused, since the offset was recorded at the session change. **Not built**
 - Turn a new box active, or one active again after a status change: following resumes. **Not built**
-- Log a line with no active box: the list stays. Change session with none active: it scrolls to the top. **Not built**
+- Log a line with no active box: the list stays.
+  Change session with none active: it scrolls to the top. **Not built**
 - Watch a reveal: it jumps and never animates. **Not built**
-- Watch an in-progress box: its mark does not animate. **Not built**
+- Watch an in-progress box: its mark does not animate.
 - Check the `exec` programs: they run on macOS and Linux, and pids, folders and session ids pass as arguments. **Not built**
-- Check the contract: both precondition changes are in `~/Code/spec-flow/README.md` before this mod's code lands. **Not built**
+- Check the contract: both precondition changes are in `~/Code/spec-flow/README.md` before this mod's code lands.
 - Check the keys: the panel has none, and `keys.json` does not change.
 - Run `herdr-app do spec-flow.demo`: demo data shows, and again hides it.
-- Run the panel: no file in the spec-flow data folder or a project's profile changes. **Not built**
+- Run the panel: no file in the spec-flow data folder or a project's profile changes.
 - Run `./install.sh` then `herdr-app check ~/.config/herdr-app/mods/spec-flow`: it passes.

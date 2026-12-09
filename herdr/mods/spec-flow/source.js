@@ -162,6 +162,16 @@ export class Source {
     return text;
   }
 
+  // The model of a log's cached text, built once per text and live flag.
+  // It lives on the log's entry, so it goes when `list` drops the log.
+  model(machine, file, text, live, build) {
+    const seen = this.logs.get(`${machine ?? ""}|${file}`);
+    if (!seen || seen.text !== text) return build();
+    seen.models ??= new Map();
+    if (!seen.models.has(live)) seen.models.set(live, build());
+    return seen.models.get(live);
+  }
+
   // A project's profile text, or null when it has none. A failed read throws.
   async profile(cx, machine, folder) {
     return within(cx, readTextFile(`${folder}/.claude/agent-profile.md`, { on: machine }));
