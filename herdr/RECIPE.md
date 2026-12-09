@@ -247,10 +247,21 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Its `stamped_task_id` still places it in the box its log line names. **Not built**
   - An agent with an unreadable `subagent_stop` `ts` is still stopped, not running, and its time is blank. **Not built**
   - With a start and no stop, the span is open. **Not built**
-  - Rows in a box, and in "Other agents", show in the order of the `ts` of their `subagent_start`, then file order, with rows with no start last. **Not built**
+  - One `agent_id` may have several `subagent_start` and `subagent_stop` pairs, since the coordinator resumes an agent with SendMessage. **Not built**
+  - Each span goes in the box its `subagent_start` names, by the placement rules below, which a single start also follows. **Not built**
+  - The agent shows one row in each box where it worked, and in "Other agents" if a span lands there. **Not built**
+  - A row's time is the sum of the agent's spans in that box only, so the gaps and the work in other boxes do not count. **Not built**
+  - A row is running, with a clock, while its span in that box is open. **Not built**
+  - In a live session the open span counts against the clock, like any open span. **Not built**
+  - In a session that is not live, that row shows `no end recorded` and the time of its closed spans, and the open span adds no time. **Not built**
+  - A span with an unreadable `ts` blanks the sum of its row, as for any time. **Not built**
+  - A row whose first span in that box has an unreadable start shows `no start recorded`, with no time and no clock, like an agent with no readable first start. **Not built**
+  - A `subagent_start` inside an open span, and a `subagent_stop` with no open span, add no span. **Not built**
+  - An agent whose first `subagent_start` has no readable `ts` stays one row with no start, in the box of that start, and its later spans add no row. **Not built**
+  - Rows in a box, and in "Other agents", show in the order of the `ts` of the agent's first `subagent_start` in that box, then file order, with rows with no start last. **Not built**
   - An agent belongs to the run current at its first line, by file order. **Not built**
   - One logged before the first stage task is not shown. **Not built**
-  - The box comes from `subagent_start`'s `stamped_task_id`, else `agent_call`'s, as logged. **Not built**
+  - The box of a span comes from its `subagent_start`'s `stamped_task_id`, else `agent_call`'s, as logged. **Not built**
   - The contract's four wrong cases get no correction. **Not built**
   - An agent with no stamp goes to its run's "Other agents". **Not built**
   - So does one whose stamp names no box, a pending box or a skipped box in its run. **Not built**
@@ -403,6 +414,13 @@ The rule's text is above.
 - Log a task, then `deleted`, then a later update or a `task_create` with the same `task_id`: it stays deleted and shows no box. **Not built**
 - Log a `subagent_start` with a missing `ts`, or one `Date.parse` cannot read: its row shows `no start recorded` and still sits in its stamped box. **Not built**
 - Log a `subagent_stop` with an unreadable `ts`: the row is stopped, not running, and its time is blank. **Not built**
+- Log an agent with three start-and-stop pairs in one box, minutes apart: its time is the sum of the three spans, not first start to last stop. **Not built**
+- Log pairs for one agent that name two boxes: it shows one row in each box, and each row's time is only that box's spans. **Not built**
+- Log a pair that names a pending box, a skipped box or no box: that row is in "Other agents". **Not built**
+- Log another `subagent_start` for it in one box, with no stop: in a live session that row ticks and shows `running`, and its time counts the earlier spans in that box. The other rows do not tick. **Not built**
+- Open the same log in a session that is not live: that row shows `no end recorded` and the time of its closed spans. **Not built**
+- Log a `subagent_start` or `subagent_stop` with an unreadable `ts` on a later span: that row's time is blank, and the agent's other rows keep theirs. **Not built**
+- Make that unreadable start the first span the agent has in that box: the row shows `no start recorded` and sorts last. **Not built**
 - Log an unreadable `ts` on a line that opens or closes a counted span: that box's time is blank. **Not built**
 - Make that line a run's first `in_progress` or last `completed`: the run's total is blank too. **Not built**
 - Open a live session with an open span whose start `ts` is unreadable: the box's time is blank. **Not built**

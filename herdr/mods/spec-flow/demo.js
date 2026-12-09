@@ -99,6 +99,15 @@ function orchard(now) {
   w.call(4 * MIN, "a9", "spec-flow:documentation", "Draft the notes early", "t7");
   w.start(4 * MIN, "a9", "spec-flow:documentation", "t7");
   w.stop(3 * MIN, "a9", "spec-flow:documentation", "t7");
+  w.call(30 * MIN, "a10", type, "Check the form, then the sync job, one resume after another", "t5");
+  for (const [from, to, box] of [[30, 28, "t5"], [20, 17, "t5"], [12, 11, "t6"]]) {
+    w.start(from * MIN, "a10", type, box);
+    w.stop(to * MIN, "a10", type, box);
+  }
+  w.call(14 * MIN, "a11", type, "Polish the form's labels, resumed and working again", "t5");
+  w.start(14 * MIN, "a11", type, "t5");
+  w.stop(13 * MIN, "a11", type, "t5");
+  w.start(3 * MIN, "a11", type, "t5");
   return w.lines;
 }
 

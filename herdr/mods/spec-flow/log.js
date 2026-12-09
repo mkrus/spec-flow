@@ -78,10 +78,24 @@ export function elapsed(box, nowMs) {
   return any ? sum : null;
 }
 
+// An agent's time: its closed spans, plus the open span while the session is live.
+// Null for a row with no start, a row with no span to count, or a blank `ts` that a counted span needs.
 export function agentElapsed(row, nowMs) {
   if (!row.hasStart) return null;
-  if (row.stopped) return row.stopMs === null ? null : duration(row.startMs, row.stopMs);
-  return row.live ? openElapsed(row.startMs, nowMs) : null;
+  let sum = 0;
+  let any = false;
+  for (const s of row.spans) {
+    if (s.start === null || s.end === null) return null;
+    sum += duration(s.start, s.end);
+    any = true;
+  }
+  if (row.open && row.live) {
+    const open = openElapsed(row.open.start, nowMs);
+    if (open === null) return null;
+    sum += open;
+    any = true;
+  }
+  return any ? sum : null;
 }
 
 function endSpan(task, ts) {
@@ -160,7 +174,7 @@ export function buildModel(input, live = false) {
     const row = {
       order: index, run: current, type: null, description: null,
       hasStart: false, startMs: null, startSeen: false, startStamp: null, callStamp: null,
-      stopped: false, stopMs: null,
+      spans: [], open: null,
     };
     rows.push(row);
     if (id !== null) agents.set(id, row);
@@ -205,14 +219,16 @@ export function buildModel(input, live = false) {
           row.description ??= textOf(line.description);
           row.callStamp ??= idOf(line.stamped_task_id);
         } else if (line.event === "subagent_start") {
-          if (row.startSeen) break;
-          row.startSeen = true;
-          row.startMs = ts;
-          row.hasStart = ts !== null;
-          row.startStamp = idOf(line.stamped_task_id);
-        } else {
-          row.stopped = true;
-          row.stopMs = ts;
+          if (!row.startSeen) {
+            row.startSeen = true;
+            row.startMs = ts;
+            row.hasStart = ts !== null;
+            row.startStamp = idOf(line.stamped_task_id);
+          }
+          row.open ??= { start: ts, stamp: idOf(line.stamped_task_id) }; // a start inside an open span adds no span
+        } else if (row.open) {
+          row.spans.push({ start: row.open.start, end: ts, stamp: row.open.stamp });
+          row.open = null;
         }
         break;
       }
@@ -243,21 +259,36 @@ export function buildModel(input, live = false) {
       };
     });
     const others = [];
-    const mine = rows
-      .filter((r) => r.run === run)
-      .map((r) => ({
-        type: r.type, description: r.description, hasStart: r.hasStart, startMs: r.startMs,
-        stopped: r.stopped, stopMs: r.stopMs, live: runLive, order: r.order,
-        stamp: r.startStamp ?? r.callStamp,
-        state: !r.hasStart ? "no-start" : r.stopped ? "stopped" : runLive ? "running" : "no-end",
-      }));
+    const place = (stamp) => boxes.find((b) => b.id === stamp && b.status !== "pending" && !b.skipped) ?? null;
+    const mine = [];
+    for (const r of rows.filter((x) => x.run === run)) {
+      const make = (target, spans, open, startMs, hasStart) => ({
+        target, type: r.type, description: r.description, hasStart, startMs, spans, open, live: runLive, order: r.order,
+        state: !hasStart ? "no-start" : !open ? "stopped" : runLive ? "running" : "no-end",
+      });
+      if (!r.hasStart) {
+        mine.push(make(place(r.startStamp ?? r.callStamp), [], null, null, false));
+        continue;
+      }
+      const groups = new Map();
+      const items = [...r.spans, ...(r.open ? [{ start: r.open.start, end: null, stamp: r.open.stamp, open: true }] : [])];
+      for (const it of items) {
+        const target = place(it.stamp ?? r.callStamp);
+        if (!groups.has(target)) groups.set(target, { spans: [], open: null, startMs: it.start });
+        const g = groups.get(target);
+        if (it.open) g.open = { start: it.start };
+        else g.spans.push({ start: it.start, end: it.end });
+      }
+      for (const [target, g] of groups) mine.push(make(target, g.spans, g.open, g.startMs, g.startMs !== null));
+    }
     mine.sort((a, b) => {
       if (a.hasStart !== b.hasStart) return a.hasStart ? -1 : 1;
       return a.hasStart && a.startMs !== b.startMs ? a.startMs - b.startMs : a.order - b.order;
     });
     for (const row of mine) {
-      const box = boxes.find((b) => b.id === row.stamp && b.status !== "pending" && !b.skipped);
-      (box ? box.agents : others).push(row);
+      const { target } = row;
+      delete row.target;
+      (target ? target.agents : others).push(row);
     }
     const starts = tasksOfRun.flatMap((t) => t.starts);
     const dones = tasksOfRun.flatMap((t) => t.dones);
