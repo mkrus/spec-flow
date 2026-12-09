@@ -50,7 +50,15 @@ export const keep = (candidates, modelOf) => candidates.filter((c) => c.over || 
 // Newest by last write first; the session id breaks a tie.
 export const byNewest = (a, b) => b.entry.mtimeMs - a.entry.mtimeMs || (a.entry.session < b.entry.session ? -1 : 1);
 
-export const pickShown = (kept) => [...kept].sort(byNewest)[0] ?? null;
+// What shows of the kept candidates, newest first, given the choice kept for the tab.
+// One candidate shows alone. Two or more show the picker until one is chosen, then `Sessions` opens it again.
+// `close` is false while the picker is the first view.
+export function arrange(items, chosenId, picking) {
+  if (items.length < 2) return { shown: items[0] ?? null, picker: false, control: false, close: false };
+  const shown = items.find((i) => i.id === chosenId) ?? null;
+  const picker = !shown || picking;
+  return { shown, picker, control: !picker, close: picker && Boolean(shown) };
+}
 
 // The folder whose profile is read, never a parent, with the machine it is on: { folder, machine } or null.
 // A shown log's `project`, else the first probed session file's `cwd`, else the focused agent pane's `cwd`, else the first one's.

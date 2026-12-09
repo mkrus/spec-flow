@@ -1,13 +1,14 @@
 // One load: probe, list, read, then settle what to show. It reads only.
 
 import { buildModel } from "./log.js";
-import { findCandidates, keep, pickShown, profileFolder, profileOn, readable, decide } from "./state.js";
+import { byNewest, findCandidates, keep, profileFolder, profileOn, readable, decide } from "./state.js";
 
 const READ_AT_ONCE = 8;
 
 const local = (machine) => machine || null;
 
 // `source` is a Source and `targets` come from agents.js `targets()`.
+// It gives a settled view, or `sessions` with an item for each kept candidate, newest first.
 // It throws when the listing or a read fails.
 export async function load(cx, source, targets) {
   const machines = [...new Set(targets.map((t) => t.machine ?? ""))];
@@ -31,10 +32,21 @@ export async function load(cx, source, targets) {
     }));
   }
 
-  const kept = keep(candidates, (c) => models.get(c.id));
-  const shown = pickShown(kept);
-  const where = profileFolder({ shown, targets, probes });
-  const profile = where ? await source.profile(cx, local(where.machine), where.folder) : null;
+  const kept = keep(candidates, (c) => models.get(c.id)).sort(byNewest);
   const exists = [...listings.values()].some((l) => l.exists);
-  return decide({ candidates, shown, model: shown ? models.get(shown.id) ?? null : null, exists, on: profileOn(profile) });
+  const profiles = new Map();
+  const onFor = async (shown) => {
+    const where = profileFolder({ shown, targets, probes });
+    if (!where) return profileOn(null);
+    const at = `${where.machine ?? ""}|${where.folder}`;
+    if (!profiles.has(at)) profiles.set(at, profileOn(await source.profile(cx, local(where.machine), where.folder)));
+    return profiles.get(at);
+  };
+  if (kept.length === 0) return decide({ candidates, shown: null, model: null, exists, on: await onFor(null) });
+  const items = [];
+  for (const c of kept) {
+    const model = models.get(c.id) ?? null;
+    items.push({ id: c.id, c, subject: model?.pickerSubject ?? null, view: decide({ candidates, shown: c, model, exists, on: await onFor(c) }) });
+  }
+  return { kind: "sessions", items };
 }
