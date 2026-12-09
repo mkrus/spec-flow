@@ -160,8 +160,44 @@ The log mirrors the task list and adds the agent events.
   They give an agent's span.
   `agent_call` carries the stamp at the time the tool returns, and `subagent_start` the stamp at start.
   They can differ when a `TaskUpdate` lands in between.
-- **Not built.** A later viewer can draw a kanban board and a gantt chart from the log.
-  No viewer is part of this change.
+- **Not built.** The hook logs `session_start` and `session_end` events.
+  They come from the `SessionStart` and `SessionEnd` hook events, which `hooks/hooks.json` does not register today.
+  They follow the switch like every other event: with the switch not on, they write no file at all.
+  They add to the event list above, and `event` then also takes `session_start` and `session_end`.
+  `session_start` adds the key `source`, and `session_end` adds the key `reason`, each as Claude Code gives it.
+  The README names the keys and not their values, because Claude Code owns the values and can add new ones.
+  A reader tolerates a value it does not know.
+  They carry no other key: no agent keys, no task keys and no stamp.
+  The hook logs every start and every end, with no filter on `source` or `reason`.
+  So one session file can hold several of each.
+  They only append their line, and leave the stamp state file alone.
+  A `session_end` line can be missing after a crash or a kill.
+  It can also be missing when the 1.5 s budget of `SessionEnd` hooks runs out.
+  Claude Code does not raise that budget for a plugin `timeout`; see https://code.claude.com/docs/en/hooks#sessionend.
+  A missing `session_end` does not prove that the session is still live.
+- **Not built.** An empty string counts as no value.
+  The hook leaves out any key whose value is an empty string, as it does for a null.
+  This applies to every key that can be missing, such as `agent_type` on `subagent_stop`.
+  It makes the rule "A key is left out when the event has no value for it" true.
+- `ts`, `session`, `project` and `event` are never empty.
+  The hook writes nothing when `CLAUDE_PROJECT_DIR` is empty, or when the session id is empty or fails `^[A-Za-z0-9_-]+$`.
+- **Not built.** The log is a contract.
+  A reader may rely on the file location, the line shape, the keys and the events in this section.
+  A change to them is a change to the contract, and this README is where it is stated.
+  The contract covers `stamped_task_id` and its meaning, not the accuracy of its value.
+  A reader finds the data folder as follows, as far as the Claude Code docs say.
+  The default is `~/.claude/plugins/data/<id>/`, and the log is in its `progress/` folder.
+  `<id>` is the plugin identifier with every character other than a letter, digit, `_` or `-` replaced by `-`.
+  So `spec-flow@spec-flow` gives `spec-flow-spec-flow`.
+  The plugins root is `~/.claude/plugins` unless `CLAUDE_CODE_PLUGIN_CACHE_DIR` is set, and the data folder is under that root.
+  The docs do not say whether `CLAUDE_CONFIG_DIR` moves it.
+  A folder moved in a way the docs do not describe, such as by `CLAUDE_CONFIG_DIR`, is outside the contract.
+  Uninstalling the plugin from its last scope deletes the data folder, and the logs with it, unless `--keep-data` is given.
+  A reader tolerates a key or an event it does not know.
+- **Not built.** The first reader is a Herdr mod in its own repository, apart from this plugin.
+  It reads local files only.
+  Its rules are in that repository, not here.
+- **Not built.** The link to the mod's repository, and later views such as a kanban board or a gantt chart.
 - After the coordinator finds the request, it creates one task for every stage of the run.
   The pending tasks are the next steps.
   A skipped stage is set to completed, with "skipped" in its subject.
