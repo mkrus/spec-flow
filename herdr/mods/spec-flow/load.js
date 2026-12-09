@@ -8,17 +8,21 @@ const READ_AT_ONCE = 8;
 const local = (machine) => machine || null;
 
 // `source` is a Source and `targets` come from agents.js `targets()`.
-// It gives a settled view, or `sessions` with an item for each kept candidate, newest first.
+// It gives `{ view, dir, warn }`: a settled view, or `sessions` with an item for each kept candidate, newest first,
+// the local progress folder, or null when it is missing or no agent is local,
+// and `warn`, true when a probe call failed and the folder match stood in.
 // It throws when the listing or a read fails.
 export async function load(cx, source, targets) {
   const machines = [...new Set(targets.map((t) => t.machine ?? ""))];
   const probes = new Map();
   const listings = new Map();
+  let warn = false;
   await Promise.all(machines.map(async (machine) => {
     const here = targets.filter((t) => (t.machine ?? "") === machine);
-    const [found, listing] = await Promise.all([source.probe(local(machine), here.map((t) => t.pid).filter(Boolean)), source.list(local(machine))]);
+    const [probe, listing] = await Promise.all([source.probe(local(machine), here.map((t) => t.pid).filter(Boolean)), source.list(local(machine))]);
     listings.set(machine, listing);
-    for (const t of here) if (t.pid && found.has(t.pid)) probes.set(t.key, found.get(t.pid));
+    if (probe.failed) warn = true;
+    for (const t of here) if (t.pid && probe.found.has(t.pid)) probes.set(t.key, probe.found.get(t.pid));
   }));
 
   const candidates = findCandidates(targets, probes, listings);
@@ -42,11 +46,12 @@ export async function load(cx, source, targets) {
     if (!profiles.has(at)) profiles.set(at, profileOn(await source.profile(cx, local(where.machine), where.folder)));
     return profiles.get(at);
   };
-  if (kept.length === 0) return decide({ candidates, shown: null, model: null, exists, on: await onFor(null) });
+  const dir = listings.get("")?.dir ?? null;
+  if (kept.length === 0) return { view: decide({ candidates, shown: null, model: null, exists, on: await onFor(null) }), dir, warn };
   const items = [];
   for (const c of kept) {
     const model = models.get(c.id) ?? null;
     items.push({ id: c.id, c, subject: model?.pickerSubject ?? null, view: decide({ candidates, shown: c, model, exists, on: await onFor(c) }) });
   }
-  return { kind: "sessions", items };
+  return { view: { kind: "sessions", items }, dir, warn };
 }

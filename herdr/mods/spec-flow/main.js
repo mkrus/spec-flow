@@ -1,18 +1,19 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { checking, theme, window } from "herdr";
+import { checking, theme } from "herdr";
 import { followed, targets } from "./agents.js";
 import { load } from "./load.js";
 import { mark, statusOf } from "./marks.js";
 import { message } from "./messages.js";
+import { Refresh } from "./refresh.js";
 import { Source } from "./source.js";
 import { OVER_TEXT, pickerHeading, pickerRow, sessionsControl } from "./picker.js";
 import { arrange, viewKey } from "./state.js";
 import { errorStrip, note } from "./strip.js";
 
-const CHECK_MS = 500;
-const RETRY_MS = 10000;
 const FIXED_CAP = "40%";
+const OLD_VIEW_TEXT = "Could not read the log. This view may be old. Trying again.";
+const NO_VIEW_TEXT = "Could not read the log. Trying again.";
 
 // The subject's color and weight: bold when active, muted when pending or skipped.
 // A box with no end shows the style it had before its span opened.
@@ -44,48 +45,52 @@ export default class SpecFlow extends View {
   init(_props, cx) {
     if (checking()) return;
     this.source = new Source();
-    this.key = null;
     this.view = null;
-    this.run = null;
+    this.failed = false;
     this.chosen = new Map();
     this.picking = false;
     this.focus = cx.focus_handle();
-    this.retryAt = Infinity;
-    cx.timer.every(CHECK_MS, (cx) => this.check(cx));
-    this.check(cx, true);
+    this.refresh = new Refresh({
+      snapshot: () => this.snapshot(),
+      clear: () => {
+        this.view = null;
+        this.failed = false;
+      },
+      begin: (snap) => this.begin(snap),
+      load: (cx, snap) => load(cx, this.source, snap.taken),
+      show: (cx, result) => this.show(cx, result),
+    });
+    this.refresh.start(cx);
   }
 
-  // Loads again when the tab or its agents change, and after a failure.
-  // The timer skips it while the window is hidden; the first call in `init` does not.
-  check(cx, first = false) {
-    if (!first && window()?.visible === false) return;
+  // What the panel follows now, or null when no Claude agent is in the tab.
+  snapshot() {
     const now = followed();
-    if (now.kind !== "claude") {
-      this.key = null;
-      this.view = null;
-      return;
-    }
+    if (now.kind !== "claude") return null;
     const taken = targets(now.agents);
-    const key = viewKey(now.tab, taken);
-    const retry = this.view?.kind === "error" && this.view.key === key && Date.now() >= this.retryAt;
-    if (key === this.key && !retry) return;
-    this.key = key;
+    const sig = now.agents.map((a) => `${a.address}:${a.status}`).join(",");
+    return { tab: now.tab, taken, key: viewKey(now.tab, taken), sig };
+  }
+
+  // A new view key: the old picker state and the other choices of this tab go.
+  begin({ tab, key }) {
     this.picking = false;
-    for (const k of [...this.chosen.keys()]) if (k !== key && k.startsWith(`${now.tab},`)) this.chosen.delete(k);
-    this.retryAt = Infinity;
-    const mine = (this.run = {});
-    cx.spawn(async (cx) => {
-      let view;
-      try {
-        view = { ...(await load(cx, this.source, taken)), key };
-      } catch {
-        view = { kind: "error", key };
-      }
-      if (this.run !== mine) return;
-      if (view.kind === "error") this.retryAt = Date.now() + RETRY_MS;
-      this.view = view;
-      cx.notify();
-    });
+    this.failed = false;
+    for (const k of [...this.chosen.keys()]) if (k !== key && k.startsWith(`${tab},`)) this.chosen.delete(k);
+  }
+
+  // A good read replaces the view. A failed one keeps a good view of the same key and flags it.
+  show(cx, { ok, loaded, snap }) {
+    if (ok) {
+      this.view = { ...loaded.view, key: snap.key };
+      this.failed = loaded.warn;
+    } else if (this.view?.key === snap.key && this.view.kind !== "error") {
+      this.failed = true;
+    } else {
+      this.view = { kind: "error", key: snap.key };
+      this.failed = false;
+    }
+    cx.notify();
   }
 
   choose(id, cx) {
@@ -113,12 +118,13 @@ export default class SpecFlow extends View {
     if (now.kind !== "claude") {
       body = message(now.kind, cx);
     } else {
+      const old = this.failed ? errorStrip(OLD_VIEW_TEXT, t) : null;
       const view = this.view?.key === viewKey(now.tab, targets(now.agents)) ? this.view : null;
       if (!view) body = message("loading", cx);
       else if (view.kind === "message") {
         body = message(view.key, cx);
-        if (view.note) fixed = fixedRows(note(cx, t));
-      } else if (view.kind === "error") body = list(errorStrip("Could not read the log. Trying again.", t));
+        fixed = fixedRows(view.note ? note(cx, t) : null, old);
+      } else if (view.kind === "error") body = list(errorStrip(NO_VIEW_TEXT, t));
       else {
         const items = view.kind === "sessions" ? view.items : [{ id: "", view }];
         const a = arrange(items, this.chosen.get(view.key), this.picking);
@@ -126,7 +132,7 @@ export default class SpecFlow extends View {
         const close = a.close ? (_e, cx) => { this.picking = false; this.focus.focus(); cx.notify(); } : null;
         const open = (_e, cx) => { this.picking = true; this.focus.focus(); cx.notify(); };
         const bar = a.picker ? pickerHeading(t, close) : a.control ? sessionsControl(items.length, t, open) : null;
-        fixed = fixedRows(!a.picker && shown?.note ? note(cx, t) : null, null, bar);
+        fixed = fixedRows(!a.picker && shown?.note ? note(cx, t) : null, old, bar);
         if (a.picker) {
           const at = Date.now();
           body = list(...items.map((i) => pickerRow(i, i.id === a.shown?.id, at, t, (_e, cx) => this.choose(i.id, cx))));

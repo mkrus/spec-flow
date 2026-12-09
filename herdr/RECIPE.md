@@ -265,6 +265,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The width of the time text can change as it ticks, since gpui-kit has no tabular digits. **Not built**
   - The clock, the remote re-read and the 10-second listing run only while `window()?.visible` is true. **Not built**
   - A failed probe, listing or read keeps the last good view, shows an error line, and tries again at the next refresh. **Not built**
+  - A probe that fails to run, or times out, still falls back per agent and also shows the error line. **Not built**
+  - A probe that runs and finds no session file falls back with no error line. **Not built**
 - **Following the active box**:
   - A session change is the first draw, a picker choice, or a tab change. **Not built**
   - It is also a change in the set of agents in the tab, or in which of them is the tab's focused agent. **Not built**
@@ -310,7 +312,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - Herdr calls, a build choice for planning to confirm: `agents()`, `focused()`, `panes()`, `terminals()`, `spaces()` for a space's `machine`, `nextCommand()`, `exec`, `readTextFile`, `watchFolder`, `window()`, `theme()`. **Not built**
 - Colors come from `theme()`. **Not built**
 - The in-progress mark is a static triangle and never animates, though Herdr's `AGENTS.md` recommends native animation. **Not built**
-  - Only the clock and the polls use a timer. **Not built**
+  - Only the clock, the polls, and the waits of the watch (300 ms to join a burst, 2 s before a new watch, 10 s after a watch that fails) use a timer. **Not built**
+  - The build also holds every other load while the window is hidden, and runs it when the window is visible again. **Not built**
 - For planning to confirm, each an open toolkit point behind a rule above:
   - The two-line cut of a subject and a `description`: gpui-kit has no line-clamp, only `text_ellipsis` and `truncate`. **Not built**
   - The fallback is a clip at two line heights with no ellipsis, which gives no sign that text was cut. **Not built**

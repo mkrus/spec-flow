@@ -124,15 +124,16 @@ export class Source {
     this.logs = new Map();
   }
 
-  // Map pid -> { sessionId, cwd } for the pids of one machine. A failed probe gives an empty map.
+  // `{ found, failed }`: `found` maps pid -> { sessionId, cwd } for the pids of one machine.
+  // `failed` is true when the call rejects, times out or exits nonzero; a pid with no file is not a failure.
   async probe(machine, pids) {
     const list = probePids(pids);
-    if (list.length === 0) return new Map();
+    if (list.length === 0) return { found: new Map(), failed: false };
     try {
       const r = await exec("sh", ["-c", PROBE, "sh", ...list], { on: machine, timeout: CALL_MS });
-      return r.code === 0 ? parseProbe(r.stdout) : new Map();
+      return r.code === 0 ? { found: parseProbe(r.stdout), failed: false } : { found: new Map(), failed: true };
     } catch {
-      return new Map();
+      return { found: new Map(), failed: true };
     }
   }
 
