@@ -69,7 +69,14 @@ Keep its headings and their order: the agents look them up by name.
    Read the rules file, the decisions and any lessons log for checks that this product always needs:
    money, privacy, accessibility, multi-tenant settings, a mobile client, seed data.
    Read them also for traps that cost time when forgotten, and sort them under "Coding" and "Tests".
-10. **Write and report.**
+10. **Ask about the progress log.**
+   Ask the owner whether to turn the progress log on.
+   Say that it logs task subjects and agent descriptions in the plugin data folder.
+   Ask on a new draft.
+   On a refresh, ask only when the profile has no `- Progress log:` line.
+   Write the answer as `- Progress log: on` or `- Progress log: off`, under the heading "Progress log".
+   An empty answer writes `off`.
+11. **Write and report.**
    Write `.claude/agent-profile.md`.
    Tell the owner, in a short list: each `TODO`, each existing agent file whose facts moved, and each fact you are unsure of.
    The owner reviews the file and commits it.

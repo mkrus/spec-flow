@@ -2,7 +2,9 @@
 # Feeds sample hook payloads to progress-log.sh and checks the files.
 S="$(cd "$(dirname "$0")" && pwd)/progress-log.sh"
 T=$(mktemp -d); trap 'chmod -R u+w "$T"; rm -rf "$T"' EXIT
-D=$T/data; export CLAUDE_PLUGIN_DATA=$D CLAUDE_PROJECT_DIR=/proj
+D=$T/data; PD=$T/proj; mkdir -p "$PD/.claude"
+printf '# Profile\n\n- Progress log: on\n' > "$PD/.claude/agent-profile.md"
+export CLAUDE_PLUGIN_DATA=$D CLAUDE_PROJECT_DIR=$PD
 fail=0
 ok() { [ "$2" = "$3" ] || { echo "FAIL $1: got '$2', want '$3'"; fail=1; }; }
 run() { local o; o=$(printf '%s' "$1" | bash "$S" 2>&1); ok "quiet exit ${o:0:30}" "$?:$o" "0:"; }
@@ -14,7 +16,7 @@ st='{"hook_event_name":"SubagentStart","session_id":"s1","cwd":"/p/w","agent_id"
 sp='{"hook_event_name":"SubagentStop","session_id":"s1","cwd":"/p/w","agent_id":"a1","agent_type":"gp","stop_hook_active":false}'
 tc='{"hook_event_name":"PostToolUse","session_id":"s1","cwd":"/p","tool_name":"TaskCreate","tool_input":{"subject":"A","description":"MARK-DESC","metadata":{"stage":"plan","round":null,"zz":"MARK-META"}},"tool_response":{"task":{"id":"1"}}}'
 
-run "$tc"; ok create "$(last '[.event,.task_id,.subject,.status,.metadata,.project]')" '["task_create","1","A",null,{"stage":"plan"},"/proj"]'
+run "$tc"; ok create "$(last '[.event,.task_id,.subject,.status,.metadata,.project]')" '["task_create","1","A",null,{"stage":"plan"},"'$PD'"]'
 run "$(tu 1 ',"status":"in_progress"')"; ok update "$(last '[.event,.status,.subject,.metadata,.stamped_task_id]')" '["task_update","in_progress",null,null,null]'
 run "$ag"; ok agent "$(last '[.event,.agent_id,.agent_type,.description,.stamped_task_id]')" '["agent_call","a1","gp","probe","1"]'
 run "$st"; ok start "$(last '[.event,.agent_id,.agent_type,.stamped_task_id]')" '["subagent_start","a1","gp","1"]'
@@ -34,8 +36,25 @@ ok no-id-keeps-state "$(cat "$D/progress/s1.state" 2>&1)" 5
 run 'not json'; run ''
 run '{"hook_event_name":"SubagentStart","session_id":"../x","agent_id":"a"}'
 ok bad-sid "$(find "$T" -name 'x*' | wc -l | tr -d ' ')" 0
-echo "$st" | sed 's/"s1"/"s3"/' | env -u CLAUDE_PROJECT_DIR bash "$S"
-ok cwd-fallback "$(tail -n1 "$D/progress/s3.jsonl" | jq -r .project)" /p/w
+# Switch: the log is off unless a line is exactly "- Progress log: on".
+swt() { printf -- "$2" > "$PD/.claude/agent-profile.md"; [ "$2" = NOFILE ] && rm "$PD/.claude/agent-profile.md"; rm -rf "$D/progress/sw"*
+  echo "$st" | sed 's/"s1"/"sw"/' | bash "$S"; [ -e "$D/progress/sw.jsonl" ] && g=on || g=off; ok "switch $1" "$g" "$3"; }
+swt on 'x\n- Progress log: on\n' on
+swt on-spaces '- Progress log: on  \t\n' on
+swt on-cr '- Progress log: on\r\n' on
+swt on-no-newline '- Progress log: on' on
+swt on-elsewhere '## Other\n- Progress log: on\n' on
+swt off '- Progress log: off\n' off
+swt ON '- Progress log: ON\n' off
+swt no-line '- Owner: x\n' off
+swt indented ' - Progress log: on\n' off
+swt suffix '- Progress log: on!\n' off
+swt no-profile NOFILE off
+printf -- '- Progress log: off\n' > "$PD/.claude/agent-profile.md"
+rm -rf "$D/progress/sw"*; tu 1 ',"status":"in_progress"' | sed 's/"s1"/"sw"/' | bash "$S"
+ok off-no-state "$(ls "$D/progress" | grep -c '^sw')" 0
+printf -- '- Progress log: on\n' > "$PD/.claude/agent-profile.md"
+echo "$st" | sed 's/"s1"/"sw"/' | env -u CLAUDE_PROJECT_DIR bash "$S"; ok unset-project-dir "$(ls "$D/progress" | grep -c '^sw')" 0
 echo "$st" | env -u CLAUDE_PLUGIN_DATA bash "$S"; ok no-data $? 0
 B=$T/bin; mkdir "$B"
 for t in cat mkdir mv rm; do ln -s "$(command -v $t)" "$B/$t"; done

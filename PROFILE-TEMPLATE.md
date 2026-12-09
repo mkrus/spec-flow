@@ -156,3 +156,11 @@ Facts about this code base that cost time when forgotten.
 ### Tests
 
 - Two test runs share one database, so never run two at once.
+
+## Progress log
+
+Whether the spec-flow hook logs task and agent events for this project.
+The value is `on` or `off`.
+A missing line means off.
+
+- Progress log: off

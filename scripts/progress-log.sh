@@ -1,6 +1,8 @@
 #!/bin/bash
 # Appends one JSON line per task or agent event. Never prints, never fails.
 exec 2>/dev/null
+[ -n "$CLAUDE_PROJECT_DIR" ] || exit 0
+grep -Eq '^- Progress log: on[[:space:]]*$' "$CLAUDE_PROJECT_DIR/.claude/agent-profile.md" || exit 0
 command -v jq >/dev/null || exit 0
 [ -n "$CLAUDE_PLUGIN_DATA" ] || exit 0
 dir="$CLAUDE_PLUGIN_DATA/progress"
@@ -40,7 +42,7 @@ out=$(printf '%s' "$input" | jq -r --arg stamp "$stamp" '
   | (if ($ev.event | IN("agent_call", "subagent_start", "subagent_stop")) and $stamp != ""
       then {stamped_task_id: $stamp} else {} end) as $st
   | ({ts: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), session: .session_id,
-      project: (($ENV.CLAUDE_PROJECT_DIR | if . == null or . == "" then null else . end) // .cwd)}
+      project: $ENV.CLAUDE_PROJECT_DIR}
      + $ev + $st | clean) as $line
   | ([$ev.event, $act] | @tsv), ($line | tojson)') || exit 0
 [ -n "$out" ] || exit 0
