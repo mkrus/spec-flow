@@ -1,10 +1,10 @@
 import { View, div } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { v_flex } from "gpui-base";
 import { checking, nextCommand, theme } from "herdr";
 import { followed, targets } from "./agents.js";
+import { stageBox } from "./boxes.js";
 import { COUNT, scenario } from "./demo.js";
 import { load } from "./load.js";
-import { mark, statusOf } from "./marks.js";
 import { message } from "./messages.js";
 import { Refresh } from "./refresh.js";
 import { Source } from "./source.js";
@@ -15,23 +15,6 @@ import { errorStrip, note } from "./strip.js";
 const FIXED_CAP = "40%";
 const OLD_VIEW_TEXT = "Could not read the log. This view may be old. Trying again.";
 const NO_VIEW_TEXT = "Could not read the log. Trying again.";
-
-// The subject's color and weight: bold when active, muted when pending or skipped.
-// A box with no end shows the style it had before its span opened.
-function subjectStyle(box, status, t) {
-  if (status === "active") return { color: t.foreground, bold: true };
-  if (status === "noEnd") return { color: box.spans.length > 0 ? t.foreground : t.muted, bold: false };
-  if (status === "done") return { color: t.foreground, bold: false };
-  return { color: t.muted, bold: false };
-}
-
-function firstBox(box, t) {
-  const status = statusOf(box);
-  const { color, bold } = subjectStyle(box, status, t);
-  return h_flex().id(`box-${box.id}`).items_start().gap(8).px(10).py(8).rounded(8).border(1).border_color(t.border)
-    .child(div().flex_none().pt(1).child(mark(status, t)))
-    .child(div().flex_1().min_w(0).text_size(13).text_color(color).when(bold, (el) => el.font_bold()).child(box.subject));
-}
 
 // The note, the error line and the sessions row stay above the list, capped, and scroll inside the cap.
 const fixedRows = (...rows) => {
@@ -161,7 +144,7 @@ export default class SpecFlow extends View {
           const at = Date.now();
           body = list(...items.map((i) => pickerRow(i, i.id === a.shown?.id, at, t, (_e, cx) => this.choose(i.id, cx))));
         } else if (shown.kind === "over") body = list(errorStrip(OVER_TEXT, t));
-        else body = list(...shown.model.last.boxes.map((b) => firstBox(b, t)));
+        else body = list(...shown.model.last.boxes.map((b) => stageBox(b, t)));
       }
     }
     return v_flex().id("root").size_full()

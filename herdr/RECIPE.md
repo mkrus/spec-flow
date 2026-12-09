@@ -20,9 +20,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - They are capped at 40% of the panel's height, and scroll inside that cap. **Not built**
 - **Stage box**, one per stage task, in the order the tasks were created, which is the run's step order:
   - It shows, left to right: a status mark, the subject, the time, and a chevron if the box can fold. **Not built**
-  - The time slot shows the word `skipped` for a skipped box. **Not built**
-  - The round shows as `round N` on its own line under the subject, in every state. **Not built**
-  - A subject wraps to a second line, then is cut. **Not built**
+  - The time slot shows the word `skipped` for a skipped box.
+  - The round shows as `round N` on its own line under the subject, in every state.
+  - A subject wraps to a second line, then is cut.
   - A past review round has no box of its own, since the contract keeps one task per review stage. **Not built**
 - **Marks**, one shape for each state, with a color role:
   - A status is a shape, never only a color. **Not built**
@@ -34,15 +34,15 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - An error line and an over-limit log: a warning triangle, an outline triangle with a bar, `blocked`.
 - **Box look**:
   - An active box in a live session has a 1 px `accent` edge. **Not built**
-  - A box with no end recorded, in a session that is not live, has the plain `border` edge. **Not built**
+  - A box with no end recorded, in a session that is not live, has the plain `border` edge.
   - An active box's subject is bold in `foreground`. **Not built**
-  - A done box's subject is regular in `foreground`. **Not built**
-  - A pending or skipped box's subject is regular in `muted`. **Not built**
-  - A box with no end recorded uses the style of its status before the span opened: regular `foreground` with closed spans, else regular `muted`. **Not built**
+  - A done box's subject is regular in `foreground`.
+  - A pending or skipped box's subject is regular in `muted`.
+  - A box with no end recorded uses the style of its status before the span opened: regular `foreground` with closed spans, else regular `muted`.
 - **Open span**: a ticking time while the session is live. **Not built**
   - Otherwise the line `no end recorded` shows under the subject, with no clock. **Not built**
-  - With closed spans, the time slot shows their time. **Not built**
-  - With none, the slot stays empty. **Not built**
+  - With closed spans, the time slot shows their time.
+  - With none, the slot stays empty.
   - With a round too, the line `round N` comes first, then `no end recorded`. **Not built**
 - **Active box**: each `in_progress` box lists its agents under its subject, one row each. **Not built**
   - An active box with no agents shows its header only. **Not built**
@@ -75,8 +75,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Times**:
   - An elapsed time is rounded down. **Not built**
   - It shows `0s` under one second, and `41s` under a minute. **Not built**
-  - It shows `4m 12s` under an hour, with a leading zero on the seconds (`3m 02s`). **Not built**
-  - It shows `1h 08m` from an hour, with a leading zero on the minutes. **Not built**
+  - It shows `4m 12s` under an hour, with a leading zero on the seconds (`3m 02s`).
+  - It shows `1h 08m` from an hour, with a leading zero on the minutes.
   - It shows `1d 02h` from 24 hours, with a leading zero on the hours. **Not built**
   - A run's start time uses 24-hour time in the local time zone of the Mac running Herdr, also for a remote space. **Not built**
   - It is the time alone (`11:20`) if the run began today. **Not built**
@@ -378,8 +378,8 @@ The rule's text is above.
 - Log `deleted` on an open task: its span ends there. **Not built**
 - Rename a review to a new round: the box shows the new round, from `metadata.round` or else the subject. **Not built**
 - Give a subject `Round 2`, `round 2:` or only `round 2`: the first two lose it, and the third stays as logged with no round line. **Not built**
-- Complete a task with `SKIPPED` in its subject: it shows as skipped. **Not built**
-- Look at a pending, a skipped and a never-started completed box: none shows a time. **Not built**
+- Complete a task with `SKIPPED` in its subject: it shows as skipped.
+- Look at a pending, a skipped and a never-started completed box: none shows a time.
 - Set two stages `in_progress`: both boxes are active and tick. **Not built**
 - Log a line with two active boxes: only the first is revealed. **Not built**
 - Set a log `ts` ahead of the clock: no time shows below zero. **Not built**

@@ -150,6 +150,40 @@ function notes(now) {
   return w.lines;
 }
 
+// A live session with one box of each look: times, rounds, a long subject, skipped, never started and a blank time.
+function crates(now) {
+  const w = writer(now, "crates-main", `${ROOT}/crates`);
+  const boxes = [
+    ["x1", "Clarify the request", "clarify"],
+    ["x2", "Write the spec", "spec"],
+    ["x3", "Review the spec", "spec-review", 2],
+    ["x4", "Design the screens (skipped)", "design"],
+    ["x5", "Build step 1: the importer for old exports", "build"],
+    ["x6", "Review the build (round 3)", "build-review"],
+    ["x7", "Build step 2: add the retry rules to the sync job, then check the whole job against the narrow screen and the large text size", "build"],
+    ["x8", "Check the notes", "check"],
+    ["x9", "Build step 3: the settings form", "build", 2],
+    ["x10", "Review the whole change (round 4)", "review"],
+    ["x11", "Document the change", "docs"],
+  ];
+  for (const [id, subject, stage, round] of boxes) w.create(3 * HOUR, id, subject, stage, round);
+  const span = (id, from, to) => {
+    w.update(from, id, "in_progress");
+    w.update(to, id, "completed");
+  };
+  span("x1", 150 * MIN, 150 * MIN);
+  span("x2", 148 * MIN, 145 * MIN - 2000);
+  span("x3", 140 * MIN, 70 * MIN - 5000);
+  w.update(70 * MIN, "x4", "completed");
+  w.update(69 * MIN, "x5", "completed");
+  w.update(BAD, "x6", "in_progress");
+  w.update(60 * MIN, "x6", "completed");
+  span("x7", 55 * MIN, 5 * MIN);
+  w.update(4 * MIN, "x8", "completed");
+  w.update(3 * MIN, "x9", "in_progress");
+  return w.lines;
+}
+
 const text = (lines) => lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
 
 // One listed file: `ago` is the last write; `lines` give the text, `size` the listed size when it is not the text's.
@@ -174,6 +208,10 @@ const WORLDS = {
       { key: "demo-b", pid: null, cwd: `${ROOT}/lantern`, focused: false },
       { key: "demo-c", pid: null, cwd: `${ROOT}/quarry`, focused: false },
     ],
+  }),
+  boxes: (now) => ({
+    files: [file("crates-main", `${ROOT}/crates`, MIN, crates(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/crates`, focused: true, probe: "crates-main" }],
   }),
   plain: (now) => ({
     files: [file("notes-chat", `${ROOT}/notes`, 5 * MIN, notes(now))],
@@ -205,6 +243,7 @@ const SCENARIOS = [
   { name: "no log yet", world: "empty" },
   { name: "no stage task", world: "plain" },
   { name: "no stage task, log off", world: "plain", on: false },
+  { name: "stage boxes", world: "boxes" },
 ];
 
 export const COUNT = SCENARIOS.length;
