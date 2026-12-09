@@ -59,12 +59,14 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A done box with no agents shows no chevron and is not a tab stop. **Not built**
   - A hovered foldable header takes the `hover` role as its background, and its text keeps its colors. **Not built**
 - **Other agents**: a group after a run's stage boxes, with the label `Other agents` in 12 px, weight 600, `muted`, with no uppercase and no letter-spacing. **Not built**
-- **Finished runs**: each earlier run folds to one line under the current run, newest first by start time. **Not built**
-  - A group label `Earlier runs`, in the style of `Other agents`, stands above the lines. **Not built**
-  - A line shows a clock glyph with the start time, then the stage count (`4 stages`, `1 stage`). **Not built**
-  - The count leaves out deleted tasks. **Not built**
-  - The line also shows the total time, and a chevron at the right. **Not built**
-  - A run with no total time shows its start time and its stage count only. **Not built**
+- **Finished runs**: each earlier run folds to one line under the current run, newest first by start time.
+  - A run with a blank start time keeps its place in the log among the other runs, and the runs with a start time sort newest first around it.
+  - A group label `Earlier runs`, in the style of `Other agents`, stands above the lines.
+  - A line shows a clock glyph with the start time, then the stage count (`4 stages`, `1 stage`).
+  - A blank start time leaves out the glyph and the time.
+  - The count leaves out deleted tasks.
+  - The line also shows the total time, and a chevron at the right.
+  - A run with no total time shows its start time and its stage count only.
   - When a line is full, the stage count drops first. **Not built**
   - The start time and the total are never cut. **Not built**
   - When the line is still too long, it takes two lines, the start time above and the total below. **Not built**
@@ -321,7 +323,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The two-line cut of a subject and a `description`: gpui-kit has no line-clamp, only `text_ellipsis` and `truncate`. **Not built**
   - The fallback is a clip at two line heights with no ellipsis, which gives no sign that text was cut. **Not built**
   - The picker age may reuse space-patrol's `ago()` with the suffix `ago` added. **Not built**
-  - The stage count drops with `flex_wrap` and `overflow_hidden`, with `flex_row_reverse` if needed, since gpui-kit has no text measuring. **Not built**
+  - The stage count drops with `flex_wrap`, `overflow_hidden` and `flex_row_reverse`, since gpui-kit has no text measuring. **Not built**
+  - The switch to two lines comes from the width that `on_size_change` reports and an estimate of the text width. **Not built**
   - The command's no-wrap element: gpui-kit has no word-break control. **Not built**
   - At 150% text and 260 px together its first part can run past the panel's edge, and the full command is in the label. **Not built**
   - The tab title comes from the layout block's `"title"`, since space-patrol reads `c.title ?? … ?? c.content?.mod`. **Not built**
@@ -471,10 +474,11 @@ The rule's text is above.
 - Open an earlier run with a missing `in_progress` or `completed` line: no total time shows. **Not built**
 - Open a run with both lines: the total is the wall time from the first `in_progress` to the last `completed`. **Not built**
 - Make a run's first stage task: the run's start time is the `ts` of that line. **Not built**
-- Check an earlier-run line: clock glyph and start time, stage count without deleted tasks, total time and chevron. **Not built**
+- Check an earlier-run line: clock glyph and start time, stage count without deleted tasks, total time and chevron.
+- Open runs with start times out of order and one with a blank start time: the lines are newest first, and the blank one keeps its place in the log. Its line shows no glyph and no start time.
 - Check earlier runs: newest first under `Earlier runs`, with the given label on each line, and a click shows and folds its boxes and "Other agents". **Not built**
 - Narrow an earlier-run line: the stage count drops first, then two lines with neither time cut. **Not built**
-- Open a run with no total time: its line shows the start time and stage count only. **Not built**
+- Open a run with no total time: its line shows the start time and stage count only.
 - Append a log line: the panel changes with no manual reload. **Not built**
 - Fail a probe, listing or read after a good view: the view stays, with an error line, and retries at the next refresh. **Not built**
 - Open a remote space's tab: it shows that machine's session, reads again within 10 seconds, and at once on a status change. **Not built**

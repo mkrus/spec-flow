@@ -8,7 +8,7 @@ const SUBJECT_SIZE = 13;
 const LINE = 1.35;
 const SUBJECT_LINES = 2;
 
-const chevron = (open, t) => div().flex_none().child(svg(`mods/spec-flow/chevron-${open ? "down" : "right"}.svg`).size(12).flex_none().text_color(t.foreground));
+export const chevron = (open, t) => div().flex_none().child(svg(`mods/spec-flow/chevron-${open ? "down" : "right"}.svg`).size(12).flex_none().text_color(t.foreground));
 
 // The header: mark, subject over its round and the end line, then the time or `skipped`, then a chevron if the box folds.
 // gpui-kit has no line clamp, so the subject is clipped at two line heights, with no ellipsis.
@@ -26,9 +26,9 @@ function header(box, status, text, t, chevronOpen) {
 }
 
 // A tab stop that announces open or closed. The 2 px ring is its own border, 2 px outside the header inside it.
-function foldTrigger(box, text, head, t, toggle) {
-  return AccordionTrigger.new(`fold-${box.id}`).w_full().min_h(28).p(2).rounded(8).border(2).border_color("#00000000")
-    .focus((s) => s.border_color(t.foreground)).accessibility_label(text.label).on_change((want, cx) => toggle(want, cx))
+export function foldTrigger(id, label, head, t, toggle) {
+  return AccordionTrigger.new(id).w_full().min_h(28).p(2).rounded(8).border(2).border_color("#00000000")
+    .focus((s) => s.border_color(t.foreground)).accessibility_label(label).on_change((want, cx) => toggle(want, cx))
     .child(head.w_full().hover((s) => s.bg(t.hover)));
 }
 
@@ -44,7 +44,7 @@ export function stageBox(box, t, cx, now, open, toggle) {
   const edge = v_flex().id(`box-${box.id}`).rounded(8).border(1).border_color(status === "active" ? t.accent : t.border).bg(t.surface).overflow_hidden();
   if (folds) {
     return edge.child(Accordion.new(`fold-group-${box.id}`).child(AccordionItem.new().open(open)
-      .header(AccordionHeader.new(foldTrigger(box, text, head, t, toggle)))
+      .header(AccordionHeader.new(foldTrigger(`fold-${box.id}`, text.label, head, t, toggle)))
       .panel(AccordionPanel.new().child(rows))));
   }
   return edge.child(head.id(`head-${box.id}`).accessibility_label(text.label))

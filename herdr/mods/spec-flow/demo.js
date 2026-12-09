@@ -202,6 +202,50 @@ function ahead(now) {
   return w.lines;
 }
 
+// A live session with six earlier runs: one from last year, one with a long total, one with a deleted task and an agent,
+// one with a blank start time, and two with no total and a single stage.
+function history(now) {
+  const w = writer(now, "harbor-main", `${ROOT}/harbor`);
+  const DAY = 24 * HOUR;
+  const run = (ago, tag, stages, spans) => {
+    stages.forEach(([subject, stage], i) => w.create(ago, `${tag}${i + 1}`, subject, stage));
+    spans.forEach(([id, from, to]) => {
+      w.update(from, `${tag}${id}`, "in_progress");
+      w.update(to, `${tag}${id}`, "completed");
+    });
+  };
+  run(400 * DAY, "a", [["Write the spec", "spec"], ["Build step 1: the importer", "build"]], [[1, 400 * DAY - MIN, 400 * DAY - 30 * MIN], [2, 400 * DAY - 31 * MIN, 400 * DAY - 70 * MIN]]);
+  w.call(400 * DAY - 40 * MIN, "h1", "spec-flow:review", "Check the importer", null);
+  w.start(400 * DAY - 40 * MIN, "h1", "spec-flow:review");
+  w.stop(400 * DAY - 35 * MIN, "h1", "spec-flow:review");
+  run(5 * DAY, "e", [["Write the spec", "spec"], ["Build step 1: the exporter", "build"], ["Document the change", "docs"]],
+    [[1, 5 * DAY, 5 * DAY - HOUR], [2, 5 * DAY - 2 * HOUR, 5 * DAY - 20 * HOUR], [3, 5 * DAY - 25 * HOUR, 5 * DAY - 26 * HOUR]]);
+  run(30 * HOUR, "b", [["Clarify the request", "clarify"], ["Write the spec", "spec"], ["Spike a prototype", "spike"], ["Build step 1: the cache", "build"], ["Review the build", "build-review"]],
+    [[1, 30 * HOUR - MIN, 30 * HOUR - 9 * MIN], [2, 30 * HOUR - 10 * MIN, 30 * HOUR - 50 * MIN], [4, 29 * HOUR, 28 * HOUR], [5, 27 * HOUR, 26.5 * HOUR]]);
+  w.update(29.5 * HOUR, "b3", "deleted");
+  w.call(29 * HOUR, "h2", "spec-flow:coding", "Build the cache with its eviction rules", "b4");
+  w.start(29 * HOUR, "h2", "spec-flow:coding", "b4");
+  w.stop(28.2 * HOUR, "h2", "spec-flow:coding", "b4");
+  w.call(28 * HOUR, "h3", "spec-flow:documentation", "Draft the notes with no box", null);
+  w.start(28 * HOUR, "h3", "spec-flow:documentation");
+  w.stop(27.9 * HOUR, "h3", "spec-flow:documentation");
+  run(null, "c", [["Clarify the request", "clarify"], ["Write the spec", "spec"], ["Review the spec", "spec-review"]],
+    [[1, 20 * HOUR, 19.8 * HOUR], [2, 19.7 * HOUR, 19 * HOUR], [3, 18.9 * HOUR, 18.5 * HOUR]]);
+  w.create(10 * HOUR, "d1", "Write the spec", "spec");
+  w.update(10 * HOUR, "d1", "completed");
+  w.create(10 * HOUR, "f1", "Quick fix", "build");
+  w.update(9 * HOUR, "f1", "completed");
+  w.create(HOUR, "g1", "Write the spec", "spec");
+  w.create(HOUR, "g2", "Build step 1: the harbor map", "build");
+  w.create(HOUR, "g3", "Document the change", "docs");
+  w.update(59 * MIN, "g1", "in_progress");
+  w.update(40 * MIN, "g1", "completed");
+  w.update(39 * MIN, "g2", "in_progress");
+  w.call(38 * MIN, "h4", "spec-flow:coding", "Build the harbor map", "g2");
+  w.start(38 * MIN, "h4", "spec-flow:coding", "g2");
+  return w.lines;
+}
+
 const text = (lines) => lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
 
 // One listed file: `ago` is the last write; `lines` give the text, `size` the listed size when it is not the text's.
@@ -231,6 +275,10 @@ const WORLDS = {
     files: [file("crates-main", `${ROOT}/crates`, MIN, crates(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/crates`, focused: true, probe: "crates-main" }],
   }),
+  history: (now) => ({
+    files: [file("harbor-main", `${ROOT}/harbor`, MIN, history(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/harbor`, focused: true, probe: "harbor-main" }],
+  }),
   ahead: (now) => ({
     files: [file("ahead-main", `${ROOT}/ahead`, MIN, ahead(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/ahead`, focused: true, probe: "ahead-main" }],
@@ -246,7 +294,7 @@ const WORLDS = {
 };
 
 // `world` is a key of WORLDS. `on` is the profile switch. `choose` is a session the picker choice starts on.
-// `unfold` opens each done box that has agents. `fail` is "always" or "after": every read fails, or each read after the first.
+// `unfold` opens each done box that has agents, in every run. `openRuns` opens each earlier run. `fail` is "always" or "after": every read fails, or each read after the first.
 const SCENARIOS = [
   { name: "live session", world: "single" },
   { name: "live session, log off", world: "single", on: false },
@@ -268,6 +316,8 @@ const SCENARIOS = [
   { name: "stage boxes", world: "boxes" },
   { name: "log times ahead of the clock", world: "ahead" },
   { name: "done boxes open", world: "single", unfold: true },
+  { name: "earlier runs", world: "history" },
+  { name: "earlier runs open", world: "history", openRuns: true, unfold: true },
 ];
 
 export const COUNT = SCENARIOS.length;
@@ -329,5 +379,6 @@ export function scenario(n, now) {
     choose: s.choose ? `${MACHINE}|${s.choose}.jsonl` : null,
     picking: Boolean(s.picking),
     unfold: Boolean(s.unfold),
+    openRuns: Boolean(s.openRuns),
   };
 }

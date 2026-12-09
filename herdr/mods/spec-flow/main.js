@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { v_flex } from "gpui-base";
-import { checking, nextCommand, theme, window } from "herdr";
+import { checking, nextCommand, settings, theme, window } from "herdr";
 import { followed, targets } from "./agents.js";
 import { otherAgents } from "./agents-view.js";
 import { foldable } from "./box-text.js";
@@ -11,6 +11,8 @@ import { statusOf } from "./marks.js";
 import { message } from "./messages.js";
 import { Refresh } from "./refresh.js";
 import { Source } from "./source.js";
+import { earlierRun, earlierGroup } from "./runs-view.js";
+import { earlierRuns } from "./runs-text.js";
 import { OVER_TEXT, pickerHeading, pickerRow, sessionsControl } from "./picker.js";
 import { arrange, clockShown, viewKey } from "./state.js";
 import { errorStrip, note } from "./strip.js";
@@ -40,6 +42,8 @@ export default class SpecFlow extends View {
     this.demo = null;
     // A box is open only for this load of the mod; a demo scenario may start with its done boxes open.
     this.open = new Set();
+    this.openRuns = new Set();
+    this.runsWidth = null;
     this.focus = cx.focus_handle();
     this.refresh = new Refresh({
       snapshot: () => this.snapshot(),
@@ -108,10 +112,23 @@ export default class SpecFlow extends View {
     cx.notify();
   }
 
+  foldRun(key, want, cx) {
+    if (want) this.openRuns.add(key);
+    else this.openRuns.delete(key);
+    cx.notify();
+  }
+
+  // The width the earlier-run lines have, in window px.
+  setRunsWidth(width, cx) {
+    if (this.runsWidth === width) return;
+    this.runsWidth = width;
+    cx.notify();
+  }
+
   // A good read replaces the view. A failed one keeps a good view of the same key and flags it.
   show(cx, { ok, loaded, snap }) {
     if (ok) {
-      if (this.demo?.unfold && this.view?.key !== snap.key) this.unfoldAll(loaded.view, snap.key);
+      if ((this.demo?.unfold || this.demo?.openRuns) && this.view?.key !== snap.key) this.unfoldAll(loaded.view, snap.key);
       this.view = { ...loaded.view, key: snap.key };
       this.failed = loaded.warn;
     } else if (this.view?.key === snap.key && this.view.kind !== "error") {
@@ -127,7 +144,9 @@ export default class SpecFlow extends View {
     if (view.kind !== "sessions") return;
     for (const i of view.items) {
       if (i.view.kind !== "log") continue;
-      for (const b of i.view.model.last.boxes) if (foldable(b, statusOf(b))) this.open.add(`${key}|${i.id}|${b.id}`);
+      const runs = this.demo.unfold ? i.view.model.runs : [];
+      for (const r of runs) for (const b of r.boxes) if (foldable(b, statusOf(b))) this.open.add(`${key}|${i.id}|${b.id}`);
+      if (this.demo.openRuns) for (const r of i.view.model.runs) this.openRuns.add(`${key}|${i.id}|${r.id}`);
     }
   }
 
@@ -146,6 +165,19 @@ export default class SpecFlow extends View {
     this.picking = false;
     this.focus.focus();
     cx.notify();
+  }
+
+  // The earlier runs under the current run, folded until clicked.
+  earlier(model, mine, key, id, at, t, cx) {
+    const zoom = Number(settings().zoom) || 1;
+    const group = earlierGroup(earlierRuns(model.runs), t, (run) => {
+      const runKey = `${key}|${id}|${run.id}`;
+      return earlierRun(run, t, cx, at, {
+        width: this.runsWidth, zoom, open: this.openRuns.has(runKey), toggle: (want, cx) => this.foldRun(runKey, want, cx),
+        boxOpen: (b) => this.open.has(mine(b)), foldBox: (b, want, cx) => this.fold(mine(b), want, cx),
+      });
+    });
+    return group && div().id("earlier-runs").w_full().on_size_change((size, cx) => this.setRunsWidth(size.width, cx)).child(group);
   }
 
   render(cx) {
@@ -180,7 +212,7 @@ export default class SpecFlow extends View {
           const last = shown.model.last;
           const mine = (b) => `${view.key}|${a.shown.id}|${b.id}`;
           body = list(...last.boxes.map((b) => stageBox(b, t, cx, at, this.open.has(mine(b)), (want, cx) => this.fold(mine(b), want, cx))),
-            otherAgents(last.others, at, t, cx, "last"));
+            otherAgents(last.others, at, t, cx, "last"), this.earlier(shown.model, mine, view.key, a.shown.id, at, t, cx));
         }
       }
     }
