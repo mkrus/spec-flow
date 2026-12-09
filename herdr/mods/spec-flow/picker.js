@@ -1,17 +1,12 @@
 import { div, svg } from "gpui-kit";
-import { Button, h_flex, v_flex } from "gpui-base";
+import { h_flex, v_flex } from "gpui-base";
+import { control } from "./control.js";
 import { age } from "./fmt.js";
 import { mark } from "./marks.js";
 
 export const OVER_TEXT = "This log is over 1 MiB, so it is not shown.";
 
 const folderName = (project) => String(project ?? "").split("/").filter(Boolean).at(-1) ?? "";
-
-// A tab stop. The 2 px ring is the button's own border, 2 px outside the visible control inside it.
-function control(id, label, t, onClick, child) {
-  return Button.new(id).min_h(28).p(2).rounded(8).border(2).border_color("#00000000").focus((s) => s.border_color(t.foreground))
-    .accessibility_label(label).on_click(onClick).child(child);
-}
 
 // The row that opens the picker again.
 export function sessionsControl(count, t, onClick) {

@@ -1,5 +1,6 @@
 // Which logs are candidates, which one shows, and what the panel says about the switch.
 // Pure: no herdr or gpui import.
+import { ticking } from "./box-text.js";
 
 // A log over this many bytes is not read. The check uses the listed size.
 export const LIMIT = 1048576;
@@ -79,4 +80,12 @@ export function decide({ candidates, shown, model, exists, on }) {
   if (candidates.length > 0) return { kind: "message", text: "noStage", note: !on };
   if (!on) return { kind: "message", text: "logOff", note: false };
   return { kind: "message", text: exists ? "noLog" : "noFolder", note: false };
+}
+
+// True while the shown session has a clock on screen. The picker has none.
+// `isOpen(itemId, box)` says whether a done box is open.
+export function clockShown(items, chosenId, picking, isOpen) {
+  const a = arrange(items, chosenId, picking);
+  if (a.picker || a.shown?.view.kind !== "log") return false;
+  return ticking(a.shown.view.model.last, (b) => isOpen(a.shown.id, b));
 }

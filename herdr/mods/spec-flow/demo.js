@@ -184,6 +184,24 @@ function crates(now) {
   return w.lines;
 }
 
+// A live session whose log times run ahead of the clock: an open span and a running agent that start in the future.
+// Neither time shows below zero. One done box has an agent, to open.
+function ahead(now) {
+  const w = writer(now, "ahead-main", `${ROOT}/ahead`);
+  w.create(30 * MIN, "y1", "Write the spec", "spec");
+  w.create(30 * MIN, "y2", "Build step 1: the clock", "build");
+  w.create(30 * MIN, "y3", "Document the change", "docs");
+  w.update(20 * MIN, "y1", "in_progress");
+  w.update(10 * MIN, "y1", "completed");
+  w.call(19 * MIN, "z1", "spec-flow:specification", "Write the spec for the clock", "y1");
+  w.start(19 * MIN, "z1", "spec-flow:specification", "y1");
+  w.stop(11 * MIN, "z1", "spec-flow:specification", "y1");
+  w.update(-10 * MIN, "y2", "in_progress");
+  w.call(-5 * MIN, "z2", "spec-flow:coding", "Build the clock with a start time ahead of this computer", "y2");
+  w.start(-5 * MIN, "z2", "spec-flow:coding", "y2");
+  return w.lines;
+}
+
 const text = (lines) => lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
 
 // One listed file: `ago` is the last write; `lines` give the text, `size` the listed size when it is not the text's.
@@ -213,6 +231,10 @@ const WORLDS = {
     files: [file("crates-main", `${ROOT}/crates`, MIN, crates(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/crates`, focused: true, probe: "crates-main" }],
   }),
+  ahead: (now) => ({
+    files: [file("ahead-main", `${ROOT}/ahead`, MIN, ahead(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/ahead`, focused: true, probe: "ahead-main" }],
+  }),
   plain: (now) => ({
     files: [file("notes-chat", `${ROOT}/notes`, 5 * MIN, notes(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/notes`, focused: true, probe: "notes-chat" }],
@@ -224,7 +246,7 @@ const WORLDS = {
 };
 
 // `world` is a key of WORLDS. `on` is the profile switch. `choose` is a session the picker choice starts on.
-// `fail` is "always" or "after": every read fails, or each read after the first.
+// `unfold` opens each done box that has agents. `fail` is "always" or "after": every read fails, or each read after the first.
 const SCENARIOS = [
   { name: "live session", world: "single" },
   { name: "live session, log off", world: "single", on: false },
@@ -244,6 +266,8 @@ const SCENARIOS = [
   { name: "no stage task", world: "plain" },
   { name: "no stage task, log off", world: "plain", on: false },
   { name: "stage boxes", world: "boxes" },
+  { name: "log times ahead of the clock", world: "ahead" },
+  { name: "done boxes open", world: "single", unfold: true },
 ];
 
 export const COUNT = SCENARIOS.length;
@@ -288,7 +312,7 @@ export class DemoSource {
 
 // Scenario `n` (from 1) at time `now`, or null.
 // It gives what the panel needs in place of Herdr's agents and `Source`:
-// `{ tab, kind, taken, sig, source, choose, picking }`.
+// `{ tab, kind, taken, sig, source, choose, picking, unfold }`.
 export function scenario(n, now) {
   const s = SCENARIOS[n - 1];
   if (!s) return null;
@@ -304,5 +328,6 @@ export function scenario(n, now) {
     source: new DemoSource(data, s.fail ?? null, s.on !== false),
     choose: s.choose ? `${MACHINE}|${s.choose}.jsonl` : null,
     picking: Boolean(s.picking),
+    unfold: Boolean(s.unfold),
   };
 }

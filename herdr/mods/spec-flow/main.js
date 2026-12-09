@@ -1,18 +1,22 @@
 import { View, div } from "gpui-kit";
 import { v_flex } from "gpui-base";
-import { checking, nextCommand, theme } from "herdr";
+import { checking, nextCommand, theme, window } from "herdr";
 import { followed, targets } from "./agents.js";
+import { otherAgents } from "./agents-view.js";
+import { foldable } from "./box-text.js";
 import { stageBox } from "./boxes.js";
 import { COUNT, scenario } from "./demo.js";
 import { load } from "./load.js";
+import { statusOf } from "./marks.js";
 import { message } from "./messages.js";
 import { Refresh } from "./refresh.js";
 import { Source } from "./source.js";
 import { OVER_TEXT, pickerHeading, pickerRow, sessionsControl } from "./picker.js";
-import { arrange, viewKey } from "./state.js";
+import { arrange, clockShown, viewKey } from "./state.js";
 import { errorStrip, note } from "./strip.js";
 
 const FIXED_CAP = "40%";
+const CLOCK_MS = 5000;
 const OLD_VIEW_TEXT = "Could not read the log. This view may be old. Trying again.";
 const NO_VIEW_TEXT = "Could not read the log. Trying again.";
 
@@ -23,7 +27,7 @@ const fixedRows = (...rows) => {
   return div().id("fixed").flex_none().max_h(FIXED_CAP).overflow_y_scroll().child(v_flex().p(8).pb(0).gap(6).children(here));
 };
 
-const list = (...children) => div().id("list").size_full().overflow_y_scrollbar().child(v_flex().p(8).gap(6).children(children));
+const list = (...children) => div().id("list").size_full().overflow_y_scrollbar().child(v_flex().p(8).gap(6).children(children.filter(Boolean)));
 
 export default class SpecFlow extends View {
   init(_props, cx) {
@@ -34,6 +38,8 @@ export default class SpecFlow extends View {
     this.chosen = new Map();
     this.picking = false;
     this.demo = null;
+    // A box is open only for this load of the mod; a demo scenario may start with its done boxes open.
+    this.open = new Set();
     this.focus = cx.focus_handle();
     this.refresh = new Refresh({
       snapshot: () => this.snapshot(),
@@ -46,6 +52,9 @@ export default class SpecFlow extends View {
       show: (cx, result) => this.show(cx, result),
     });
     this.refresh.start(cx);
+    cx.timer.every(CLOCK_MS, (cx) => {
+      if (window()?.visible === true && this.ticks()) cx.notify();
+    });
     cx.spawn(async (cx) => {
       for (;;) {
         const c = /^demo(\d*)$/.exec(String(await nextCommand()).split(".").pop());
@@ -86,9 +95,23 @@ export default class SpecFlow extends View {
     if (this.demo.choose) this.chosen.set(key, this.demo.choose);
   }
 
+  // True while the shown view has a clock on screen that ticks.
+  ticks() {
+    const view = this.view;
+    if (view?.kind !== "sessions") return false;
+    return clockShown(view.items, this.chosen.get(view.key), this.picking, (id, b) => this.open.has(`${view.key}|${id}|${b.id}`));
+  }
+
+  fold(key, want, cx) {
+    if (want) this.open.add(key);
+    else this.open.delete(key);
+    cx.notify();
+  }
+
   // A good read replaces the view. A failed one keeps a good view of the same key and flags it.
   show(cx, { ok, loaded, snap }) {
     if (ok) {
+      if (this.demo?.unfold && this.view?.key !== snap.key) this.unfoldAll(loaded.view, snap.key);
       this.view = { ...loaded.view, key: snap.key };
       this.failed = loaded.warn;
     } else if (this.view?.key === snap.key && this.view.kind !== "error") {
@@ -98,6 +121,14 @@ export default class SpecFlow extends View {
       this.failed = false;
     }
     cx.notify();
+  }
+
+  unfoldAll(view, key) {
+    if (view.kind !== "sessions") return;
+    for (const i of view.items) {
+      if (i.view.kind !== "log") continue;
+      for (const b of i.view.model.last.boxes) if (foldable(b, statusOf(b))) this.open.add(`${key}|${i.id}|${b.id}`);
+    }
   }
 
   choose(id, cx) {
@@ -133,7 +164,7 @@ export default class SpecFlow extends View {
         fixed = fixedRows(view.note ? note(cx, t) : null, old);
       } else if (view.kind === "error") body = list(errorStrip(NO_VIEW_TEXT, t));
       else {
-        const items = view.kind === "sessions" ? view.items : [{ id: "", view }];
+        const items = view.items;
         const a = arrange(items, this.chosen.get(view.key), this.picking);
         const shown = a.shown?.view;
         const close = a.close ? (_e, cx) => { this.picking = false; this.focus.focus(); cx.notify(); } : null;
@@ -144,7 +175,13 @@ export default class SpecFlow extends View {
           const at = Date.now();
           body = list(...items.map((i) => pickerRow(i, i.id === a.shown?.id, at, t, (_e, cx) => this.choose(i.id, cx))));
         } else if (shown.kind === "over") body = list(errorStrip(OVER_TEXT, t));
-        else body = list(...shown.model.last.boxes.map((b) => stageBox(b, t)));
+        else {
+          const at = Date.now();
+          const last = shown.model.last;
+          const mine = (b) => `${view.key}|${a.shown.id}|${b.id}`;
+          body = list(...last.boxes.map((b) => stageBox(b, t, cx, at, this.open.has(mine(b)), (want, cx) => this.fold(mine(b), want, cx))),
+            otherAgents(last.others, at, t, cx, "last"));
+        }
       }
     }
     return v_flex().id("root").size_full()

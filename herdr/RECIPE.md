@@ -33,29 +33,29 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - No end recorded: a solid square, `blocked`.
   - An error line and an over-limit log: a warning triangle, an outline triangle with a bar, `blocked`.
 - **Box look**:
-  - An active box in a live session has a 1 px `accent` edge. **Not built**
+  - An active box in a live session has a 1 px `accent` edge.
   - A box with no end recorded, in a session that is not live, has the plain `border` edge.
   - An active box's subject is bold in `foreground`. **Not built**
   - A done box's subject is regular in `foreground`.
   - A pending or skipped box's subject is regular in `muted`.
   - A box with no end recorded uses the style of its status before the span opened: regular `foreground` with closed spans, else regular `muted`.
-- **Open span**: a ticking time while the session is live. **Not built**
-  - Otherwise the line `no end recorded` shows under the subject, with no clock. **Not built**
+- **Open span**: a ticking time while the session is live.
+  - Otherwise the line `no end recorded` shows under the subject, with no clock.
   - With closed spans, the time slot shows their time.
   - With none, the slot stays empty.
-  - With a round too, the line `round N` comes first, then `no end recorded`. **Not built**
-- **Active box**: each `in_progress` box lists its agents under its subject, one row each. **Not built**
-  - An active box with no agents shows its header only. **Not built**
-  - A row shows `agent_type` in a monospace font on one line, the `description` below it, and the time at the right. **Not built**
+  - With a round too, the line `round N` comes first, then `no end recorded`.
+- **Active box**: each `in_progress` box lists its agents under its subject, one row each.
+  - An active box with no agents shows its header only.
+  - A row shows `agent_type` in a monospace font on one line, the `description` below it, and the time at the right.
   - A `description` wraps to a second line, then is cut. **Not built**
   - A row with no `description` shows its `agent_type` and its time only. **Not built**
-  - A running agent in a live session shows its ticking time and, below it, the word `running`. **Not built**
-  - A row with no start shows `no start recorded`, with no run time and no clock. **Not built**
-  - An agent with no stop in a session that is not live shows the line `no end recorded` and no time. **Not built**
-- **Done box**: a completed box that is not skipped, folded to its header, where the subject may use two lines and the round shows under it. **Not built**
+  - A running agent in a live session shows its ticking time and, below it, the word `running`.
+  - A row with no start shows `no start recorded`, with no run time and no clock.
+  - An agent with no stop in a session that is not live shows the line `no end recorded` and no time.
+- **Done box**: a completed box that is not skipped, folded to its header, where the subject may use two lines and the round shows under it.
   - A click shows its agents, and another click folds it. **Not built**
   - A click on a pending, active or skipped box does nothing, and nor does a click on a done box with no agents. **Not built**
-  - The chevron points right when the box is closed and down when it is open, in `foreground`, never weaker than `muted`. **Not built**
+  - The chevron points right when the box is closed and down when it is open, in `foreground`, never weaker than `muted`.
   - A done box with no agents shows no chevron and is not a tab stop. **Not built**
   - A hovered foldable header takes the `hover` role as its background, and its text keeps its colors. **Not built**
 - **Other agents**: a group after a run's stage boxes, with the label `Other agents` in 12 px, weight 600, `muted`, with no uppercase and no letter-spacing. **Not built**
@@ -252,7 +252,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The contract's four wrong cases get no correction. **Not built**
   - An agent with no stamp goes to its run's "Other agents". **Not built**
   - So does one whose stamp names no box, a pending box or a skipped box in its run. **Not built**
-- **Live**: a session is live while a Herdr agent runs it, on the agent's machine. **Not built**
+- **Live**: a session is live while a Herdr agent runs it, on the agent's machine.
   - Of several folder-matched logs, the newest by last-write time is live, while the matched agent is open. **Not built**
   - The log's `session_end` line does not decide it, since the contract says a missing one proves nothing. **Not built**
 - **Updates and failures**:
@@ -261,7 +261,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A remote tab also reads again at once when the agent's Herdr status changes. **Not built**
   - While the `progress/` folder is missing, the panel lists again every 10 seconds. **Not built**
   - It starts the watch once the folder exists. **Not built**
-  - The clock ticks every 5 seconds. **Not built**
+  - The clock ticks every 5 seconds.
   - The width of the time text can change as it ticks, since gpui-kit has no tabular digits. **Not built**
   - The clock, the remote re-read and the 10-second listing run only while `window()?.visible` is true. **Not built**
   - A failed probe, listing or read keeps the last good view, shows an error line, and tries again at the next refresh. **Not built**
@@ -382,11 +382,11 @@ The rule's text is above.
 - Look at a pending, a skipped and a never-started completed box: none shows a time.
 - Set two stages `in_progress`: both boxes are active and tick. **Not built**
 - Log a line with two active boxes: only the first is revealed. **Not built**
-- Set a log `ts` ahead of the clock: no time shows below zero. **Not built**
-- Open a dead session with an open stage span and one closed span: the box shows the closed time and `no end recorded`. **Not built**
-- Open one with no closed span: the time slot is empty. Add a round: `round N` comes first. **Not built**
-- Open a dead session with a started agent and no stop: its row shows `no end recorded` and no time. **Not built**
-- Open a live session with a started agent and no stop: its row ticks and shows `running`. **Not built**
+- Set a log `ts` ahead of the clock: no time shows below zero.
+- Open a dead session with an open stage span and one closed span: the box shows the closed time and `no end recorded`.
+- Open one with no closed span: the time slot is empty. Add a round: `round N` comes first.
+- Open a dead session with a started agent and no stop: its row shows `no end recorded` and no time.
+- Open a live session with a started agent and no stop: its row ticks and shows `running`.
 - Log an agent with no stamp, or a stamp that names no box, a pending box or a skipped box: it is in its run's "Other agents". **Not built**
 - Log an agent before the first stage task: it is not shown. An agent from an earlier run shows under that run. **Not built**
 - Log a task, then `deleted`, then a later update or a `task_create` with the same `task_id`: it stays deleted and shows no box. **Not built**
@@ -397,12 +397,12 @@ The rule's text is above.
 - Open a live session with an open span whose start `ts` is unreadable: the box's time is blank. **Not built**
 - Open a dead session with an open span whose start `ts` is unreadable, and a closed span: the closed spans' time still shows. **Not built**
 - Log an unreadable `ts` on a repeated `in_progress` that starts no span: the box's time still shows. **Not built**
-- Log an `agent_call` with no `agent_id`, or an agent with no start: a row with `no start recorded` and no time. **Not built**
+- Log an `agent_call` with no `agent_id`, or an agent with no start: a row with `no start recorded` and no time.
 - Log an agent with no `description`: its row has the type and time only. **Not built**
 - Log agents with start times out of file order: rows follow the start `ts`, no-start rows last, in a box and in "Other agents". **Not built**
 - Give a long `agent_type`, `description` and subject: the type is cut at one line, the other two at two lines. **Not built**
 - Give a long subject on a picker row: it stays on one line. **Not built**
-- Check an agent row and a box: monospace `agent_type`, `description` below, time at the right, and a header only for an active box with no agents. **Not built**
+- Check an agent row and a box: monospace `agent_type`, `description` below, time at the right, and a header only for an active box with no agents.
 - Check the `Other agents` label: 12 px, weight 600, `muted`, no uppercase. **Not built**
 - Fold and open: a done box shows its agents on one click and folds on the next. **Not built**
 - Click a pending, active or skipped box, or a done box with no agents: nothing happens, and the done box shows no chevron. **Not built**
@@ -411,14 +411,14 @@ The rule's text is above.
 - View the five states in grayscale: five distinct shapes tell them apart. **Not built**
 - Check the mark colors: pending and skipped `idle`, in progress `working`, completed `done`, no end `blocked`.
 - Trigger an error line and an over-limit log: each shows the outline warning triangle, not the in-progress triangle.
-- Open a live active box: it has the `accent` 1 px edge. **Not built**
-- Open a no-end box in a dead session: it has the plain `border` edge. **Not built**
+- Open a live active box: it has the `accent` 1 px edge.
+- Open a no-end box in a dead session: it has the plain `border` edge.
 - Check the subjects: bold when active, regular `foreground` when done, regular `muted` when pending or skipped, and a no-end box in its earlier style. **Not built**
 - Check a stage box: mark, subject, time or `skipped`, a chevron when it folds, and `round N` under the subject. **Not built**
 - Check the times: `0s`, `41s`, `4m 12s`, `3m 02s`, `1h 08m` and `1d 02h` for matching spans. **Not built**
 - Check start times: `11:20`, `8 Dec 14:05` and `8 Dec 2025 14:05` for today, this year and an earlier year, in local time, also in a remote space. **Not built**
 - Check picker ages: `<1m ago`, `Nm ago`, `Nh ago` and `Nd ago`. **Not built**
-- Watch the clock: it ticks every 5 seconds. **Not built**
+- Watch the clock: it ticks every 5 seconds.
 - Open a session log with the switch off: the log shows with the note on top, also for a log over 1 MiB. **Not built**
 - Use switch values `on`, `ON`, ` on` and no line: only the exact line turns it on. **Not built**
 - Open with no candidate log and the switch off: the log-off message shows, with or without a `progress/` folder. **Not built**
