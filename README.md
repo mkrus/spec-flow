@@ -175,7 +175,7 @@ The log mirrors the task list and adds the agent events.
   It can also be missing when the 1.5 s budget of `SessionEnd` hooks runs out.
   Claude Code does not raise that budget for a plugin `timeout`; see https://code.claude.com/docs/en/hooks#sessionend.
   A missing `session_end` does not prove that the session is still live.
-- **Not built.** An empty string counts as no value.
+- An empty string counts as no value.
   The hook leaves out any key whose value is an empty string, as it does for a null.
   This applies to every key that can be missing, such as `agent_type` on `subagent_stop`.
   It makes the rule "A key is left out when the event has no value for it" true.

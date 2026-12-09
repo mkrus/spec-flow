@@ -36,6 +36,27 @@ ok no-id-keeps-state "$(cat "$D/progress/s1.state" 2>&1)" 5
 run 'not json'; run ''
 run '{"hook_event_name":"SubagentStart","session_id":"../x","agent_id":"a"}'
 ok bad-sid "$(find "$T" -name 'x*' | wc -l | tr -d ' ')" 0
+# An empty string counts as no value.
+run '{"hook_event_name":"SubagentStop","session_id":"s1","agent_id":"","agent_type":""}'
+ok empty-agent-keys "$(last '[has("agent_id"),has("agent_type")]')" '[false,false]'
+run '{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"Agent","tool_input":{"description":"","subagent_type":""},"tool_response":{"agentId":""}}'
+ok empty-agent-call "$(last '[.event,has("agent_id"),has("agent_type"),has("description")]')" '["agent_call",false,false,false]'
+run '{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"TaskCreate","tool_input":{"subject":"","metadata":{"stage":"","round":""}},"tool_response":{"task":{"id":"7"}}}'
+ok empty-create "$(last '[.event,.task_id,has("subject"),has("metadata")]')" '["task_create","7",false,false]'
+run '{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"TaskCreate","tool_input":{"subject":"B","metadata":{"stage":"","round":2}},"tool_response":{"task":{"id":"8"}}}'
+ok empty-stage "$(last .metadata)" '{"round":2}'
+run "$(tu 6 ',"status":"in_progress"')"
+run "$(tu 6 ',"status":""')"; run "$ag"
+ok empty-status-keeps-stamp "$(last .stamped_task_id)" '"6"'
+run "$(tu '' ',"status":"in_progress"')"
+ok empty-id-no-state "$(cat "$D/progress/s1.state" 2>&1)" 6
+ok empty-id-line "$(last '[.event,has("task_id")]')" '["task_update",false]'
+n=$(wc -l < "$log"); f=$(ls -A "$D/progress" | wc -l)
+echo "$st" | CLAUDE_PROJECT_DIR= bash "$S"
+ok empty-project-dir "$(wc -l < "$log"):$(ls -A "$D/progress" | wc -l)" "$n:$f"
+echo "$st" | sed 's/"s1"/""/' | bash "$S"
+ok empty-session-lines "$(wc -l < "$log")" "$n"
+ok empty-session-files "$(ls -A "$D/progress" | wc -l)" "$f"
 # Switch: the log is off unless a line is exactly "- Progress log: on".
 swt() { printf -- "$2" > "$PD/.claude/agent-profile.md"; [ "$2" = NOFILE ] && rm "$PD/.claude/agent-profile.md"; rm -rf "$D/progress/sw"*
   echo "$st" | sed 's/"s1"/"sw"/' | bash "$S"; [ -e "$D/progress/sw.jsonl" ] && g=on || g=off; ok "switch $1" "$g" "$3"; }
