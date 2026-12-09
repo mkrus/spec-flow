@@ -25,7 +25,8 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 | Skill | `repeated-code-review-and-fix` | Reviews one commit, fixes what holds up, and repeats until a round is clean. |
 | Skill | `step-back` | Weighs whether the current work is still worth it, and reports options to the owner. |
 | Skill | `init-profile` | Drafts a project's `.claude/agent-profile.md` from its repository. |
-| Hook | `progress-log` | Appends one JSON line per task or agent event to the plugin data folder. |
+| Skill | `progress-log` | **Not built.** Turns the progress log on or off, and shows its state. |
+| Hook | `progress-log` | Appends one JSON line per task or agent event to the plugin data folder. Off by default. The switch is **Not built.** |
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
 
@@ -40,6 +41,8 @@ Run `/spec-flow:init-profile` to draft one.
 
 An agent that finds no profile, or a missing heading, says so in its report and does not guess.
 A heading that says "none" is a fact, not a gap.
+The hook, the command and `init-profile` read the `- Progress log:` line.
+A missing line, or a missing profile, means off, and is not a gap for an agent to report.
 The `specification`, `planning` and `documentation` agents stop without a profile, because they cannot know where the docs live.
 The other agents fall back to `CLAUDE.md` or `AGENTS.md`, with generic checks only.
 The `step-back` and `repeated-code-review-and-fix` skills need no profile; the review loop runs the profile's fast tier when there is one.
@@ -90,14 +93,16 @@ The coordinator decides, and says which stages it skipped.
 
 ## Progress log
 
-The plugin records where a run is, so the owner can follow it and a later viewer can plot it.
+When the switch is on, the plugin records where a run is, so the owner can follow it and a later viewer can plot it.
+The switch rules are in "Switch" at the end of this section.
 The task list stays the single source.
 The log mirrors the task list and adds the agent events.
 
 - A plugin hook, a shell script, appends one JSON line per event.
   The events are the `TaskCreate`, `TaskUpdate` and `Agent` tools, and `SubagentStart` and `SubagentStop`.
-  The hook runs in every project that installs the plugin.
-  It logs every session there, not only spec-flow runs.
+  The hook starts in every project that installs the plugin.
+  **Not built.** It reads the switch on each event, and logs only where the switch is on.
+  When the switch is on, it logs every session there, not only spec-flow runs.
   It logs task subjects, metadata and `Agent` call descriptions as written.
   A subject can hold project text, so that text goes in the log.
   It never logs a task's description or an `Agent` prompt.
@@ -143,10 +148,11 @@ The log mirrors the task list and adds the agent events.
   `task_id` is only for `task_create` and `task_update`.
   Every agent in a review stage carries the review task's stamp, the fix agent between rounds included.
   The stamped task id is a best guess.
-  It is wrong in three cases.
+  It is wrong in four cases.
   Two stages run at once.
   Another task goes `in_progress` during a stage.
   The coordinator skips a status update.
+  **Not built.** The log is turned on, off and on again in one session, so the state file still names an old task.
 - The hook logs `agent_call` when the `Agent` tool returns, with the call's description, agent type and agent id.
   `agent_id` is left out of `agent_call` when the tool result holds no id.
   `subagent_start` and `subagent_stop` carry `agent_id` and `agent_type`, as `agent_call` does, so a viewer can pair a start with its stop.
@@ -178,8 +184,53 @@ The log mirrors the task list and adds the agent events.
   It sets the task back to `in_progress` and goes on counting rounds, as round N+1, with no new task.
   The `feature` skill runs the reviewer directly, so `repeated-code-review-and-fix` always runs on its own.
   Each run of the loop creates its one review task, with its stage in the metadata.
-- Only the `feature` and `repeated-code-review-and-fix` skills change.
-  The nine agent files, `init-profile` and `step-back` stay as they are.
+- The `feature` and `repeated-code-review-and-fix` skills change for the stage tasks.
+- **Not built.** The `init-profile` skill changes, and the `progress-log` skill is new.
+  The nine agent files and `step-back` stay as they are.
+
+### Switch
+
+- **Not built.** The log is off by default.
+- **Not built.** The switch is one profile line, `- Progress log: on` or `- Progress log: off`.
+  The hook logs only when the profile has a line that is exactly `- Progress log: on`, anywhere in the file, a code example included, case-sensitive.
+  Trailing white space, a carriage return included, is ignored.
+  Any other value, no such line, or no profile means off.
+  `init-profile` and the command put the line under the heading "Progress log"; the heading is not a parse condition.
+  One switch serves the project, and the team shares it when the profile is committed.
+- **Not built.** The hook reads the line from `.claude/agent-profile.md` in `CLAUDE_PROJECT_DIR`, on each event, before it parses the input.
+  When `CLAUDE_PROJECT_DIR` is not set, the log is off.
+  A subagent's hook events carry the main session's `CLAUDE_PROJECT_DIR`, even when the subagent works in a worktree.
+  So a subagent follows the main session's switch.
+  A session started in another folder, such as a worktree, reads that folder's profile, and with no profile it is off.
+  When the switch is not `on`, it writes no file at all, neither a log line nor the state file.
+  It exits 0 and prints nothing, before it parses the input.
+  A change of the switch applies at the next event.
+  A log turned on mid-run has no stamp until the next task goes `in_progress`.
+  The exception is a state file from an earlier "on" period that still names a task.
+- **Not built.** `/spec-flow:init-profile` asks the owner whether to turn the log on, and writes the line.
+  It always asks on a new draft.
+  On a refresh of an existing profile, it asks only when the profile has no `- Progress log:` line.
+  An empty answer writes `off`.
+- **Not built.** `/spec-flow:progress-log on` and `/spec-flow:progress-log off` set the line.
+  With no argument, the command shows `on` when any line is exactly `- Progress log: on`, and `off` otherwise.
+  Any argument other than `on` or `off` shows the state too.
+  Only the owner starts the command; the model does not run it on its own.
+  It sets every `- Progress log:` line it finds, so duplicates cannot disagree.
+  It acts on the profile in the root of the git repository that holds the current folder.
+  When the current folder is not in a repository, it acts on the profile in the current folder.
+  The hook reads the folder where the session started, so the switch assumes that folder is the repository root.
+  In other cases the command can change a profile that the hook does not read.
+  Its output names the profile path it read or changed.
+  `on` with no profile stops, and tells the owner to run `/spec-flow:init-profile`.
+  A heading is a line that is exactly `## Progress log`, with trailing white space ignored, case-sensitive.
+  `on` with a profile that has the heading but no `- Progress log:` line adds the line directly under the heading.
+  It adds both only when the heading is missing.
+  It adds the heading at the end of the file, with the line under it.
+  `on` or `off`, when the line already has that value, changes nothing, and the output names the path.
+  `off` with no profile, no heading, or a heading with no line changes nothing.
+  The output names the path and says `off`.
+- The coordinator creates and updates the stage tasks of `feature` and `repeated-code-review-and-fix` whether the log is on or off.
+- **Not built.** `PROFILE-TEMPLATE.md` has the "Progress log" heading, with the line set to `off`.
 
 ## What stays with the coordinator and the owner
 
@@ -245,7 +296,7 @@ To declare it for every contributor of a project, add it to the project's `.clau
 }
 ```
 
-The `progress-log` hook needs `jq`, and it writes only under the plugin data folder.
+When the switch is on, the `progress-log` hook needs `jq`, and it writes only under the plugin data folder.
 Without `jq`, it logs nothing.
 
 Each contributor still runs `claude plugin install spec-flow@spec-flow` once, and trusts the folder.
