@@ -163,4 +163,9 @@ Whether the spec-flow hook logs task and agent events for this project.
 The value is `on` or `off`.
 A missing line means off.
 
+The chart of a run also needs the log on.
+A missing chart line means off.
+Its task subjects reach the milestone file or the issue.
+
 - Progress log: off
+- Progress chart: off

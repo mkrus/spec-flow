@@ -341,7 +341,7 @@ The log mirrors the task list and adds the agent events.
     The coordinator never writes the file itself.
 - In the milestone file, the chart is a "Timeline" section.
   Every write replaces that section, so a rerun leaves one.
-- **Not built.** `init-profile` and `PROFILE-TEMPLATE.md` get the `- Progress chart:` line, set to `off`.
+- `init-profile` and `PROFILE-TEMPLATE.md` get the `- Progress chart:` line, set to `off`.
 
 ## What stays with the coordinator and the owner
 

@@ -76,6 +76,12 @@ Keep its headings and their order: the agents look them up by name.
    On a refresh, ask only when the profile has no `- Progress log:` line.
    Write the answer as `- Progress log: on` or `- Progress log: off`, under the heading "Progress log".
    An empty answer writes `off`.
+   Then set `- Progress chart:` under the same heading.
+   Keep an existing chart line.
+   With no chart line and the log on, ask whether to turn the chart on.
+   Say that the chart writes task subjects into the milestone file or the issue.
+   An empty answer writes `off`.
+   With no chart line and the log off, write `off` and do not ask.
 11. **Write and report.**
    Write `.claude/agent-profile.md`.
    Tell the owner, in a short list: each `TODO`, each existing agent file whose facts moved, and each fact you are unsure of.
