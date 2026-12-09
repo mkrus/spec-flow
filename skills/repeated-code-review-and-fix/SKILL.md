@@ -10,6 +10,13 @@ commit, you verify its findings yourself, fix the ones that hold up, amend the c
 review the new version again. Stop when a round produces no finding you agree with, or after
 10 rounds.
 
+## Progress
+
+A hook logs the task list.
+At the start, create one task with `TaskCreate`: subject "Review, round 1", `metadata.stage` `review`.
+At the start of each round, round 1 included, send one `TaskUpdate` that sets `in_progress`, `metadata.round`, and the subject, such as "Review, round 2".
+Set the task to `completed` when the loop ends, for any reason: a clean round, the cap, an early stop or a pause.
+
 ## Inputs
 
 The user's message names the target: a sha or a branch, possibly with words around it such as

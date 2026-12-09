@@ -35,6 +35,23 @@ The agents need its paths, its commands and its write paths.
 - Small work skips stages.
   Say which stages you skip, and why.
 
+## Progress
+
+A hook logs the task list, so the stage tasks show where the run is.
+After step 1 finds the request, create one task per later step with `TaskCreate`.
+Use the step name as the subject.
+Set `metadata.stage` to one of these values, in step order:
+`clarify`, `specify`, `review-spec`, `design`, `review-design`, `plan`, `review-plan`, `hand-over`.
+Set a task to `in_progress` before the step's first agent call, and to `completed` when the step ends, for any reason.
+A skipped step is `completed`, with "skipped" in its subject.
+
+Each review step has one task.
+At the start of every round, round 1 included, send one `TaskUpdate` that sets `in_progress`, `metadata.round`, and a subject such as "Review the spec, round 2".
+A round covers every commit that the step reviews, and the count runs across the whole step.
+Set `review-design` to `completed` before the owner chooses.
+When step 6 reruns the spec review, set `review-spec` back to `in_progress` as round N+1, before the specification agent commits.
+Create no new task.
+
 ## Steps
 
 1. **Find the request.**

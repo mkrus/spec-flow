@@ -156,18 +156,19 @@ The log mirrors the task list and adds the agent events.
   They can differ when a `TaskUpdate` lands in between.
 - **Not built.** A later viewer can draw a kanban board and a gantt chart from the log.
   No viewer is part of this change.
-- **Not built.** After the coordinator finds the request, it creates one task for every stage of the run.
+- After the coordinator finds the request, it creates one task for every stage of the run.
   The pending tasks are the next steps.
   A skipped stage is set to completed, with "skipped" in its subject.
-- **Not built.** The coordinator sets each stage task to `in_progress` before it calls the stage's first agent, and to completed when the stage ends.
-- **Not built.** Every stage task carries its stage in the metadata, set at `TaskCreate`.
+- The coordinator sets each stage task to `in_progress` before it calls the stage's first agent, and to completed when the stage ends.
+- Every stage task carries its stage in the metadata, set at `TaskCreate`.
   A review task also carries the round.
   The coordinator sets the round with the same `TaskUpdate` that renames the subject.
-- **Not built.** Each review stage has one task.
+- Each review stage has one task.
   The coordinator renames it at the start of every round, round 1 included.
   The subject keeps the stage name and adds the round, such as "Review the spec, round 2".
   The same `TaskUpdate` sets the status to `in_progress`, so the stamp follows the round.
   The log has the same shape in every round, and later rounds need no new task.
+  A round covers every commit that the step reviews, and the count runs across the whole step.
   The review task stays `in_progress` from round 1 until the review stage ends.
   The coordinator then sets it to completed, for any reason, such as the 10-round cap, an early stop or an owner decision.
   The clean round is the usual end.
@@ -177,7 +178,7 @@ The log mirrors the task list and adds the agent events.
   It sets the task back to `in_progress` and goes on counting rounds, as round N+1, with no new task.
   The `feature` skill runs the reviewer directly, so `repeated-code-review-and-fix` always runs on its own.
   Each run of the loop creates its one review task, with its stage in the metadata.
-- **Not built.** Only the `feature` and `repeated-code-review-and-fix` skills change.
+- Only the `feature` and `repeated-code-review-and-fix` skills change.
   The nine agent files, `init-profile` and `step-back` stay as they are.
 
 ## What stays with the coordinator and the owner
