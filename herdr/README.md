@@ -1,0 +1,101 @@
+# Spec Flow
+
+A side panel for the [Herdr](https://herdr.dev) app.
+It follows the active tab and shows where that tab's [spec-flow](https://github.com/mkrus/spec-flow) run is.
+It reads spec-flow's progress log and writes nothing.
+
+![Spec Flow](preview.png)
+
+The picture shows demo data.
+
+## Features
+
+- **Stage boxes.**
+  Each stage task of the run is one box, in the order the tasks were made.
+  A box shows a status mark, the subject, the elapsed time and the review round.
+  A status is a shape, never only a color:
+  a hollow ring is pending, a triangle is in progress, a check is done, a dash is skipped,
+  and a square means the log has no end for that step.
+  An open span ticks while the session is live.
+  In a session that is not live, the box says `no end recorded` and shows only the time of its closed spans.
+- **Agents.**
+  A box that is in progress lists its agents: the agent type, what it was asked to do and how long it ran.
+  A running agent in a live session ticks and says `running`.
+  An agent that Claude resumes shows one row in each box where it worked, with only that box's time.
+  An agent with no stage box goes under `Other agents`.
+- **Folding.**
+  A done box folds to its header.
+  A click shows its agents, and another click folds it.
+  Nothing is stored: a reload folds every box again.
+- **Earlier runs.**
+  Each finished run folds to one line under the current run, newest first.
+  The line shows the start time, the stage count and the total time.
+  A click shows that run's boxes.
+- **Follows the active box.**
+  When the log grows, the list scrolls by the least it can to show the first active box.
+  If you scroll or fold a box yourself, it stops, until a new box turns active.
+  It starts again on a change of session, tab or agent, and when the list comes back after the picker or a message.
+- **Several sessions.**
+  A tab can match more than one session log.
+  With two or more, the picker shows first, newest first, until you choose one.
+  Then `Sessions N` opens it again, and `Close` or Escape leaves it.
+  The panel finds a tab's session from the agent's process, and falls back to the folder the agent runs in.
+- **Clear messages.**
+  When there is nothing to show, the panel says why:
+  the log is off, there is no progress folder or log yet, there is no spec-flow run,
+  the agent is not a Claude agent, or the tab has no agent.
+  When the log is off but a session log exists, the panel shows that log with a note on top.
+  When a read fails, an error line says so and the last good view stays.
+  A log over 1 MiB is not read, and the panel says so.
+- **Spaces on another machine.**
+  The panel reads the log on the agent's machine, through Herdr.
+  It reads again every 10 seconds there.
+- **Light and dark.**
+  Colors come from Herdr's theme.
+  Each stage box, agent row and button has an accessibility label.
+- **Demo mode.**
+  `herdr-app do spec-flow.demo` shows made-up data, and again hides it.
+  `herdr-app do spec-flow.demoN` shows scenario N, from 1 up.
+  The data comes from the mod's code, never from your logs.
+
+The panel shows only what the log holds: subjects, agent types, descriptions and folder names.
+It does not show tokens, cost or a gantt chart.
+
+## Install
+
+1. Clone this repo and run `./install.sh`.
+   It copies `mods/spec-flow` into `~/.config/herdr-app/mods/`.
+   Run it again to update.
+   It needs `rsync`, and it honors `HERDR_APP_HOME` if you moved Herdr's folder.
+2. Turn on spec-flow's progress log.
+   The panel reads it from `~/.claude/plugins/data/spec-flow-spec-flow/progress/`.
+   If `CLAUDE_CODE_PLUGIN_CACHE_DIR` is set, the folder is under that root instead.
+   To find a session, the panel also follows `CLAUDE_CONFIG_DIR`.
+   The log is off by default.
+   In a project, run `/spec-flow:progress-log on`.
+   That sets the line `- Progress log: on` in the project's `.claude/agent-profile.md`.
+   With the log off, the panel says so and shows how to turn it on.
+3. Put the panel in a personal layout.
+   It is made for the right sidebar of [herdr-space-patrol](https://github.com/mkrus/herdr-space-patrol).
+   Use a layout with a `sidebar-right` column, while space-patrol runs.
+   It must be a copy in `~/.config/herdr-app/layouts/`, since Herdr replaces a shipped layout at start.
+   Add this block to the `children` of that column, or of its `sidebar-right-tabs` stack if it has one:
+
+   ```json
+   { "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }
+   ```
+
+   With space-patrol's setting "Right sidebar panels in tabs" on, the block joins the tabs, with the title `Spec flow` and a checklist icon.
+   With it off, the column shows its panels as rows.
+   Without space-patrol, give the stack a `header`: a mod that draws tabs, or `"tabs"` for Herdr's plain strip.
+4. Optional: open the panel over the window with `herdr-app do mod.open --name spec-flow`.
+   Run it again to close it.
+   The command palette also lists `Spec flow demo mode`, which toggles the demo data.
+
+The mod has no keys, so `keys.json` does not change.
+
+## Notes
+
+- The log's contract is in the spec-flow README, "Progress log".
+- The panel never writes in spec-flow's data folder or in a project's profile.
+- `RECIPE.md` holds the full rules for what shows and how it behaves.

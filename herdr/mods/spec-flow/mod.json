@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "title": "Spec flow",
+  "icon": "stages.svg",
+  "palette": [
+    {
+      "title": "Spec flow demo mode",
+      "command": "spec-flow.demo",
+      "words": "spec flow demo screenshot"
+    }
+  ]
+}

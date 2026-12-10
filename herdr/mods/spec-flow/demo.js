@@ -1,0 +1,684 @@
+// Made-up data for demo mode, for screenshots and for trying each state of the panel.
+// Pure: no herdr or gpui import. It holds fake log lines, fake candidates and a fake `Source`.
+// The real model reads the lines, so the panel draws them as it draws a real log.
+// Nothing here comes from the spec-flow data folder, and no text names a real project.
+//
+// `spec-flow.demo` toggles demo mode and shows scenario 1.
+// `spec-flow.demo7` shows scenario 7, and so on up to `COUNT`.
+
+const MIN = 60000;
+const HOUR = 60 * MIN;
+const MACHINE = "demo";
+const DIR = "/demo/progress";
+const ROOT = "/Users/demo/code";
+const BAD = "later today";
+
+const iso = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, "Z");
+
+// `ago` is a number of ms before now, a string for an unreadable `ts`, or null for no `ts`.
+function writer(now, session, project) {
+  const lines = [];
+  const add = (ago, event, rest) => {
+    const ts = ago === null ? undefined : typeof ago === "string" ? ago : iso(now - ago);
+    lines.push({ ts, session, project, event, ...rest });
+  };
+  return {
+    lines,
+    create: (ago, id, subject, stage, round) =>
+      add(ago, "task_create", { task_id: id, subject, metadata: stage ? { stage, ...(round ? { round } : {}) } : undefined }),
+    update: (ago, id, status, rest = {}) => add(ago, "task_update", { task_id: id, status, ...rest }),
+    call: (ago, agent, type, description, stamp) =>
+      add(ago, "agent_call", { agent_id: agent, agent_type: type, description, stamped_task_id: stamp }),
+    start: (ago, agent, type, stamp) => add(ago, "subagent_start", { agent_id: agent, agent_type: type, stamped_task_id: stamp }),
+    stop: (ago, agent, type, stamp) => add(ago, "subagent_stop", { agent_id: agent, agent_type: type, stamped_task_id: stamp }),
+    raw: (text) => lines.push(text),
+  };
+}
+
+// A live session with an earlier run and a current run that has most of the cases:
+// done, skipped, pending and two active boxes; a deleted task named again; agents of each state.
+function orchard(now) {
+  const w = writer(now, "orchard-main", `${ROOT}/orchard`);
+  w.create(3 * HOUR, "r1", "Clarify the request", "clarify");
+  w.create(3 * HOUR, "r2", "Write the spec", "spec");
+  w.create(3 * HOUR, "r3", "Review the spec", "spec-review");
+  for (const [i, id] of ["r1", "r2", "r3"].entries()) {
+    w.update(3 * HOUR - (i * 20 + 1) * MIN, id, "in_progress");
+    w.update(3 * HOUR - (i * 20 + 18) * MIN, id, "completed");
+  }
+  w.call(2.9 * HOUR, "g1", "spec-flow:clarification", "Ask what the first request needs", "r1");
+  w.start(2.9 * HOUR, "g1", "spec-flow:clarification", "r1");
+  w.stop(2.8 * HOUR, "g1", "spec-flow:clarification", "r1");
+
+  const run = [
+    ["t1", "Clarify the request", "clarify"],
+    ["t2", "Write the spec", "spec"],
+    ["t3", "Design the screens (skipped)", "design"],
+    ["t4", "Review the spec", "spec-review", 2],
+    ["t5", "Build step 1: the settings form", "build"],
+    ["t6", "Build step 2: the sync job", "build"],
+    ["t7", "Document the change", "docs"],
+    ["d1", "Spike a prototype", "spike"],
+  ];
+  for (const [id, subject, stage, round] of run) w.create(60 * MIN, id, subject, stage, round);
+  w.create(59 * MIN, "t8", "Review the build (round 3)", "build-review");
+  w.update(59 * MIN, "d1", "deleted");
+  w.update(58 * MIN, "t1", "in_progress");
+  w.update(50 * MIN, "t1", "completed");
+  w.update(BAD, "t2", "in_progress");
+  w.update(36 * MIN, "t2", "completed");
+  w.update(35 * MIN, "t3", "completed");
+  w.update(35 * MIN, "t4", "in_progress");
+  w.update(BAD, "t4", "completed");
+  w.update(25 * MIN, "t5", "in_progress");
+  w.update(BAD, "t6", "in_progress");
+  w.update(20 * MIN, "d1", "in_progress");
+  w.create(19 * MIN, "d1", "Spike again", "spike");
+
+  const type = "spec-flow:coding";
+  w.call(58 * MIN, "a1", "spec-flow:clarification", "Ask what the settings form needs", "t1");
+  w.start(58 * MIN, "a1", "spec-flow:clarification", "t1");
+  w.stop(52 * MIN, "a1", "spec-flow:clarification", "t1");
+  w.call(49 * MIN, "a2", "spec-flow:specification", "Write the spec for the settings form", "t2");
+  w.start(49 * MIN, "a2", "spec-flow:specification", "t2");
+  w.stop(40 * MIN, "a2", "spec-flow:specification", "t2");
+  w.call(24 * MIN, "a3", type, "Build the settings form with its tests, and then check it in the running app on a narrow screen", "t5");
+  w.start(24 * MIN, "a3", type, "t5");
+  w.stop(9 * MIN, "a3", type, "t5");
+  w.call(20 * MIN, "a7", type, "Write the form's field checks", "t5");
+  w.start(20 * MIN, "a7", type, "t5");
+  w.stop(BAD, "a7", type, "t5");
+  w.call(6 * MIN, "a4", type, "Fix the checks that failed", "t5");
+  w.start(6 * MIN, "a4", type, "t5");
+  w.call(18 * MIN, "a5", type, "Build the sync job", "t6");
+  w.start(null, "a5", type, "t6");
+  w.call(17 * MIN, "a6", type, "Add the retry rules", "t6");
+  w.start(BAD, "a6", type, "t6");
+  w.call(16 * MIN, null, type, "Draft the job's log text", "t6");
+  w.call(5 * MIN, "a8", "spec-flow:review", "Check the whole change", null);
+  w.start(5 * MIN, "a8", "spec-flow:review");
+  w.call(4 * MIN, "a9", "spec-flow:documentation", "Draft the notes early", "t7");
+  w.start(4 * MIN, "a9", "spec-flow:documentation", "t7");
+  w.stop(3 * MIN, "a9", "spec-flow:documentation", "t7");
+  w.call(30 * MIN, "a10", type, "Check the form, then the sync job, one resume after another", "t5");
+  for (const [from, to, box] of [[30, 28, "t5"], [20, 17, "t5"], [12, 11, "t6"]]) {
+    w.start(from * MIN, "a10", type, box);
+    w.stop(to * MIN, "a10", type, box);
+  }
+  w.call(14 * MIN, "a11", type, "Polish the form's labels, resumed and working again", "t5");
+  w.start(14 * MIN, "a11", type, "t5");
+  w.stop(13 * MIN, "a11", type, "t5");
+  w.start(3 * MIN, "a11", type, "t5");
+  return w.lines;
+}
+
+// An older session of a folder that has a newer one: it is not live.
+// Closed spans plus one open span, a box with no end, and bad times on spans.
+function lanternOld(now) {
+  const w = writer(now, "lantern-old", `${ROOT}/lantern`);
+  const ids = [["u1", "Clarify the request", "clarify"], ["u2", "Write the spec", "spec"], ["u3", "Review the spec", "spec-review", 1],
+    ["u4", "Build step 1: the export", "build"], ["u5", "Build step 2: the import", "build"], ["u6", "Document the change", "docs"]];
+  for (const [id, subject, stage, round] of ids) w.create(5.6 * HOUR, id, subject, stage, round);
+  w.update(5.5 * HOUR, "u1", "in_progress");
+  w.update(5.4 * HOUR, "u1", "completed");
+  w.update(5.4 * HOUR, "u2", "in_progress");
+  w.update(5.3 * HOUR, "u2", "pending");
+  w.update(BAD, "u2", "in_progress");
+  w.update(5.1 * HOUR, "u3", "in_progress");
+  w.update(BAD, "u4", "in_progress");
+  w.update(5 * HOUR, "u5", "in_progress");
+  w.update(BAD, "u5", "pending");
+  const type = "spec-flow:coding";
+  w.call(5.19 * HOUR, "b1", "spec-flow:specification", "Write the spec again", "u2");
+  w.start(5.19 * HOUR, "b1", "spec-flow:specification", "u2");
+  w.call(5.18 * HOUR, "b2", "spec-flow:specification", "Check the spec's examples", "u2");
+  w.start(null, "b2", "spec-flow:specification", "u2");
+  w.call(5.09 * HOUR, "b3", "spec-flow:review", "Review the spec", "u3");
+  w.start(5.09 * HOUR, "b3", "spec-flow:review", "u3");
+  w.stop(BAD, "b3", "spec-flow:review", "u3");
+  w.call(5.05 * HOUR, "b4", type, "Build the export", "u4");
+  w.start(5.05 * HOUR, "b4", type, "u4");
+  // b5 is resumed and never stops again; a repeated start and an extra stop add no span.
+  w.call(5.04 * HOUR, "b5", type, "Check the export, then resume it", "u4");
+  w.start(5.04 * HOUR, "b5", type, "u4");
+  w.start(5.035 * HOUR, "b5", type, "u4");
+  w.stop(5.03 * HOUR, "b5", type, "u4");
+  w.stop(5.025 * HOUR, "b5", type, "u4");
+  w.start(5.02 * HOUR, "b5", type, "u4");
+  // b6 works in two boxes; its second span has an unreadable stop.
+  w.call(5.04 * HOUR, "b6", type, "Check both boxes", "u4");
+  w.start(5.04 * HOUR, "b6", type, "u4");
+  w.stop(5.035 * HOUR, "b6", type, "u4");
+  w.start(5.02 * HOUR, "b6", type, "u3");
+  w.stop(BAD, "b6", type, "u3");
+  // b7 starts with an unreadable time, then works again in the same box.
+  w.call(5.04 * HOUR, "b7", type, "Check the export again", "u4");
+  w.start(BAD, "b7", type, "u4");
+  w.stop(5.03 * HOUR, "b7", type, "u4");
+  w.start(5.02 * HOUR, "b7", type, "u4");
+  w.stop(5.01 * HOUR, "b7", type, "u4");
+  return w.lines;
+}
+
+// A newer session of the same folder: live while its agent is open.
+function lanternNew(now) {
+  const w = writer(now, "lantern-new", `${ROOT}/lantern`);
+  w.create(30 * MIN, "n1", "Clarify the request", "clarify");
+  w.create(30 * MIN, "n2", "Write the spec", "spec");
+  w.update(25 * MIN, "n1", "in_progress");
+  w.call(25 * MIN, "c1", "spec-flow:clarification", "Ask about the export format", "n1");
+  w.start(25 * MIN, "c1", "spec-flow:clarification", "n1");
+  return w.lines;
+}
+
+// A session with tasks that are not stage tasks.
+function notes(now) {
+  const w = writer(now, "notes-chat", `${ROOT}/notes`);
+  w.create(10 * MIN, "k1", "Reply to the team");
+  w.update(9 * MIN, "k1", "completed");
+  return w.lines;
+}
+
+// A live session with one box of each look: times, rounds, a long subject, skipped, never started and a blank time.
+function crates(now) {
+  const w = writer(now, "crates-main", `${ROOT}/crates`);
+  const boxes = [
+    ["x1", "Clarify the request", "clarify"],
+    ["x2", "Write the spec", "spec"],
+    ["x3", "Review the spec", "spec-review", 2],
+    ["x4", "Design the screens (skipped)", "design"],
+    ["x5", "Build step 1: the importer for old exports", "build"],
+    ["x6", "Review the build (round 3)", "build-review"],
+    ["x7", "Build step 2: add the retry rules to the sync job, then check the whole job against the narrow screen and the large text size", "build"],
+    ["x8", "Check the notes", "check"],
+    ["x9", "Build step 3: the settings form", "build", 2],
+    ["x10", "Review the whole change (round 4)", "review"],
+    ["x11", "Document the change", "docs"],
+  ];
+  for (const [id, subject, stage, round] of boxes) w.create(3 * HOUR, id, subject, stage, round);
+  const span = (id, from, to) => {
+    w.update(from, id, "in_progress");
+    w.update(to, id, "completed");
+  };
+  span("x1", 150 * MIN, 150 * MIN);
+  span("x2", 148 * MIN, 145 * MIN - 2000);
+  span("x3", 140 * MIN, 70 * MIN - 5000);
+  w.update(70 * MIN, "x4", "completed");
+  w.update(69 * MIN, "x5", "completed");
+  w.update(BAD, "x6", "in_progress");
+  w.update(60 * MIN, "x6", "completed");
+  span("x7", 55 * MIN, 5 * MIN);
+  w.update(4 * MIN, "x8", "completed");
+  w.update(3 * MIN, "x9", "in_progress");
+  return w.lines;
+}
+
+// A live session whose log times run ahead of the clock: an open span and a running agent that start in the future.
+// Neither time shows below zero. One done box has an agent, to open.
+function ahead(now) {
+  const w = writer(now, "ahead-main", `${ROOT}/ahead`);
+  w.create(30 * MIN, "y1", "Write the spec", "spec");
+  w.create(30 * MIN, "y2", "Build step 1: the clock", "build");
+  w.create(30 * MIN, "y3", "Document the change", "docs");
+  w.update(20 * MIN, "y1", "in_progress");
+  w.update(10 * MIN, "y1", "completed");
+  w.call(19 * MIN, "z1", "spec-flow:specification", "Write the spec for the clock", "y1");
+  w.start(19 * MIN, "z1", "spec-flow:specification", "y1");
+  w.stop(11 * MIN, "z1", "spec-flow:specification", "y1");
+  w.update(-10 * MIN, "y2", "in_progress");
+  w.call(-5 * MIN, "z2", "spec-flow:coding", "Build the clock with a start time ahead of this computer", "y2");
+  w.start(-5 * MIN, "z2", "spec-flow:coding", "y2");
+  return w.lines;
+}
+
+// A live session with six earlier runs: one from last year, one with a long total, one with a deleted task and an agent,
+// one with a blank start time, and two with no total and a single stage.
+function history(now) {
+  const w = writer(now, "harbor-main", `${ROOT}/harbor`);
+  const DAY = 24 * HOUR;
+  const run = (ago, tag, stages, spans) => {
+    stages.forEach(([subject, stage], i) => w.create(ago, `${tag}${i + 1}`, subject, stage));
+    spans.forEach(([id, from, to]) => {
+      w.update(from, `${tag}${id}`, "in_progress");
+      w.update(to, `${tag}${id}`, "completed");
+    });
+  };
+  run(400 * DAY, "a", [["Write the spec", "spec"], ["Build step 1: the importer", "build"]], [[1, 400 * DAY - MIN, 400 * DAY - 30 * MIN], [2, 400 * DAY - 31 * MIN, 400 * DAY - 70 * MIN]]);
+  w.call(400 * DAY - 40 * MIN, "h1", "spec-flow:review", "Check the importer", null);
+  w.start(400 * DAY - 40 * MIN, "h1", "spec-flow:review");
+  w.stop(400 * DAY - 35 * MIN, "h1", "spec-flow:review");
+  run(5 * DAY, "e", [["Write the spec", "spec"], ["Build step 1: the exporter", "build"], ["Document the change", "docs"]],
+    [[1, 5 * DAY, 5 * DAY - HOUR], [2, 5 * DAY - 2 * HOUR, 5 * DAY - 20 * HOUR], [3, 5 * DAY - 25 * HOUR, 5 * DAY - 26 * HOUR]]);
+  run(30 * HOUR, "b", [["Clarify the request", "clarify"], ["Write the spec", "spec"], ["Spike a prototype", "spike"], ["Build step 1: the cache", "build"], ["Review the build", "build-review"]],
+    [[1, 30 * HOUR - MIN, 30 * HOUR - 9 * MIN], [2, 30 * HOUR - 10 * MIN, 30 * HOUR - 50 * MIN], [4, 29 * HOUR, 28 * HOUR], [5, 27 * HOUR, 26.5 * HOUR]]);
+  w.update(29.5 * HOUR, "b3", "deleted");
+  w.call(29 * HOUR, "h2", "spec-flow:coding", "Build the cache with its eviction rules", "b4");
+  w.start(29 * HOUR, "h2", "spec-flow:coding", "b4");
+  w.stop(28.2 * HOUR, "h2", "spec-flow:coding", "b4");
+  w.call(28 * HOUR, "h3", "spec-flow:documentation", "Draft the notes with no box", null);
+  w.start(28 * HOUR, "h3", "spec-flow:documentation");
+  w.stop(27.9 * HOUR, "h3", "spec-flow:documentation");
+  run(null, "c", [["Clarify the request", "clarify"], ["Write the spec", "spec"], ["Review the spec", "spec-review"]],
+    [[1, 20 * HOUR, 19.8 * HOUR], [2, 19.7 * HOUR, 19 * HOUR], [3, 18.9 * HOUR, 18.5 * HOUR]]);
+  w.create(10 * HOUR, "d1", "Write the spec", "spec");
+  w.update(10 * HOUR, "d1", "completed");
+  w.create(10 * HOUR, "f1", "Quick fix", "build");
+  w.update(9 * HOUR, "f1", "completed");
+  w.create(HOUR, "g1", "Write the spec", "spec");
+  w.create(HOUR, "g2", "Build step 1: the harbor map", "build");
+  w.create(HOUR, "g3", "Document the change", "docs");
+  w.update(59 * MIN, "g1", "in_progress");
+  w.update(40 * MIN, "g1", "completed");
+  w.update(39 * MIN, "g2", "in_progress");
+  w.call(38 * MIN, "h4", "spec-flow:coding", "Build the harbor map", "g2");
+  w.start(38 * MIN, "h4", "spec-flow:coding", "g2");
+  return w.lines;
+}
+
+// The stage names of a long run. `tag` gives the task ids, so a run can have its own.
+const STAGES = [
+  ["Clarify the request", "clarify"], ["Write the spec", "spec"], ["Review the spec", "spec-review"], ["Design the screens", "design"],
+  ["Review the design", "design-review"], ["Plan the work", "plan"], ["Review the plan", "plan-review"], ["Build step 1: the model", "build"],
+  ["Build step 2: the storage", "build"], ["Build step 3: the screens", "build"], ["Build step 4: the sync job", "build"],
+  ["Build step 5: the settings form", "build"], ["Review the build", "build-review"], ["Fix the review findings", "fix"],
+  ["Document the change", "docs"], ["Review the docs", "docs-review"],
+];
+
+const longRun = () => Array.from({ length: 30 }, (_, i) => STAGES[i] ?? [`Build step ${i - 5}: part ${i - 5}`, "build"]);
+
+// A live session of 30 stages whose 24th is active, far below the fold of a panel of normal height.
+function tower(now) {
+  const w = writer(now, "tower-main", `${ROOT}/tower`);
+  longRun().forEach(([subject, stage], i) => w.create(2 * HOUR, `w${i + 1}`, subject, stage));
+  for (let i = 0; i < 23; i++) {
+    w.update(2 * HOUR - (i * 4 + 1) * MIN, `w${i + 1}`, "in_progress");
+    w.update(2 * HOUR - (i * 4 + 3) * MIN, `w${i + 1}`, "completed");
+  }
+  w.update(30 * MIN, "w24", "in_progress");
+  w.call(29 * MIN, "v1", "spec-flow:coding", "Build the settings form with its field checks", "w24");
+  w.start(29 * MIN, "v1", "spec-flow:coding", "w24");
+  w.call(8 * MIN, "v2", "spec-flow:review", "Check the form against the screen design", "w24");
+  w.start(8 * MIN, "v2", "spec-flow:review", "w24");
+  return w.lines;
+}
+
+// A live session whose active box has 14 agents, so the box is taller than the list.
+function giant(now) {
+  const w = writer(now, "giant-main", `${ROOT}/giant`);
+  STAGES.slice(0, 6).forEach(([subject, stage], i) => w.create(2 * HOUR, `g${i + 1}`, subject, stage));
+  for (let i = 0; i < 3; i++) {
+    w.update(2 * HOUR - (i * 8 + 1) * MIN, `g${i + 1}`, "in_progress");
+    w.update(2 * HOUR - (i * 8 + 7) * MIN, `g${i + 1}`, "completed");
+  }
+  w.update(40 * MIN, "g4", "in_progress");
+  for (let i = 0; i < 14; i++) {
+    const id = `q${i + 1}`;
+    w.call((39 - i) * MIN, id, "spec-flow:coding", `Check screen ${i + 1} of the design against the build, and write down each part that does not match`, "g4");
+    w.start((39 - i) * MIN, id, "spec-flow:coding", "g4");
+    if (i < 8) w.stop((30 - i) * MIN, id, "spec-flow:coding", "g4");
+  }
+  return w.lines;
+}
+
+// A session that grows by one stage every read. The lines come in `cuts` steps: a step ends the active stage and starts the next, with agents.
+// `lines` holds every step's lines, and `cuts[k]` is how many show at step k.
+function spiral(now) {
+  const w = writer(now, "spiral-main", `${ROOT}/spiral`);
+  const STEPS = 5;
+  const at = (k) => (STEPS - k) * 10000;
+  longRun().forEach(([subject, stage], i) => w.create(HOUR, `s${i + 1}`, subject, stage));
+  for (let i = 0; i < 20; i++) {
+    w.update(HOUR - (i * 2 + 1) * MIN, `s${i + 1}`, "in_progress");
+    w.update(HOUR - (i * 2 + 2) * MIN, `s${i + 1}`, "completed");
+  }
+  const cuts = [w.lines.length];
+  w.update(at(0) + 3000, "s21", "in_progress");
+  cuts.push(w.lines.length);
+  for (let k = 1; k < STEPS; k++) {
+    const box = `s${20 + k}`;
+    const next = `s${21 + k}`;
+    w.call(at(k), `p${k}a`, "spec-flow:coding", `Build part ${k} of the screens`, box);
+    w.start(at(k), `p${k}a`, "spec-flow:coding", box);
+    w.call(at(k) - 1000, `p${k}b`, "spec-flow:review", `Check part ${k} against the design`, box);
+    w.start(at(k) - 1000, `p${k}b`, "spec-flow:review", box);
+    cuts.push(w.lines.length);
+    w.stop(at(k) - 2000, `p${k}a`, "spec-flow:coding", box);
+    w.stop(at(k) - 2000, `p${k}b`, "spec-flow:review", box);
+    w.update(at(k) - 2000, box, "completed");
+    w.update(at(k) - 2000, next, "in_progress");
+    cuts.push(w.lines.length);
+  }
+  return { lines: w.lines, cuts };
+}
+
+// A live session with the lines the panel must read with care, and one box of each time format.
+// Before the first stage task: an agent that is not shown. Lines the panel ignores: a non-JSON line,
+// an update for a task it never saw, and a task_create with no task_id.
+function gallery(now) {
+  const w = writer(now, "gallery-main", `${ROOT}/gallery`);
+  const type = "spec-flow:coding";
+  w.call(31 * HOUR, "p0", "spec-flow:clarification", "Asked before any stage task", null);
+  w.start(31 * HOUR, "p0", "spec-flow:clarification");
+  w.stop(30.9 * HOUR, "p0", "spec-flow:clarification");
+  w.raw("this line is not JSON");
+  w.update(30 * HOUR, "ghost", "completed");
+  w.create(30 * HOUR, undefined, "Nameless task", "build");
+  w.create(30 * HOUR, "g1", "Clarify the request", "clarify");
+  w.create(30 * HOUR, "g2", "Write the spec");
+  w.create(30 * HOUR, "g3", "Round 2: Review the spec", "spec-review", 2);
+  w.create(30 * HOUR, "g4", "round 4", "review");
+  w.create(30 * HOUR, "g5", "Spike a prototype", "spike");
+  w.create(30 * HOUR, "g6", "Build step 1: the importer", "build");
+  w.create(30 * HOUR, "g7", "Review the build", "build-review", 1);
+  w.create(30 * HOUR, "g8", "Document the change", "docs", 2);
+  w.create(30 * HOUR, "g9", "Build step 2: the exporter", "build");
+  w.create(30 * HOUR, "g10", "Build step 3: the settings form", "build");
+  w.create(30 * HOUR, "g11", "Draft the notes", "check");
+  w.update(29.9 * HOUR, "g2", undefined, { metadata: { stage: "spec" } });
+  w.update(29.8 * HOUR, "g5", undefined, { metadata: { stage: null } });
+  w.update(29 * HOUR, "g1", "in_progress");
+  w.update(3 * HOUR, "g1", "completed");
+  w.update(2.9 * HOUR, "g6", "in_progress");
+  w.update(2.8 * HOUR, "g6", "completed");
+  w.update(60 * MIN, "g7", "in_progress");
+  w.update(58 * MIN, "g7", "completed");
+  w.update(50 * MIN, "g7", "in_progress");
+  w.update(47.8 * MIN, "g7", "completed");
+  w.update(47 * MIN, "g7", undefined, { metadata: { round: 2 } });
+  w.update(46 * MIN, "g8", "in_progress");
+  w.update(45 * MIN + 19000, "g8", "completed");
+  w.update(46 * MIN, "g8", undefined, { metadata: { round: null } });
+  w.update(40 * MIN, "g9", "in_progress");
+  w.update(BAD, "g9", "in_progress");
+  w.update(30 * MIN, "g9", "completed");
+  w.update(25 * MIN, "g2", "in_progress");
+  w.update(24 * MIN, "g2", "completed");
+  w.update(20 * MIN, "g3", "in_progress");
+  w.update(19 * MIN, "g3", "completed");
+  w.update(18 * MIN, "g4", "completed");
+  w.update(10 * MIN, "g10", "in_progress");
+  w.update(9 * MIN, "g11", "in_progress");
+  w.update(9 * MIN, "g11", undefined, { subject: "Check the release notes" });
+  w.call(9 * MIN, "q1", "spec-flow:a-very-long-agent-type-name-that-cannot-fit-on-one-line", "Check the form against the screen design", "g10");
+  w.start(9 * MIN, "q1", "spec-flow:a-very-long-agent-type-name-that-cannot-fit-on-one-line");
+  w.start(8 * MIN, "q2", type, "g10");
+  w.stop(2 * MIN, "q2", type, "g10");
+  return w.lines;
+}
+
+// Six stage tasks: the first two done, the third active with agents, the rest pending.
+function six(now) {
+  const w = writer(now, "six-main", `${ROOT}/six`);
+  STAGES.slice(0, 6).forEach(([subject, stage], i) => w.create(HOUR, `k${i + 1}`, subject, stage));
+  for (const [i, id] of ["k1", "k2"].entries()) {
+    w.update(HOUR - (i * 10 + 1) * MIN, id, "in_progress");
+    w.update(HOUR - (i * 10 + 9) * MIN, id, "completed");
+  }
+  w.update(30 * MIN, "k3", "in_progress");
+  w.call(29 * MIN, "m1", "spec-flow:review", "Review the spec against the request", "k3");
+  w.start(29 * MIN, "m1", "spec-flow:review", "k3");
+  w.call(5 * MIN, "m2", "spec-flow:specification", "Fix what the review found", "k3");
+  w.start(5 * MIN, "m2", "spec-flow:specification", "k3");
+  return w.lines;
+}
+
+// One review stage for each separator next to "round N": every box shows "Review the spec" with "round 2" under it.
+function separators(now) {
+  const w = writer(now, "marks-main", `${ROOT}/marks`);
+  ["Review the spec round 2", "Review the spec - round 2", "Review the spec \u2013 round 2", "round 2: Review the spec",
+    "Review the spec, round 2", "Review the spec \u00b7 round 2", "Review the spec (round 2)", "Round 2 \u2013 Review the spec"]
+    .forEach((subject, i) => w.create(HOUR, `v${i + 1}`, subject, "spec-review"));
+  return w.lines;
+}
+
+// One stage task: a picker row of that session.
+// `how` is "started" (the task is in progress), "none" (no task went in progress) or "done" (a later task started and finished).
+function mini(now, name, ago, subject, how = "started") {
+  const w = writer(now, `${name}-main`, `${ROOT}/${name}`);
+  w.create(ago, "x1", subject, "build");
+  if (how === "done") w.create(ago, "x2", "Document the change", "docs");
+  if (how !== "none") w.update(ago, "x1", "in_progress");
+  if (how === "done") {
+    w.update(ago, "x2", "in_progress");
+    w.update(ago, "x2", "completed");
+  }
+  return w.lines;
+}
+
+// Runs: a task that lost its stage and a deleted task leave their run, so the next stage task starts a new run.
+// A run whose tasks were all deleted is not listed. An earlier run with an unreadable last `completed` has no total.
+// With `gone`, the newest run has only deleted tasks, so the run before it shows open.
+function runs(now, gone) {
+  const w = writer(now, "relay-main", `${ROOT}/relay`);
+  const DAY = 24 * HOUR;
+  const done = (ago, id, subject, stage, minutes, end = null) => {
+    w.create(ago, id, subject, stage);
+    w.update(ago, id, "in_progress");
+    w.update(end ?? ago - minutes * MIN, id, "completed");
+  };
+  done(3 * DAY, "p1", "Write the spec", "spec", 10);
+  w.create(3 * DAY, "p2", "Spike a prototype", "spike");
+  w.update(3 * DAY - HOUR, "p2", undefined, { metadata: { stage: null } });
+  done(2 * DAY, "p3", "Build step 1: the relay", "build", 40);
+  w.create(DAY, "p4", "Quick fix", "build");
+  w.update(DAY, "p4", "deleted");
+  done(10 * HOUR, "p5", "Write the spec again", "spec", 15, BAD);
+  if (gone) {
+    w.create(2 * HOUR, "p6", "Spike again", "spike");
+    w.update(2 * HOUR, "p6", "deleted");
+    return w.lines;
+  }
+  w.create(HOUR, "p6", "Build step 2: the relay", "build");
+  w.create(HOUR, "p7", "Document the change", "docs");
+  w.update(30 * MIN, "p6", "in_progress");
+  w.call(29 * MIN, "r1", "spec-flow:coding", "Build the relay", "p6");
+  w.start(29 * MIN, "r1", "spec-flow:coding", "p6");
+  return w.lines;
+}
+
+const text = (lines) => lines.map((l) => (typeof l === "string" ? l : JSON.stringify(l))).join("\n") + "\n";
+
+// One listed file: `ago` is the last write; `lines` give the text, `size` the listed size when it is not the text's.
+// `cuts` makes the log grow: each list call shows `cuts[k]` lines, one more step than the call before, up to the last.
+function file(session, project, ago, lines, size = null, cuts = null) {
+  return { session, project, ago, lines, size, cuts };
+}
+
+const WORLDS = {
+  single: (now) => ({
+    files: [file("orchard-main", `${ROOT}/orchard`, MIN, orchard(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/orchard`, focused: true, probe: "orchard-main" }],
+  }),
+  many: (now) => ({
+    files: [
+      file("orchard-main", `${ROOT}/orchard`, MIN, orchard(now)),
+      file("lantern-new", `${ROOT}/lantern`, 20 * MIN, lanternNew(now)),
+      file("lantern-old", `${ROOT}/lantern`, 5 * HOUR, lanternOld(now)),
+      file("quarry-big", `${ROOT}/quarry`, 49 * HOUR, [], 2500000),
+    ],
+    targets: [
+      { key: "demo-a", pid: "9001", cwd: `${ROOT}/orchard`, focused: true, probe: "orchard-main" },
+      { key: "demo-b", pid: null, cwd: `${ROOT}/lantern`, focused: false },
+      { key: "demo-c", pid: null, cwd: `${ROOT}/quarry`, focused: false },
+    ],
+  }),
+  boxes: (now) => ({
+    files: [file("crates-main", `${ROOT}/crates`, MIN, crates(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/crates`, focused: true, probe: "crates-main" }],
+  }),
+  history: (now) => ({
+    files: [file("harbor-main", `${ROOT}/harbor`, MIN, history(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/harbor`, focused: true, probe: "harbor-main" }],
+  }),
+  tower: (now) => ({
+    files: [file("tower-main", `${ROOT}/tower`, MIN, tower(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/tower`, focused: true, probe: "tower-main" }],
+  }),
+  giant: (now) => ({
+    files: [file("giant-main", `${ROOT}/giant`, MIN, giant(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/giant`, focused: true, probe: "giant-main" }],
+  }),
+  spiral: (now) => {
+    const grown = spiral(now);
+    return {
+      files: [file("spiral-main", `${ROOT}/spiral`, MIN, grown.lines, null, grown.cuts)],
+      targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/spiral`, focused: true, probe: "spiral-main" }],
+    };
+  },
+  gallery: (now) => ({
+    files: [file("gallery-main", `${ROOT}/gallery`, MIN, gallery(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/gallery`, focused: true, probe: "gallery-main" }],
+  }),
+  six: (now) => ({
+    files: [file("six-main", `${ROOT}/six`, MIN, six(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/six`, focused: true, probe: "six-main" }],
+  }),
+  separators: (now) => ({
+    files: [file("marks-main", `${ROOT}/marks`, MIN, separators(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/marks`, focused: true, probe: "marks-main" }],
+  }),
+  relay: (now) => ({
+    files: [file("relay-main", `${ROOT}/relay`, MIN, runs(now, false))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/relay`, focused: true, probe: "relay-main" }],
+  }),
+  relayGone: (now) => ({
+    files: [file("relay-main", `${ROOT}/relay`, MIN, runs(now, true))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/relay`, focused: true, probe: "relay-main" }],
+  }),
+  ages: (now) => ({
+    files: [
+      file("alder-main", `${ROOT}/alder`, 30000, mini(now, "alder", HOUR, "Build step 4: a subject that is much too long to fit on one line of a picker row")),
+      file("birch-main", `${ROOT}/birch`, 45 * MIN, mini(now, "birch", 2 * HOUR, "Build step 1: the importer", "none")),
+      file("cedar-main", `${ROOT}/cedar`, 7 * HOUR, mini(now, "cedar", 8 * HOUR, "Write the spec", "done")),
+      file("elm-main", `${ROOT}/elm`, 72 * HOUR, mini(now, "elm", 73 * HOUR, "Document the change")),
+    ],
+    targets: ["alder", "birch", "cedar", "elm"].map((n, i) => ({ key: `demo-${i}`, pid: null, cwd: `${ROOT}/${n}`, focused: i === 0 })),
+  }),
+  ahead: (now) => ({
+    files: [file("ahead-main", `${ROOT}/ahead`, MIN, ahead(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/ahead`, focused: true, probe: "ahead-main" }],
+  }),
+  plain: (now) => ({
+    files: [file("notes-chat", `${ROOT}/notes`, 5 * MIN, notes(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/notes`, focused: true, probe: "notes-chat" }],
+  }),
+  empty: () => ({ files: [], targets: [{ key: "demo-a", pid: null, cwd: `${ROOT}/orchard`, focused: true }] }),
+  nofolder: () => ({ files: null, targets: [{ key: "demo-a", pid: null, cwd: `${ROOT}/orchard`, focused: true }] }),
+  none: () => ({ files: [], targets: [], kind: "none" }),
+  other: () => ({ files: [], targets: [], kind: "other" }),
+};
+
+// `world` is a key of WORLDS. `on` is the profile switch. `choose` is a session the picker choice starts on.
+// `unfold` opens each done box that has agents, in every run. `openRuns` opens each earlier run. `fail` is "always" or "after": every read fails, or each read after the first.
+const SCENARIOS = [
+  { name: "live session", world: "single" },
+  { name: "live session, log off", world: "single", on: false },
+  { name: "picker as the first view", world: "many" },
+  { name: "picker with Close", world: "many", choose: "lantern-old", picking: true },
+  { name: "dead session", world: "many", choose: "lantern-old" },
+  { name: "live session of several", world: "many", choose: "orchard-main" },
+  { name: "over-limit log", world: "many", choose: "quarry-big" },
+  { name: "old view with note and Sessions", world: "many", choose: "orchard-main", on: false, fail: "after" },
+  { name: "old view over the picker", world: "many", on: false, fail: "after" },
+  { name: "no good view", world: "many", fail: "always" },
+  { name: "no agent in the tab", world: "none" },
+  { name: "other agent in the tab", world: "other" },
+  { name: "log off", world: "empty", on: false },
+  { name: "no progress folder", world: "nofolder" },
+  { name: "no log yet", world: "empty" },
+  { name: "no stage task", world: "plain" },
+  { name: "no stage task, log off", world: "plain", on: false },
+  { name: "stage boxes", world: "boxes" },
+  { name: "log times ahead of the clock", world: "ahead" },
+  { name: "done boxes open", world: "single", unfold: true },
+  { name: "earlier runs", world: "history" },
+  { name: "earlier runs open", world: "history", openRuns: true, unfold: true },
+  { name: "active box below the fold", world: "tower" },
+  { name: "box taller than the list", world: "giant" },
+  { name: "log that grows, one step each read", world: "spiral" },
+  { name: "odd log lines and time formats", world: "gallery" },
+  { name: "stage 3 of 6", world: "six" },
+  { name: "picker ages and a long subject", world: "ages" },
+  { name: "runs after a lost stage, and a deleted run", world: "relay" },
+  { name: "newest run deleted", world: "relayGone" },
+  { name: "over-limit log, log off", world: "many", choose: "quarry-big", on: false },
+  { name: "no progress folder, log off", world: "nofolder", on: false },
+  { name: "newer of two folder-matched logs", world: "many", choose: "lantern-new" },
+  { name: "round separators in a subject", world: "separators" },
+];
+
+export const COUNT = SCENARIOS.length;
+
+// A fake `Source`: the same calls, answered from one scenario's data.
+export class DemoSource {
+  constructor(data, fail, on) {
+    this.data = data;
+    this.fail = fail;
+    this.on = on;
+    this.lists = 0;
+    this.byFile = new Map((data.files ?? []).map((f) => [`${f.session}.jsonl`, f]));
+  }
+
+  async probe(_machine, pids) {
+    const found = new Map();
+    for (const t of this.data.targets) {
+      if (t.probe && pids.includes(t.pid)) found.set(t.pid, { sessionId: t.probe, cwd: t.cwd });
+    }
+    return { found, failed: false };
+  }
+
+  async list() {
+    this.lists += 1;
+    if (this.fail === "always" || (this.fail === "after" && this.lists > 1)) throw new Error("The demo listing fails");
+    if (!this.data.files) return { exists: false, dir: null, files: [] };
+    const files = this.data.files.map((f) => ({
+      session: f.session, file: `${f.session}.jsonl`, size: f.size ?? text(this.shown(f)).length, mtimeMs: f.at + this.step(f) * 1000, project: f.project,
+    }));
+    return { exists: true, dir: DIR, files };
+  }
+
+  async log(_cx, _machine, _dir, entry) {
+    const f = this.byFile.get(entry.file);
+    return f ? text(this.shown(f)) : null;
+  }
+
+  // A growing log is at step `lists - 1`, up to its last cut.
+  step(f) {
+    return f.cuts ? Math.min(this.lists - 1, f.cuts.length - 1) : 0;
+  }
+
+  shown(f) {
+    return f.cuts ? f.lines.slice(0, f.cuts[this.step(f)]) : f.lines;
+  }
+
+  model(_machine, _file, _text, _live, build) {
+    return build();
+  }
+
+  async profile() {
+    return `- Progress log: ${this.on ? "on" : "off"}\n`;
+  }
+}
+
+// Scenario `n` (from 1) at time `now`, or null.
+// It gives what the panel needs in place of Herdr's agents and `Source`:
+// `{ tab, kind, taken, sig, source, choose, picking, unfold }`.
+export function scenario(n, now) {
+  const s = SCENARIOS[n - 1];
+  if (!s) return null;
+  const world = WORLDS[s.world](now);
+  const files = world.files?.map((f) => ({ ...f, at: now - f.ago }));
+  const data = { files, targets: world.targets };
+  const taken = world.targets.map((t) => ({ key: t.key, machine: MACHINE, pid: t.pid, cwd: t.cwd, focused: t.focused }));
+  return {
+    tab: `demo-${n}`,
+    kind: world.kind ?? "claude",
+    taken,
+    sig: "",
+    source: new DemoSource(data, s.fail ?? null, s.on !== false),
+    choose: s.choose ? `${MACHINE}|${s.choose}.jsonl` : null,
+    picking: Boolean(s.picking),
+    unfold: Boolean(s.unfold),
+    openRuns: Boolean(s.openRuns),
+  };
+}
