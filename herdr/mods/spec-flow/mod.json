@@ -4,6 +4,12 @@
   "icon": "stages.svg",
   "palette": [
     {
+      "title": "Spec flow",
+      "command": "mod.open",
+      "args": { "name": "spec-flow" },
+      "words": "spec flow panel progress stages run"
+    },
+    {
       "title": "Spec flow demo mode",
       "command": "spec-flow.demo",
       "words": "spec flow demo screenshot"

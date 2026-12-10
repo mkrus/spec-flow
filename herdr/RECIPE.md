@@ -14,6 +14,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 
 - **Placement**: a mod panel, as a tab of the stack `sidebar-right-tabs` in the `sidebar-right` column, beside space-patrol's other tabs.
   - The tab has the title `Spec flow` and a checklist icon.
+  - The command palette lists `Spec flow`, which opens the panel as an overlay in any layout.
+    Choosing it again closes the overlay. **Not built**
 - **Fixed rows** above the list:
   - They do not scroll with the list. **Not built**
   - The order is the note, then an error line over a good view, then the `Sessions` control.
@@ -263,7 +265,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     then file order, with rows with no start last.
   - An agent belongs to the run current at its first line, by file order.
   - One logged before the first stage task is not shown.
-  - The box of a span comes from its `subagent_start`'s `stamped_task_id`, else `agent_call`'s, as logged.
+  - The box of a span comes from its `subagent_start`'s `stamped_task_id`, else the agent's `agent_call`'s, as logged.
+    That holds for a resumed start too, so a resumed span with no stamp stays in the call's box.
   - The contract's four wrong cases get no correction.
   - An agent with no stamp goes to its run's "Other agents".
   - So does one whose stamp names no box, a pending box or a skipped box in its run.
@@ -309,7 +312,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 
 ## Built from
 
-- `mods/spec-flow/mod.json`: `place: "none"` and a palette entry for `spec-flow.demo`.
+- `mods/spec-flow/mod.json`: `place: "none"` and two palette entries.
+  - `Spec flow` runs `mod.open` with `args: {"name": "spec-flow"}`.
+  - The demo entry runs `spec-flow.demo`.
   - `mod.json` names the tab icon, `stages.svg`, a checklist file in the mod folder, with its `"icon"` entry.
   - A shown copy waits on `nextCommand()` for the command.
   - `herdr-app do spec-flow.demoN` shows scenario N of `mods/spec-flow/demo.js`, from 1 up, with no click.
@@ -319,6 +324,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Scenarios 26 to 34 show odd log lines with every time format, stage 3 of 6, and picker ages with a long subject.
   - They also show runs after a lost stage, a deleted newest run, an over-limit log with the log off, and no folder with the log off.
   - They also show the newer of two folder-matched logs, and each separator next to `round N` in a subject.
+  - Scenario 35 shows a resumed agent whose unstamped span adds to its row in the call's box, and one whose stamp names a skipped box.
+  - It also shows a resumed agent whose unstamped span is still open: it runs in the call's box, with the sum of both spans.
 - The layout: a block is appended to the `children` of the stack `sidebar-right-tabs`.
   - The block is `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }`.
   - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`.
@@ -408,6 +415,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 Each check is an action and the result a tester sees.
 The rule's text is above.
 
+- Choose `Spec flow` in the command palette, in a layout with no block for the panel: the panel opens over the window.
+  Choose it again: it closes. **Not built**
 - Run a session at stage 3 of 6: six boxes in creation order, the third active with its agents.
 - Log a task with no `stage` key: no box, no run.
   Then give it `stage`: a box from that line.
@@ -418,6 +427,7 @@ The rule's text is above.
 - Log a `metadata` with a null key: that key goes and the others stay.
 - Complete and reopen a review task: its time is the sum of both spans.
 - Log a second `in_progress` on an `in_progress` task: no new span starts.
+- Log an agent with an `agent_call` stamp, then a resumed start with no stamp: the resumed span adds its time to the call's box, and no row shows in "Other agents".
 - Log `deleted` on an open task: its span ends there.
 - Rename a review to a new round: the box shows the new round, from `metadata.round` or else the subject.
 - Give a subject `Round 2`, `round 2:` or only `round 2`: the first two lose it, and the third stays as logged with no round line.

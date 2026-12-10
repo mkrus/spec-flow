@@ -431,6 +431,34 @@ function separators(now) {
   return w.lines;
 }
 
+// A resumed agent with no stamp stays in its call's box, also while its resumed span is open.
+// One resumed with a skipped box's stamp goes to "Other agents".
+function resumed(now) {
+  const w = writer(now, "resume-main", `${ROOT}/resume`);
+  const type = "spec-flow:coding";
+  STAGES.slice(0, 2).forEach(([subject, stage], i) => w.create(HOUR, `n${i + 1}`, subject, stage));
+  w.create(HOUR, "n3", "Design the screens (skipped)", "design");
+  w.update(55 * MIN, "n1", "in_progress");
+  w.update(30 * MIN, "n1", "completed");
+  w.update(29 * MIN, "n3", "completed");
+  w.update(28 * MIN, "n2", "in_progress");
+  w.call(54 * MIN, "p1", type, "Write the first draft, then fix it twice", "n1");
+  for (const [from, to, box] of [[54, 52.4, "n1"], [46, 45.6, undefined], [44, 43.8, undefined]]) {
+    w.start(from * MIN, "p1", type, box);
+    w.stop(to * MIN, "p1", type, box);
+  }
+  w.call(40 * MIN, "p2", type, "Check the draft, then try the skipped stage", "n1");
+  w.start(40 * MIN, "p2", type, "n1");
+  w.stop(36 * MIN, "p2", type, "n1");
+  w.start(35 * MIN, "p2", type, "n3");
+  w.stop(34 * MIN, "p2", type, "n3");
+  w.call(12 * MIN, "p3", type, "Try the second stage, then resume it", "n2");
+  w.start(12 * MIN, "p3", type, "n2");
+  w.stop(9 * MIN, "p3", type, "n2");
+  w.start(4 * MIN, "p3", type);
+  return w.lines;
+}
+
 // One stage task: a picker row of that session.
 // `how` is "started" (the task is in progress), "none" (no task went in progress) or "done" (a later task started and finished).
 function mini(now, name, ago, subject, how = "started") {
@@ -537,6 +565,10 @@ const WORLDS = {
     files: [file("marks-main", `${ROOT}/marks`, MIN, separators(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/marks`, focused: true, probe: "marks-main" }],
   }),
+  resumed: (now) => ({
+    files: [file("resume-main", `${ROOT}/resume`, MIN, resumed(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/resume`, focused: true, probe: "resume-main" }],
+  }),
   relay: (now) => ({
     files: [file("relay-main", `${ROOT}/relay`, MIN, runs(now, false))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/relay`, focused: true, probe: "relay-main" }],
@@ -605,6 +637,7 @@ const SCENARIOS = [
   { name: "no progress folder, log off", world: "nofolder", on: false },
   { name: "newer of two folder-matched logs", world: "many", choose: "lantern-new" },
   { name: "round separators in a subject", world: "separators" },
+  { name: "resumed agents, with and without a stamp", world: "resumed", unfold: true },
 ];
 
 export const COUNT = SCENARIOS.length;
