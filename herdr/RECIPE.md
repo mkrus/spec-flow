@@ -15,7 +15,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Placement**: a mod panel, as a tab of the stack `sidebar-right-tabs` in the `sidebar-right` column, beside space-patrol's other tabs.
   - The tab has the title `Spec flow` and a checklist icon.
   - The command palette lists `Spec flow`, which opens the panel as an overlay in any layout.
-    Choosing it again closes the overlay. **Not built**
+    Choosing it again closes the overlay.
 - **Fixed rows** above the list:
   - They do not scroll with the list. **Not built**
   - The order is the note, then an error line over a good view, then the `Sessions` control.
@@ -416,7 +416,7 @@ Each check is an action and the result a tester sees.
 The rule's text is above.
 
 - Choose `Spec flow` in the command palette, in a layout with no block for the panel: the panel opens over the window.
-  Choose it again: it closes. **Not built**
+  Choose it again: it closes.
 - Run a session at stage 3 of 6: six boxes in creation order, the third active with its agents.
 - Log a task with no `stage` key: no box, no run.
   Then give it `stage`: a box from that line.
