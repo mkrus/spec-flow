@@ -263,7 +263,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     then file order, with rows with no start last.
   - An agent belongs to the run current at its first line, by file order.
   - One logged before the first stage task is not shown.
-  - The box of a span comes from its `subagent_start`'s `stamped_task_id`, else `agent_call`'s, as logged.
+  - The box of a span comes from its `subagent_start`'s `stamped_task_id`, else the agent's `agent_call`'s, as logged.
+    That holds for a resumed start too, so a resumed span with no stamp stays in the call's box.
   - The contract's four wrong cases get no correction.
   - An agent with no stamp goes to its run's "Other agents".
   - So does one whose stamp names no box, a pending box or a skipped box in its run.
@@ -319,6 +320,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Scenarios 26 to 34 show odd log lines with every time format, stage 3 of 6, and picker ages with a long subject.
   - They also show runs after a lost stage, a deleted newest run, an over-limit log with the log off, and no folder with the log off.
   - They also show the newer of two folder-matched logs, and each separator next to `round N` in a subject.
+  - Scenario 35 shows a resumed agent whose unstamped span adds to its row in the call's box, and one whose stamp names a skipped box.
+  - It also shows a resumed agent whose unstamped span is still open: it runs in the call's box, with the sum of both spans.
 - The layout: a block is appended to the `children` of the stack `sidebar-right-tabs`.
   - The block is `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }`.
   - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`.
@@ -418,6 +421,7 @@ The rule's text is above.
 - Log a `metadata` with a null key: that key goes and the others stay.
 - Complete and reopen a review task: its time is the sum of both spans.
 - Log a second `in_progress` on an `in_progress` task: no new span starts.
+- Log an agent with an `agent_call` stamp, then a resumed start with no stamp: the resumed span adds its time to the call's box, and no row shows in "Other agents".
 - Log `deleted` on an open task: its span ends there.
 - Rename a review to a new round: the box shows the new round, from `metadata.round` or else the subject.
 - Give a subject `Round 2`, `round 2:` or only `round 2`: the first two lose it, and the third stays as logged with no round line.
