@@ -75,22 +75,25 @@ It does not show tokens, cost or a gantt chart.
    In a project, run `/spec-flow:progress-log on`.
    That sets the line `- Progress log: on` in the project's `.claude/agent-profile.md`.
    With the log off, the panel says so and shows how to turn it on.
-3. Put the panel in a personal layout.
-   It is made for the right sidebar of [herdr-space-patrol](https://github.com/mkrus/herdr-space-patrol).
-   Use a layout with a `sidebar-right` column, while space-patrol runs.
-   It must be a copy in `~/.config/herdr-app/layouts/`, since Herdr replaces a shipped layout at start.
-   Add this block to the `children` of that column, or of its `sidebar-right-tabs` stack if it has one:
+3. Open the panel.
+   Choose `Spec flow` in the command palette, or run `herdr-app do mod.open --name spec-flow`.
+   It opens over the window, in any layout.
+   Choose it again to close it.
+   The palette also lists `Spec flow demo mode`, which toggles the demo data.
 
-   ```json
-   { "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }
-   ```
+## Other placements
 
-   With space-patrol's setting "Right sidebar panels in tabs" on, the block joins the tabs, with the title `Spec flow` and a checklist icon.
-   With it off, the column shows its panels as rows.
-   Without space-patrol, give the stack a `header`: a mod that draws tabs, or `"tabs"` for Herdr's plain strip.
-4. Optional: open the panel over the window with `herdr-app do mod.open --name spec-flow`.
-   Run it again to close it.
-   The command palette also lists `Spec flow demo mode`, which toggles the demo data.
+- **Right sidebar of [herdr-space-patrol](https://github.com/mkrus/herdr-space-patrol).**
+  Use a copy of a layout in `~/.config/herdr-app/layouts/`, since Herdr replaces a shipped layout at start.
+  Add the block below to the `children` of the `sidebar-right` column, or of its `sidebar-right-tabs` stack.
+  With space-patrol's setting "Right sidebar panels in tabs" on, the block joins the tabs.
+  With it off, the column shows its panels as rows.
+- **Any personal layout.**
+  Put the block in a row or a column, or as a child of a stack with `"header": "tabs"`.
+
+```json
+{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }
+```
 
 The mod has no keys, so `keys.json` does not change.
 
