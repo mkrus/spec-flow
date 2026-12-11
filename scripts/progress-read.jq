@@ -27,6 +27,14 @@ def union: reduce sort[] as [$a, $b] ({n: 0, hi: null};
     elif $b > .hi then .n += $b - .hi | .hi = $b
     else . end) | .n;
 def without($cut): (. + $cut | union) - ($cut | union);
+# Merge overlapping [start, end] intervals into sorted, disjoint ones.
+def merge: sort | reduce .[] as [$a, $b] ([];
+    if length > 0 and $a <= .[-1][1] then .[-1][1] = ([.[-1][1], $b] | max) else . + [[$a, $b]] end);
+# The intervals left when the intervals $c are cut out. The result is sorted and disjoint.
+def cut($c): merge | reduce ($c | merge)[] as [$x, $y] (.;
+    [.[] as [$a, $b] | if $y <= $a or $x >= $b then [$a, $b]
+      else (if $x > $a then [$a, $x] else empty end), (if $y < $b then [$y, $b] else empty end) end]);
+def reviewer: IN("spec-flow:code-review-strict", "spec-flow:ui-design-review", "code-review-strict", "ui-design-review");
 def side:
   if .event | IN("turn_start", "turn_end") then "main"
   elif .event | IN("subagent_start", "subagent_stop") then "agent \(.agent_id)"
@@ -71,9 +79,9 @@ def session($t0; $end):
   ([range(0; $n) | select($l[.].event == "turn_start")] | first // $n) as $first
   | {turns: ($turns | length),
      main: ($turns | clip | without(waits("main") + ($fg | clip))),
+     lane: {work: ($turns | clip | cut(waits("main") + ($fg | clip))), wait: (waits("main") | merge)},
      runs: [$runs[] | select(.e >= $t0 and .s <= $end)
-       | {open, stamped_task_id, session: ($l[0].session // ""), iv: ([.] | clip | .[0]), review: (.type | IN("spec-flow:code-review-strict", "spec-flow:ui-design-review",
-            "code-review-strict", "ui-design-review")),
+       | {open, stamped_task_id, session: ($l[0].session // ""), iv: ([.] | clip | .[0]), review: (.type | reviewer),
           busy: (waits("agent \(.id)") as $w | [.] | clip | without($w))}],
      partial: any($l[:$first][]; .k and .s <= $end and (.event | IN("session_start", "session_end") | not)),
      gap: ($walk.stray or any($turns[]; .cut) or any($waits[]; .gap)),
@@ -88,7 +96,7 @@ def bars($end):
       | ([$k[$x + 1:][] | select(.event == "subagent_stop" and .session == $a.session
           and .agent_id != null and .agent_id == $a.agent_id)] | first) as $st
       | {s: $a.s, e: (if $st then ([$st.s, $a.s] | max | [., $end] | min) else $end end), open: ($st == null),
-         l: ($a.agent_type // "agent"),
+         l: ($a.agent_type // "agent"), review: ($a.agent_type | reviewer),
          task: (if $a.stamped_task_id != null then "\($a.session // "")|\($a.stamped_task_id)" else null end)}];
 
 # The lines of the project, from the slurped files, sorted by time and file order.
@@ -116,6 +124,7 @@ def summary($from; $t0; $end):
      agent_time: ([$s[].runs[].iv] | union),
      running: any($s[].runs[]; .open),
      runs: [$s[].runs[]],
+     lane: {work: [$s[].lane.work[]], wait: [$s[].lane.wait[]]},
      partial: any($s[]; .partial),
      gap: any($s[]; .gap),
      open: any($s[]; .open)};

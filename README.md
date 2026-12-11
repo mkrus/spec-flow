@@ -510,7 +510,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   That is not the open item's own last line, and it is not the last `ts` of all kept lines.
   So later work never stretches the run, the totals or the time axis.
   The Mermaid chart keeps its own rule for open bars.
-- **Not built.** The page still carries the note that names what is open.
+- The page carries the note that names what is open.
 - One row per task, with all its rounds and agents on that row, and a note such as "3 rounds".
   The rounds note is the highest `metadata.round` on the row.
   A row with no round number has no rounds note.
@@ -518,8 +518,10 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   A task with no `step`, such as in an older log, has its own row.
   Its title is the latest subject of its `build` task.
   A row with no `build` task takes the latest subject of the task on it that was created first.
-- **Not built.** A tagged row with no agent shows only its own bar.
+- A tagged row with no agent shows only its own bar.
   A shared row draws the segments of all its tasks and the runs of all its agents, each in its place on the time axis.
+  Runs that overlap in time on one row sit in sub-lanes, each in the first sub-lane that is free, so none hides another.
+  The timeline is hidden from screen readers, and the page says that the table holds the same figures as text.
 - Rows sit in two groups.
   The groups follow the order of creation.
   "Planning" holds the tasks with a `feature` stage that were created before the first tagged task with any other stage.
@@ -529,7 +531,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   A row that joins tasks of both groups goes in the group of the task on it that was created first.
   A tagged task with a stage that is not a `feature` stage goes to "Build".
   A `feature` stage task created after the first build task goes to "Build" too.
-- **Not built.** A time axis with the rows, and a lane that shows when the orchestrator worked and when it waited on the owner.
+- A time axis with the rows, and a lane that shows when the orchestrator worked and when it waited on the owner.
 - The page shows these, with readability first:
   - Cards at the top with the busy time figures (orchestrator, working, review, total) and their notes from "Busy time summary".
   - A table with one line per row: open time, working time, review time and rounds.
@@ -542,17 +544,19 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
     The project shows only by its folder name, never its full path.
 - The page follows the system's light or dark setting, with `prefers-color-scheme`.
   In a window of about 600 px or less, the table scrolls sideways.
-- **Not built.** In a window of about 600 px or less, row labels move above their bars.
+- In a window of about 600 px or less, row labels move above their bars.
 - With no `feature` run in the log, there is no page, as for the Mermaid chart, and the command says so.
 - A log with no turn or wait events, such as one from plugin 0.4.0, still gives a page.
   The page shows the working and review figures, the once-only figure and the wall clock length.
   Orchestrator and total say "no data".
   The Markdown summary keeps its own rule.
-- **Not built.** For such a log, the turn and wait lane says that the log has no turn data.
-- **Not built.** The page converts times to the viewer's local time zone when it opens, and names the zone.
+- For such a log, the turn and wait lane says that the log has no turn data.
+- The page converts times to the viewer's local time zone when it opens, and names the zone.
   The file itself does not change.
 - The page holds no `Agent` call description and no project path.
   A subject is escaped, so project text cannot run as script.
+  The page's one inline script only converts times, and its content security policy allows that script by its hash and nothing else.
+  Without `openssl` to make the hash, the page has no script and shows UTC.
 - `PROFILE-TEMPLATE.md` has the `- Progress chart folder:` line, under "Progress log".
 
 #### Busy time summary

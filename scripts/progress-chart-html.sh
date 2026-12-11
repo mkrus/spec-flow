@@ -53,6 +53,11 @@ read -r -d '' css <<'CSS'
   --head: #efefea;
   --note: #8a5a00;
   --note-bg: #fdf4e0;
+  --write: #2a6fdb;
+  --review: #e0701f;
+  --seg: #9a9a93;
+  --work: #1d1d1b;
+  --wait: #d9a21b;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -64,6 +69,11 @@ read -r -d '' css <<'CSS'
     --head: #2a2a28;
     --note: #f0c36a;
     --note-bg: #332a14;
+    --write: #5b9bf2;
+    --review: #f0894a;
+    --seg: #7c7c76;
+    --work: #ecece8;
+    --wait: #c4902a;
   }
 }
 * { box-sizing: border-box; }
@@ -97,7 +107,41 @@ thead th { font-weight: 600; color: var(--muted); }
 tr.grp th { background: var(--head); color: var(--fg); text-align: left; font-size: 13px; letter-spacing: .02em; }
 .measured ul { margin: 6px 0 0; padding-left: 1.2em; max-width: 80ch; }
 .measured li { margin: 4px 0; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { position: relative; display: inline-block; width: 20px; height: 10px; border-radius: 2px; overflow: hidden; }
+.tl { --lbl: 14rem; --tnote: 10rem; position: relative; }
+.tl-row, .tl-axis { display: grid; grid-template-columns: var(--lbl) minmax(0, 1fr) var(--tnote); column-gap: 12px; align-items: center; }
+.tl-row { min-height: 30px; }
+.tl-grp { margin: 14px 0 2px; font-size: 13px; font-weight: 600; }
+.lbl { font-size: 13.5px; overflow-wrap: anywhere; }
+.track { position: relative; height: 26px; grid-column: 2; }
+.tnote { grid-column: 3; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-axis .track { height: 22px; }
+.tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tick.first { transform: none; }
+.tick.last { transform: translateX(-100%); }
+.grid { position: absolute; top: 24px; bottom: 0; left: calc(var(--lbl) + 12px); right: calc(var(--tnote) + 12px); pointer-events: none; }
+.grid i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.bar { position: absolute; top: 50%; transform: translateY(-50%); min-width: 2px; border-radius: 2px; overflow: hidden; }
+.seg { height: 6px; background: var(--seg); }
+.track .seg { top: 8px; transform: none; }
+.run, .work { height: 14px; box-shadow: 0 0 0 1px var(--panel); }
+.wait { height: 6px; background: var(--wait); }
+.write { background: var(--write); }
+.review { background: var(--review) linear-gradient(var(--panel), var(--panel)) center / 100% 3px no-repeat; }
+.work { background: var(--work); }
+.open::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, var(--panel) 0 2px, transparent 2px 5px); opacity: .7; }
+.sw.seg { height: 6px; }
+.sw.write, .sw.review, .sw.work { height: 12px; }
 @media (max-width: 600px) {
+  .tl { --tnote: 6.5rem; }
+  .tl-row, .tl-axis { grid-template-columns: minmax(0, 1fr) var(--tnote); }
+  .lbl { grid-column: 1 / -1; padding-top: 6px; }
+  .track { grid-column: 1; }
+  .tnote { grid-column: 2; }
+  .grid { display: none; }
+  .tl-axis .tick:nth-child(even) { display: none; }
   body { padding: 16px 10px 32px; }
   h1 { font-size: 26px; }
   .card, .panel { padding: 12px; }
@@ -106,7 +150,37 @@ tr.grp th { background: var(--head); color: var(--fg); text-align: left; font-si
 }
 CSS
 
-out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg proj "$proj" --arg css "$css" '
+IFS= read -r -d '' js <<'JS'
+(function () {
+  var z = Intl.DateTimeFormat().resolvedOptions().timeZone || "local time";
+  var tl = document.getElementById("timeline");
+  var a = new Date(tl.getAttribute("data-from"));
+  var b = new Date(tl.getAttribute("data-to"));
+  var days = a.toDateString() !== b.toDateString();
+  var full = function (d) { return d.toLocaleString(); };
+  var tick = function (d) {
+    var o = {hour: "2-digit", minute: "2-digit"};
+    if (b - a < 120000) { o.second = "2-digit"; }
+    if (days) { o.month = "short"; o.day = "numeric"; }
+    return d.toLocaleString([], o);
+  };
+  document.querySelectorAll("time[datetime]").forEach(function (t) {
+    var d = new Date(t.getAttribute("datetime"));
+    t.textContent = t.classList.contains("tick") ? tick(d) : full(d);
+  });
+  document.querySelectorAll(".bar").forEach(function (e) {
+    e.title = e.getAttribute("data-l") + ", " + full(new Date(e.getAttribute("data-a")))
+      + " to " + full(new Date(e.getAttribute("data-b"))) + ", " + e.getAttribute("data-d");
+  });
+  document.getElementById("tz-key").textContent = "Times in " + z;
+  document.getElementById("tz-lede").textContent = "Times are in " + z + ".";
+})();
+JS
+js=${js%$'\n'}
+hash=$(printf '%s' "$js" | openssl dgst -sha256 -binary 2>/dev/null | base64 2>/dev/null)
+[ -n "$hash" ] || js=
+
+out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg proj "$proj" --arg css "$css" --arg js "$js" --arg hash "$hash" '
   include "progress-read";
 
   def norm: (. // "" | tostring) | gsub("[[:cntrl:]\u0085\u2028\u2029]"; " ") | sub("^ +"; "") | sub(" +$"; "");
@@ -119,6 +193,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
   def nofig($name): h("b"; {"data-f": $name}; "no data");
   def meta($k): [.[] | .metadata[$k]? | select(. != null and . != "") | tostring];
   def title: if . == "" then "untitled" else . end;
+  def lbl: norm | title;
   def plural($n; $w): "\($n) \($w)\(if $n == 1 then "" else "s" end)";
 
   ["clarify", "specify", "review-spec", "design", "review-design", "plan", "review-plan", "hand-over"] as $feature |
@@ -156,6 +231,8 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
         | [.order[] as $rk | .by[$rk]]) as $tasksets
       | ($tasks | map(select(.stage as $s | any($feature[]; . == $s) | not)) | first | .n) as $firstbuild
       | ($all | summary($from; $t0; $end)) as $sum
+      | $sum.nodata as $nodata
+      | ($k | bars($end)) as $agents
       | [$tasksets[] | . as $ts
           | (([$ts[] | select(.stage == "build")] | first) // $ts[0]) as $tt
           | [$ts[].key] as $keys
@@ -167,9 +244,18 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
              open: ([$ts[].segs[] | [.s, .e]] | union),
              work: ([$runs[] | select(.review | not) | .busy] | add // 0),
              review: ([$runs[] | select(.review) | .busy] | add // 0),
-             rounds: ([$ts[].round] | max)}] as $rows
+             rounds: ([$ts[].round] | max),
+             segs: ([$ts[].segs[]] | sort_by(.s)),
+             bars: [$agents[] | select(.task as $a | $keys | any(. == $a))]}] as $rows
       | ([$k[] | select(.s <= $end) | .session // ""] | unique | length) as $sessions
       | ($end - $t0) as $wall
+      | (($t0 | strftime("%Y-%m-%d")) != ($end | strftime("%Y-%m-%d"))) as $days
+      | ([60, 120, 300, 600, 900, 1800, 3600, 7200, 21600, 43200, 86400, 172800, 604800, (([($wall / 4233600 | ceil), 1] | max) * 604800)] | map(. as $st
+          | {st: $st, n: ((($end / $st) | floor) - (($t0 / $st) | ceil) + 1)} | select(.n >= 1 and .n <= 8)) | first) as $stepn
+      | (if $stepn == null then [$t0]
+         else [range(($t0 / $stepn.st) | ceil; (($end / $stepn.st) | floor) + 1) | . * $stepn.st] end) as $ticks
+      | ([$rows[] | (.segs[] | select(.open) | .l | lbl), (.bars[] | select(.open) | .l | lbl)]
+          | reduce .[] as $x ([]; if index([$x]) != null then . else . + [$x] end)) as $openl
       | ($proj | split("/") | last | esc) as $name
       | ($t0 | strftime("%Y%m%dT%H%M%SZ")) as $stamp
       | (($proj | split("/") | last | gsub("[^A-Za-z0-9_-]"; "-")) + "-" + $stamp + ".html") as $file
@@ -180,8 +266,35 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
       def li($t): h("li"; {}; $t);
       def cell($c; $n): h("td"; {"data-c": $c, "data-s": $n}; $n | dur);
 
-      ($sum.nodata) as $nodata
-      | [h("div"; {class: "cards"};
+      def pc($d): if $wall > 0 then (($d / $wall * 100000) | round) / 1000 else 0 end;
+      def barx($cls; $label; $s; $e; $extra):
+        h("i"; {class: "bar \($cls)", style: "left:\(pc($s - $t0))%;width:\(pc($e - $s))%\($extra)",
+                title: "\($label), \($s | stamp) to \($e | stamp) UTC, \($e - $s | dur)",
+                "data-l": $label, "data-a": ($s | iso), "data-b": ($e | iso), "data-d": ($e - $s | dur), "data-n": ($e - $s)}; "");
+      def bar($cls; $label; $s; $e): barx($cls; $label; $s; $e; "");
+      def kind($b): "run \(if $b.review then "review" else "write" end)\(if $b.open then " open" else "" end)";
+      def tick($v): h("time"; {class: "tick\(if $v - $t0 < $wall * 0.06 then " first" elif $end - $v < $wall * 0.06 then " last" else "" end)",
+          style: "left:\(pc($v - $t0))%", datetime: ($v | iso)};
+          $v | if $wall < 120 then strftime("%H:%M:%S") elif $days then strftime("%m-%d %H:%M") else strftime("%H:%M") end);
+      def trow($r):
+        # Each run goes in the first sub-lane that is free at its start.
+        (reduce ($r.bars | sort_by(.s))[] as $b ({ends: [], out: []};
+            (.ends | length) as $n | .ends as $ends
+            | (first(range(0; $n) | select($ends[.] <= $b.s)) // $n) as $i
+            | .ends[$i] = $b.e | .out += [$b + {lane: $i}])) as $pl
+        | h("div"; {class: "tl-row", "data-trow": $r.title}; "\n" + ([
+          h("div"; {class: "lbl"}; $r.title | esc),
+          h("div"; {class: "track", style: "height:\(8 + 16 * ([$pl.ends | length, 1] | max))px"}; "\n" + (([$r.segs[] | bar("seg\(if .open then " open" else "" end)"; (.l | lbl); .s; .e)]
+              + [$pl.out[] | barx(kind(.); (.l | lbl); .s; .e; ";top:\(4 + 16 * .lane)px;transform:none")]) | join("\n")) + "\n"),
+          h("div"; {class: "tnote"}; ([$r.open | dur] + (if $r.rounds == null then [] else [plural($r.rounds; "round")] end)) | join(", "))] | join("\n")) + "\n");
+      def lane:
+        if $nodata then h("p"; {class: "hint", "data-lane": "none"}; "The log has no turn data.")
+        else h("div"; {class: "tl-row", "data-lane": "orchestrator"}; "\n" + ([
+          h("div"; {class: "lbl"}; "Orchestrator"),
+          h("div"; {class: "track"}; "\n" + (([$sum.lane.wait[] | bar("wait"; "Waiting on the owner"; .[0]; .[1])]
+              + [$sum.lane.work[] | bar("work"; "Orchestrator working"; .[0]; .[1])]) | join("\n")) + "\n"),
+          h("div"; {class: "tnote"}; "\($sum.main | dur) working, \([$sum.lane.wait[] | .[1] - .[0]] | add // 0 | dur) waiting")] | join("\n")) + "\n") end;
+      [h("div"; {class: "cards"};
           [card("Orchestrator"; (if $nodata then nofig("orchestrator") else fig("orchestrator"; $sum.main) end); "main session, busy"),
            card("Working"; fig("working"; $sum.work); "agents that write"),
            card("Review"; fig("review"; $sum.review); "agents that review"),
@@ -207,18 +320,34 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
       | [
           "<!doctype html>",
           "<html lang=\"en\"><head><meta charset=\"utf-8\">",
-          "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src \u0027none\u0027; style-src \u0027unsafe-inline\u0027; script-src \u0027unsafe-inline\u0027\">",
+          "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src \u0027none\u0027; style-src \u0027unsafe-inline\u0027; script-src \(if $js == "" then "\u0027none\u0027" else "\u0027sha256-\($hash)\u0027" end)\">",
           "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
           h("title"; {}; "\($name): progress of the run"),
           "<style>\($css)</style>",
           "</head><body><div class=\"page\">",
           h("header"; {}; [
             h("h1"; {}; "\($name): the spec-flow run"),
-            h("p"; {class: "lede"}; "An agent was running for \(h("b"; {}; $sum.agent_time | dur)) of the \(h("b"; {}; $wall | dur)) between \($t0 | tm) and \($end | tm). Times are in UTC.")]),
+            h("p"; {class: "lede"}; "An agent was running for \(h("b"; {}; $sum.agent_time | dur)) of the \(h("b"; {}; $wall | dur)) between \($t0 | tm) and \($end | tm). \(h("span"; {id: "tz-lede"}; "Times are in UTC."))")]),
           $top[0], $top[1],
-          h("section"; {class: "panel", id: "timeline"}; [
+          h("section"; {class: "panel", id: "timeline", "data-from": ($t0 | iso), "data-to": ($end | iso)}; [
             h("h2"; {}; "Timeline"),
-            h("p"; {class: "hint"}; "The timeline is not built yet.")]),
+            h("p"; {class: "hint"}; "The table below holds the same figures as text."),
+            h("div"; {class: "key", "aria-hidden": "true"}; [
+              h("span"; {}; [h("i"; {class: "sw seg"}; ""), "The row is open"]),
+              h("span"; {}; [h("i"; {class: "sw write"}; ""), "An agent writes"]),
+              h("span"; {}; [h("i"; {class: "sw review"}; ""), "An agent reviews (striped)"]),
+              h("span"; {}; [h("i"; {class: "sw work open"}; ""), "Hatched: still open at the end"]),
+              h("span"; {}; [h("i"; {class: "sw work"}; ""), "The orchestrator works"]),
+              h("span"; {}; [h("i"; {class: "sw wait"}; ""), "It waits on the owner"]),
+              h("span"; {id: "tz-key"}; "Times in UTC")]),
+            h("div"; {class: "tl", "aria-hidden": "true"}; [
+              h("div"; {class: "grid"}; [$ticks[] | h("i"; {style: "left:\(pc(. - $t0))%"}; "")] | join("")),
+              h("div"; {class: "tl-axis"}; h("div"; {class: "track"}; [$ticks[] | tick(.)] | join(""))),
+              lane,
+              (reduce $rows[] as $r ({g: null, l: []};
+                (if $r.group != .g then .l += [h("div"; {class: "tl-grp"}; $r.group | esc)] else . end)
+                | .g = $r.group | .l += [trow($r)]) | .l | join("\n"))]),
+            (if $openl == [] then empty else note("open"; "Open at the end of the run: \($openl | map(esc) | join(", ")).") end)]),
           h("section"; {class: "panel", id: "table"}; [
             h("h2"; {}; "Every row, in numbers"),
             (if $trs == [] then h("p"; {class: "hint"}; "No task has a stage.")
@@ -238,7 +367,9 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
               li("Agent running: the time with at least one agent running. Parallel runs count once."),
               li("Open: the time the tasks of a row were in progress. Overlaps count once."),
               li("A wait at a permission prompt counts as busy time. Idle time between turns does not.")])]),
-          "</div></body></html>"
+          "</div>",
+          (if $js == "" then empty else "<script>\($js)</script>" end),
+          "</body></html>"
         ] as $page
       | ([$file] + $page) | join("\n")
     end end')

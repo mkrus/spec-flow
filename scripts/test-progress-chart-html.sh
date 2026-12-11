@@ -8,8 +8,9 @@ has() { printf '%s\n' "$2" | grep -qF -- "$3" || { echo "FAIL $1: no '$3'"; fail
 hasnt() { printf '%s\n' "$2" | grep -qF -- "$3" && { echo "FAIL $1: found '$3'"; fail=1; }; }
 mkdir -p "$T/work" "$T/home"
 P=$T/work/proj-x; mkdir -p "$P/.claude"
-# m <session> <time> <json fields>: one log line for project $P on 2026-03-01.
-m() { printf '%s\n' "{\"ts\":\"2026-03-01T$2Z\",\"session\":\"$1\",\"project\":\"${PROJ:-$P}\",$3}" >> "$DATA/progress/$1.jsonl"; }
+# m <session> <time> <json fields>: one log line for project $P on 2026-03-01, or at a full time such as 2026-03-02T03:00:00.
+m() { local t=$2; case $t in *T*) ;; *) t=2026-03-01T$t ;; esac
+  printf '%s\n' "{\"ts\":\"${t}Z\",\"session\":\"$1\",\"project\":\"${PROJ:-$P}\",$3}" >> "$DATA/progress/$1.jsonl"; }
 js() { jq -Rn --arg s "$1" '$s'; }
 # cr <session> <time> <id> <subject> [metadata json]
 cr() { local md=; [ -n "$5" ] && md=",\"metadata\":$5"; m "$1" "$2" "\"event\":\"task_create\",\"task_id\":\"$3\",\"subject\":$(js "$4")$md"; }
@@ -35,6 +36,18 @@ rowc() { printf '%s\n' "$pgx" | grep -F "data-row=\"$1\"" | grep -o '<td data-c=
   | sed -E 's/<td data-c="([a-z]*)" data-s="([0-9]*)">.*/\1=\2/; s/<td data-c="([a-z]*)">/\1=/' | paste -sd';' -; }
 rows() { printf '%s\n' "$pgx" | grep -o 'data-group="[A-Za-z]*" data-row="[^"]*"' | sed -E 's/data-group="([A-Za-z]*)" data-row="(.*)"/\1:\2/' | paste -sd'|' -; }
 notes() { printf '%s\n' "$pgx" | grep -o 'data-note="[a-z]*"' | sed -E 's/data-note="(.*)"/\1/' | paste -sd' ' -; }
+# ticks: the text of each axis tick. tickdt: their UTC times.
+ticks() { printf '%s\n' "$pgx" | grep -o '<time class="tick[^>]*>[^<]*' | sed 's/.*>//' | paste -sd' ' -; }
+tickdt() { printf '%s\n' "$pgx" | grep -o '<time class="tick[^>]*' | sed -E 's/.*datetime="([^"]*)".*/\1/' | paste -sd' ' -; }
+# tbars <title>: the bars of a row as "class start-end", in UTC times. lane: the same for the orchestrator lane.
+bars_of() { sed -E 's/^<i class="bar ([^"]*)".*data-a="[0-9-]*T([0-9:]*)Z" data-b="[0-9-]*T([0-9:]*)Z".*/\1 \2-\3/' | paste -sd';' -; }
+tbars() { printf '%s\n' "$pgx" | awk -v t="data-trow=\"$1\"" 'index($0,t){f=1;next} f&&/^<div class="tnote"/{f=0} f&&/^<i class="bar /' | bars_of; }
+lbars() { printf '%s\n' "$pgx" | awk '/data-lane="orchestrator"/{f=1;next} f&&/^<div class="tnote"/{f=0} f&&/^<i class="bar /' | bars_of; }
+lanesum() { printf '%s\n' "$pgx" | awk -v c="class=\"bar $1\"" '/data-lane="orchestrator"/{f=1;next} f&&/^<div class="tnote"/{f=0}
+  f&&index($0,c){match($0,/data-n="[0-9]+"/); s+=substr($0,RSTART+8,RLENGTH-9)} END{print s+0}'; }
+# tops <title>: the top of each run bar, in px. trackh <title>: the height of the track.
+tops() { printf '%s\n' "$pgx" | awk -v t="data-trow=\"$1\"" 'index($0,t){f=1;next} f&&/^<div class="tnote"/{f=0} f&&/^<i class="bar run/' | sed -E 's/.*;top:([0-9]*)px.*/\1/' | paste -sd' ' -; }
+trackh() { printf '%s\n' "$pgx" | awk -v t="data-trow=\"$1\"" 'index($0,t){f=1;next} f&&/class="track"/{print; exit}' | sed -E 's/.*style="height:([0-9]*)px".*/\1/'; }
 grps() { printf '%s\n' "$pgx" | grep -c 'class="grp"'; }
 C='{"stage":"clarify"}'; B='{"stage":"build"}'
 
@@ -68,6 +81,14 @@ ok clip-notes "$(notes)" ""
 ok clip-clarify "$(rowc Clarify)" "open=60;working=0;review=0;rounds="
 ok clip-build "$(rowc "Build it")" "open=270;working=120;review=360;rounds=3 rounds"
 ok clip-rows "$(rows)" "Planning:Clarify|Build:Build it"
+# 14, 28: the bars of the rows, and the orchestrator lane.
+ok clip-bars-clarify "$(tbars Clarify)" "seg 10:00:10-10:01:10"
+ok clip-bars-build "$(tbars "Build it")" "seg 10:01:30-10:06:00;run write 10:01:30-10:03:30;run review 10:04:00-10:10:00"
+ok clip-lane "$(lbars)" "wait 10:08:00-10:10:00;work 10:00:00-10:08:00"
+ok clip-lane-work "$(lanesum work)" 480
+ok clip-lane-wait "$(lanesum wait)" 120
+has clip-lane-tip "$pgx" 'title="Waiting on the owner, 2026-03-01 10:08:00 to 2026-03-01 10:10:00 UTC, 2m 0s"'
+ok clip-ticks "$(ticks)" "10:00 10:02 10:04 10:06 10:08 10:10"
 has clip-lede "$pgx" '<time datetime="2026-03-01T10:10:00Z">2026-03-01 10:10:00 UTC</time>'
 
 # 5, 6, 11: the path, the default folder and the file name.
@@ -81,12 +102,31 @@ ok one-file "$(ls -A "$DATA/charts" | wc -l | tr -d ' ')" 1
 pg "$P/"; ok trailing-slash "$rc:$out" "0:$DATA/charts/proj-x-20260301T100000Z.html"
 # 3, 34, 35: self-contained, UTC times, theme and narrow rules.
 for bad in 'http:' 'https:' 'src=' 'href=' 'url(' '@import' 'fetch' 'eval' 'innerHTML'; do hasnt "selfcontained $bad" "$CLIPPAGE" "$bad"; done
-has csp "$CLIPPAGE" "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'\">"
-ok times "$(printf '%s\n' "$CLIPPAGE" | grep -o '<time[^>]*>' | grep -vc '^<time datetime="[0-9T:-]*Z">$')" 0
+# The one inline script is the only script the policy allows, by its hash.
+jsof() { printf '%s\n' "$1" | awk '/<script>/{f=1; sub(/.*<script>/,"")} f{ if (/<\/script>/){ sub(/<\/script>.*/,""); printf "%s", $0; exit } print }'; }
+hash=$(jsof "$CLIPPAGE" | openssl dgst -sha256 -binary | base64)
+has csp "$CLIPPAGE" "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-$hash'\">"
+hasnt csp-inline "$CLIPPAGE" "script-src 'unsafe-inline'"
+ok csp-one "$(printf '%s\n' "$CLIPPAGE" | grep -c 'Content-Security-Policy')" 1
+ok times "$(printf '%s\n' "$CLIPPAGE" | grep -o '<time[^>]*>' | grep -vc ' datetime="[0-9]*-[0-9]*-[0-9]*T[0-9:]*Z"')" 0
+ok times-text "$(printf '%s\n' "$CLIPPAGE" | grep -o '<time[^>]*>[^<]*' | grep -v 'class="tick' | grep -vc 'Z">[0-9-]* [0-9:]* UTC$')" 0
 has utc "$CLIPPAGE" "Times are in UTC."
-ok scripts "$(printf '%s\n' "$CLIPPAGE" | grep -o '<script' | wc -l | tr -d ' ')" 0
+has utc-key "$CLIPPAGE" '<span id="tz-key">Times in UTC</span>'
+ok scripts "$(printf '%s\n' "$CLIPPAGE" | grep -o '<script' | wc -l | tr -d ' '):$(printf '%s\n' "$CLIPPAGE" | grep -c '<script>')" 1:1
+has local-time "$CLIPPAGE" 'toLocaleString'
+hasnt script-data "$(jsof "$CLIPPAGE")" "Build it"
 has dark "$CLIPPAGE" "@media (prefers-color-scheme: dark)"
 has narrow "$CLIPPAGE" "@media (max-width: 600px)"
+narrowcss=$(printf '%s\n' "$CLIPPAGE" | sed -n '/@media (max-width: 600px)/,/^}/p')
+has narrow-label "$narrowcss" '.lbl { grid-column: 1 / -1;'
+has narrow-scroll "$CLIPPAGE" '.scroll { overflow-x: auto; }'
+has hatch "$CLIPPAGE" '.open::after'
+has review-stripe "$CLIPPAGE" '.review { background: var(--review) linear-gradient'
+# Without openssl the page has no script, and the policy allows none.
+mkdir -p "$T/noossl"; printf '#!/bin/sh\nexit 1\n' > "$T/noossl/openssl"; chmod +x "$T/noossl/openssl"
+PATH=$T/noossl:$PATH pg "$P"
+hasnt noossl-script "$pgx" '<script'
+has noossl-csp "$pgx" "script-src 'none'"
 # 33: no agent call description, no project path, the folder name.
 hasnt path-leak "$CLIPPAGE" "$P"; hasnt path-leak2 "$CLIPPAGE" "$T/work"; has folder-name "$CLIPPAGE" "proj-x"
 # 36: the template.
@@ -168,6 +208,44 @@ ok old-exit "$rc:$err" "0:"
 ok old-figs "$(figs)" "orchestrator= working=40 review=30 total= wall=130 agent-running=70"
 ok old-notes "$(notes)" "nodata"
 ok old-orch "$(figtxt orchestrator):$(figtxt total)" "no data:no data"
+has old-lane "$pgx" '<p class="hint" data-lane="none">The log has no turn data.</p>'
+hasnt old-lane-row "$pgx" 'data-lane="orchestrator"'
+
+# 14: an open agent run on a row ends at the end of the run, not at its own last line.
+fresh ropen
+cr s1 10:00:00 1 "Clarify" "$C"; up s1 10:00:10 1 in_progress
+cr s1 10:01:00 2 "Build" "$B"; up s1 10:01:00 2 in_progress
+as s1 10:02:00 a1 spec-flow:coding 2
+call s1 10:02:30 a1 X
+up s1 10:03:00 2 completed
+cr s1 10:30:00 9 "Later"; up s1 10:30:10 9 completed
+pg "$P"
+ok ropen-clarify "$(tbars Clarify)" "seg open 10:00:10-10:03:00"
+ok ropen-build "$(tbars Build)" "seg 10:01:00-10:03:00;run write open 10:02:00-10:03:00"
+has ropen-note "$pgx" 'data-note="open">Open at the end of the run: Clarify, spec-flow:coding.</p>'
+
+# The open note names each item once, in order. Overlapping runs go in sub-lanes.
+fresh dup
+cr s1 10:00:00 1 "Clarify" "$C"; up s1 10:00:10 1 in_progress
+cr s1 10:01:00 2 "Build" "$B"; up s1 10:01:00 2 in_progress
+as s1 10:02:00 a1 spec-flow:coding 2; as s1 10:02:10 a2 spec-flow:coding 2; as s1 10:02:20 a3 spec-flow:code-review-strict 2
+up s1 10:03:00 2 in_progress
+pg "$P"
+has dup-note "$pgx" 'data-note="open">Open at the end of the run: Clarify, Build, spec-flow:coding, spec-flow:code-review-strict.</p>'
+ok dup-lanes "$(tops Build)" "4 20 36"
+ok dup-height "$(trackh Build) $(trackh Clarify)" "56 24"
+fresh lanes
+cr s1 10:00:00 1 "Clarify" "$C"; up s1 10:00:10 1 in_progress; up s1 10:06:00 1 completed
+as s1 10:01:00 a1 spec-flow:coding 1; ae s1 10:03:00 a1
+as s1 10:02:00 a2 spec-flow:code-review-strict 1; ae s1 10:04:00 a2
+as s1 10:03:30 a3 spec-flow:coding 1; ae s1 10:05:00 a3
+as s1 10:05:00 a4 spec-flow:coding 1; ae s1 10:05:30 a4
+pg "$P"
+ok lanes-tops "$(tops Clarify)" "4 20 4 4"
+ok lanes-height "$(trackh Clarify)" 40
+# 3 (accessibility): the bars are hidden from screen readers, and the card points to the table.
+has aria-tl "$pgx" '<div class="tl" aria-hidden="true">'
+has aria-hint "$pgx" 'The table below holds the same figures as text.'
 
 # 15, 16: only a task with a stage has a row; the other agents still count in the figures.
 fresh rows
@@ -197,6 +275,7 @@ cr s1 10:01:00 2 "Build" "$B"; up s1 10:01:00 2 in_progress; up s1 10:03:00 2 co
 cr s1 10:30:00 9 "Later"; up s1 10:30:10 9 completed
 pg "$P"
 ok open-seg "$(rowc Clarify)" "open=170;working=0;review=0;rounds="
+ok open-bars "$(tbars Clarify):$(notes)" "seg open 10:00:10-10:03:00:nodata open"
 ok open-wall "$(figs)" "orchestrator= working=0 review=0 total= wall=180 agent-running=0"
 
 # 2, 18, 19, 20, 27: shared rows.
@@ -261,7 +340,23 @@ ok zero-row "$(rowc Clarify)" "open=0;working=0;review=0;rounds="
 fresh zero2
 cr s1 10:00:00 1 "Clarify" "$C"; as s1 10:00:00 a1 gp 1; ae s1 10:00:00 a1
 pg "$P"
+ok zero-ticks "$(ticks):$(tickdt)" "10:00:00:2026-03-01T10:00:00Z"
+has zero-bar "$pgx" 'style="left:0%;width:0%"'
 ok zero2 "$rc:$err:$(figs)" "0::orchestrator= working=0 review=0 total= wall=0 agent-running=0"
+
+# 46: a run over days, and the tick step on spans of any length.
+fresh days
+cr s1 2026-03-01T22:00:00 1 "Clarify" "$C"; up s1 2026-03-01T22:00:10 1 in_progress; up s1 2026-03-02T03:00:00 1 completed
+pg "$P"
+ok days-ticks "$(ticks)" "03-01 22:00 03-01 23:00 03-02 00:00 03-02 01:00 03-02 02:00 03-02 03:00"
+ok days-tickdt "$(tickdt | cut -d' ' -f1-2)" "2026-03-01T22:00:00Z 2026-03-01T23:00:00Z"
+has days-title "$pgx" 'title="Clarify, 2026-03-01 22:00:10 to 2026-03-02 03:00:00 UTC, 4h 59m 50s"'
+for e in 2026-03-01T10:00:30 2026-03-01T10:07:00 2026-03-01T11:01:00 2026-03-01T13:00:00 2026-03-02T06:00:00 \
+    2026-03-03T16:00:00 2026-03-11T10:00:00 2026-04-10T10:00:00 2026-06-20T10:00:00; do
+  fresh span; cr s1 10:00:00 1 "Clarify" "$C"; up s1 "$e" 1 completed; pg "$P"
+  n=$(tickdt | wc -w | tr -d ' ')
+  ok "ticks-$e" "$([ "$n" -ge 1 ] && [ "$n" -le 8 ] && echo fit)" fit
+done
 
 # 32: escaping.
 fresh esc
@@ -271,7 +366,7 @@ pg "$P"
 has esc-text "$pgx" '&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot; &#39;x&#39; line</td>'
 has esc-title "$pgx" 'title="&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot; &#39;x&#39; line"'
 hasnt esc-raw "$pgx" '<script>alert'
-ok esc-scripts "$(printf '%s\n' "$pgx" | grep -o '<script' | wc -l | tr -d ' ')" 0
+ok esc-scripts "$(printf '%s\n' "$pgx" | grep -o '<script' | wc -l | tr -d ' ')" 1
 
 # 7, 8, 9, 10: the folder line.
 fresh folder
