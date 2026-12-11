@@ -114,6 +114,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The coordinator's own task calls still cost model tokens.
 - The hook writes only to the plugin data folder and sends nothing over the network.
 - The hook never blocks or fails a tool call, even when the data folder or `jq` is missing.
+  It also blocks no prompt, keeps no turn going and declines no form.
   It logs nothing and exits 0 when `${CLAUDE_PLUGIN_DATA}` is unset or not writable.
   It writes each line in one append, so short lines from parallel agents do not mix.
 - The log is one file per session: `${CLAUDE_PLUGIN_DATA}/progress/<session_id>.jsonl`.
@@ -196,7 +197,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   Such a wait is a question (`AskUserQuestion`), a plan approval (`ExitPlanMode`) or an MCP input form (`Elicitation`).
   The "Busy time summary" in "Progress chart" needs these events.
   They follow the switch like every other event, and their hooks start in every project that installs the plugin.
-  No new hook runs on every tool call.
+  No hook runs on every tool call.
 - Four events record turns and waits.
   `turn_start` comes from the `UserPromptSubmit` hook event, and has no key of its own.
   **Not built.** It has the key `prompt_id`, as the hook input gives it, which makes it a second turn key.
@@ -358,7 +359,6 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   With the log not on, there is no chart, and the agent says so under "Skipped" in its report.
 - A shell script in `scripts/` builds the chart, and has its own test.
   The `documentation` agent runs it.
-  The busy time summary needs the events and keys in "Progress log".
 - The script finds the data folder as follows.
   It uses `CLAUDE_PLUGIN_DATA` when set.
   Otherwise it uses the contract's lookup: `<plugins root>/data/<id>/`, with the plugins root from `CLAUDE_CODE_PLUGIN_CACHE_DIR`, else `~/.claude/plugins`.
@@ -433,7 +433,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   It also gives their total, the sum of the three.
   The script prints it with the chart, so it goes where the chart goes.
   It comes from the progress log only, never from the Claude Code transcripts.
-  It needs the new log events and keys in "Progress log".
+  It needs the log events and keys in "Progress log".
 - **Not built.** Busy time is the time when the model or a tool works, such as a long test run.
   It is not wall clock time.
   Idle time between turns does not count.

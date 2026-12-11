@@ -149,7 +149,7 @@ done
 run "$(hk Stop ',"stop_hook_active":true,"last_assistant_message":"ok","background_tasks":[],"session_crons":[]')"
 ok stop-active "$(last '[.event,.stop_hook_active]')" '["turn_end",true]'
 for v in 'Stop false' 'Stop "true"' 'StopFailure true' 'Interrupt true'; do
-  run "$(hk ${v% *} ",\"stop_hook_active\":${v#* }")"
+  adds "$(hk ${v% *} ",\"stop_hook_active\":${v#* }")"
   ok "stop-active left out: $v" "$(last "$keys")" "$bare"
 done
 for w in AskUserQuestion ExitPlanMode; do
@@ -190,20 +190,20 @@ run "$(call '' ',"agent_id":"a7","agent_type":"gp"')"
 ok nested-call "$(last '[.event,.agent_id,.in_agent_id]')" '["agent_call","a1","a7"]'
 run "$(call '"status":"completed",' '')"; ok foreground "$(last '[.event,.foreground]')" '["agent_call",true]'
 run "$(call '"status":"async_launched",' '')"; ok background "$(last '[.event,has("foreground")]')" '["agent_call",false]'
-run "$(call '' '')"; ok no-agent-status "$(last '[.event,has("foreground")]')" '["agent_call",false]'
+adds "$(call '' '')"; ok no-agent-status "$(last '[.event,has("foreground")]')" '["agent_call",false]'
 for e in UserPromptSubmit Stop StopFailure Interrupt; do
   n=$(lines); run "$(hk $e ',"agent_id":"a7","agent_type":"gp"')"; ok "$e in an agent" "$(lines)" "$n"
 done
 # Turn and wait events log no prompt, reply, message or tool input.
 secret='"prompt":"MARK-1","last_assistant_message":"MARK-2","error":"MARK-3","error_details":"MARK-4","tool_input":{"questions":[{"question":"MARK-5"}],"plan":"MARK-6"},"tool_response":{"answers":{"q":"MARK-7"},"plan":"MARK-8"},"message":"MARK-9","content":{"user":"MARK-10"},"requested_schema":{"title":"MARK-11"},"mcp_server_name":"MARK-12","url":"MARK-13","action":"accept","background_tasks":[{"description":"MARK-14"}]'
 new_events() {
-  for e in UserPromptSubmit Stop StopFailure Interrupt Elicitation ElicitationResult; do hk $e ",$secret$1"; done
+  for e in UserPromptSubmit Stop StopFailure Interrupt Elicitation ElicitationResult; do hk $e ",$secret"; done
   for e in PreToolUse PostToolUse; do
-    for w in AskUserQuestion ExitPlanMode; do hk $e ",\"tool_name\":\"$w\",$secret$1"; done
+    for w in AskUserQuestion ExitPlanMode; do hk $e ",\"tool_name\":\"$w\",$secret"; done
   done
 }
 n=$(lines)
-while IFS= read -r p; do run "$p"; done < <(new_events '')
+while IFS= read -r p; do run "$p"; done < <(new_events)
 ok privacy-all-logged "$(lines)" $((n + 10))
 ok privacy-new "$(grep -c MARK "$log")" 0
 # They leave the stamp alone, follow the switch and never block.
@@ -219,7 +219,7 @@ while IFS= read -r p; do
   printf -- '- Progress log: on\n' > "$PD/.claude/agent-profile.md"
   o=$(echo "$p" | CLAUDE_PLUGIN_DATA=$T/nojq PATH=$B "$(command -v bash)" "$S" 2>&1); rc=$?
   [ -e "$T/nojq" ] && nj=made || nj=none; ok "$name no-jq" "$rc:$o:$nj" 0::none
-done < <(new_events '')
+done < <(new_events)
 # hooks.json: no hook runs on every tool call.
 H="$(dirname "$S")/../hooks/hooks.json"
 hj() { ok "hooks $1" "$(jq -c "$2" "$H" 2>&1)" "$3"; }
