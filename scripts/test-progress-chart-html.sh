@@ -34,6 +34,8 @@ figs() { printf '%s\n' "$pgx" | grep -o '<b data-f="[a-z-]*"[^>]*>' | sed -E 's/
 figtxt() { printf '%s\n' "$pgx" | grep -o "<b data-f=\"$1\"[^>]*>[^<]*" | sed 's/.*>//'; }
 rowc() { printf '%s\n' "$pgx" | grep -F "data-row=\"$1\"" | grep -o '<td data-c="[a-z]*"[^>]*>[^<]*' \
   | sed -E 's/<td data-c="([a-z]*)" data-s="([0-9]*)">.*/\1=\2/; s/<td data-c="([a-z]*)">/\1=/' | paste -sd';' -; }
+# rowt <title>: the text of each cell of a row. A zero time shows nothing.
+rowt() { printf '%s\n' "$pgx" | grep -F "data-row=\"$1\"" | grep -o '<td data-c="[a-z]*"[^>]*>[^<]*' | sed 's/.*>//' | paste -sd'|' -; }
 rows() { printf '%s\n' "$pgx" | grep -o 'data-group="[A-Za-z]*" data-row="[^"]*"' | sed -E 's/data-group="([A-Za-z]*)" data-row="(.*)"/\1:\2/' | paste -sd'|' -; }
 notes() { printf '%s\n' "$pgx" | grep -o 'data-note="[a-z]*"' | sed -E 's/data-note="(.*)"/\1/' | paste -sd' ' -; }
 # ticks: the text of each axis tick. tickdt: their UTC times.
@@ -82,6 +84,7 @@ ok clip-figs "$(figs)" "orchestrator=480 working=420 review=360 total=1260 wall=
 ok clip-notes "$(notes)" ""
 ok clip-clarify "$(rowc Clarify)" "open=60;working=0;review=0;rounds="
 ok clip-build "$(rowc "Build it")" "open=270;working=120;review=360;rounds=3 rounds"
+ok clip-text "$(rowt Clarify)#$(rowt "Build it")" "1m 0s|||#4m 30s|2m 0s|6m 0s|3 rounds"
 ok clip-rows "$(rows)" "Planning:Clarify|Build:Build it"
 # 14, 28: the bars of the rows, and the orchestrator lane.
 ok clip-bars-clarify "$(tbars Clarify)" "seg 10:00:10-10:01:10"
@@ -129,6 +132,45 @@ mkdir -p "$T/noossl"; printf '#!/bin/sh\nexit 1\n' > "$T/noossl/openssl"; chmod 
 PATH=$T/noossl:$PATH pg "$P"
 hasnt noossl-script "$pgx" '<script'
 has noossl-csp "$pgx" "script-src 'none'"
+# 10, 12, 15, 16: one script holds the time code, then the zoom code.
+CLIPJS=$(jsof "$CLIPPAGE")
+ok one-script "$(printf '%s\n' "$CLIPPAGE" | grep -o '<script' | wc -l | tr -d ' '):$(printf '%s\n' "$CLIPPAGE" | grep -c "script-src 'sha256-")" 1:1
+ok order "$(printf '%s\n' "$CLIPJS" | awk '/tz-lede/{a=NR} /"ovrow"/{if(!b)b=NR} END{print (a && b && a < b) ? "time-first" : "wrong"}')" time-first
+ok script-ascii "$(printf '%s' "$CLIPJS" | LC_ALL=C tr -d '\0-\177' | wc -c | tr -d ' ')" 0
+for bad in localStorage sessionStorage indexedDB cookie; do hasnt "script-plain $bad" "$CLIPJS" "$bad"; done
+for bad in location history; do ok "script-plain $bad" "$(printf '%s\n' "$CLIPJS" | grep -cw "$bad")" 0; done
+# "Build it" is a fixture title, so it proves that no log data reaches the script.
+hasnt script-plain-title "$CLIPJS" 'Build it'
+if command -v node >/dev/null; then
+  printf '%s\n' "$CLIPJS" > "$T/page.js"
+  ok node-check "$(node --check "$T/page.js" 2>&1; echo $?)" 0
+fi
+has hint-text "$CLIPJS" 'To zoom in on a time, pinch, turn the wheel with Ctrl held, or double-click. Drag the chart, or the frame in the overview, to move.'
+for w in '"Overview"' '"Zoom out"' '"Zoom in"' '"Show the whole run"' '"Part of the run in view"' 'ph-major'; do has "script-has $w" "$CLIPJS" "$w"; done
+# 11: no script and no zoom code without openssl.
+PATH=$T/noossl:$PATH pg "$P"
+for w in Overview 'Zoom out' 'Part of the run in view' 'To zoom in on a time'; do hasnt "noossl-zoom $w" "$pgx" "$w"; done
+# 14: a missing zoom file stops the page, with or without openssl.
+cp -R "$R/scripts" "$T/sc"; rm "$T/sc/progress-zoom.js"
+for mode in with without; do
+  rm -rf "$DATA/charts"
+  if [ $mode = with ]; then rc=0; out=$(CLAUDE_PLUGIN_DATA=$DATA HOME=$T/home bash "$T/sc/progress-chart-html.sh" "$P" 2>&1 >/dev/null); rc=$?
+  else out=$(PATH=$T/noossl:$PATH CLAUDE_PLUGIN_DATA=$DATA HOME=$T/home bash "$T/sc/progress-chart-html.sh" "$P" 2>&1 >/dev/null); rc=$?; fi
+  ok "nozoomfile-$mode" "$rc:$out" "2:progress-chart-html: progress-zoom.js is missing"
+  ok "nozoomfile-$mode-page" "$(ls "$DATA/charts" 2>/dev/null | wc -l | tr -d ' ')" 0
+done
+rm -rf "$T/sc"
+# 17: the strip's CSS.
+pg "$P"
+has css-ovrow "$pgx" '.ovrow { --lbl: 14rem; --tnote: 10rem; position: sticky; bottom: 0;'
+narrowcss=$(printf '%s\n' "$pgx" | sed -n '/@media (max-width: 600px)/,/^}/p')
+has css-ov-narrow "$narrowcss" '.ov { grid-column: 1; }'
+has css-ovtick-narrow "$narrowcss" '.ov-axis .tick:nth-child(even) { display: none; }'
+# 18: the README has no planned block and no marker in the page section.
+ok readme-planned "$(grep -c '^Planned:' "$R/README.md")" 0
+ok readme-notbuilt "$(awk '/^#+ /{s=0} /^#### HTML progress page/{s=1} s&&/Not built/' "$R/README.md" | wc -l | tr -d ' ')" 0
+hasnt readme-only-converts "$(cat "$R/README.md")" "The page's one inline script only converts times"
+
 # 33: no agent call description, no project path, the folder name.
 hasnt path-leak "$CLIPPAGE" "$P"; hasnt path-leak2 "$CLIPPAGE" "$T/work"; has folder-name "$CLIPPAGE" "proj-x"
 # 36: the template.
@@ -262,6 +304,7 @@ pg "$P"
 ok nostart-bars "$(tbars "Never ran"):$(tbars Ran):$(tbars Alone)" ":seg 10:02:20-10:03:00:"
 ok nostart-notes "$(rowtn "Never ran")|$(rowtn Ran)|$(rowtn "Shared build")|$(rowtn Alone)" "not started|40s|30s|not started, 2 rounds"
 ok nostart-dash "$(rowc "Never ran")|$(rowc "Shared build")" "open=–;working=0;review=0;rounds=|open=30;working=0;review=0;rounds="
+ok zero-blank "$(rowt "Never ran")#$(rowt "Shared build")#$(rowt Ran)" "–|||#30s|||#40s|||"
 ok nostart-open-note "$(printf '%s\n' "$pgx" | grep -o 'data-note="open">[^<]*')" 'data-note="open">Open at the end of the run: Open one.'
 ok nostart-hatch "$(printf '%s\n' "$pgx" | grep -c 'class="bar seg open"')" 1
 
@@ -345,6 +388,74 @@ cr s1 10:00:00 1 "Clarify" "$C"
 cr s1 10:00:10 2 "One" '{"stage":"build","step":"a"}'; up s1 10:00:20 2 in_progress "" '{"step":"b"}'
 cr s1 10:00:30 3 "Two" '{"stage":"build","step":"b"}'
 pg "$P"; ok merge-rows "$(rows)" "Planning:Clarify|Build:One"
+
+# Phase rules: ph marks a row with a dotted rule. phs: each timeline row as title:ph or title:-.
+phs() { printf '%s\n' "$pgx" | grep -o '<div class="tl-row[ a-z]*" data-trow="[^"]*"' \
+  | sed -E 's/<div class="tl-row ph" data-trow="(.*)"/\1:ph/; s/<div class="tl-row" data-trow="(.*)"/\1:-/' | paste -sd'|' -; }
+st() { printf '{"stage":"%s"}' "$1"; }
+# 1, 5, 6, 7: the chain of Planning, the Build rows, the headings and the lane.
+fresh phase
+ts s1 10:00:00 p1
+cr s1 10:00:00 1 "clarify" "$(st clarify)"
+for x in "2 specify" "3 review-spec" "4 design" "5 review-design" "6 plan" "7 review-plan" "8 hand-over"; do cr s1 10:0${x% *}:00 "${x% *}" "${x#* }" "$(st "${x#* }")"; done
+cr s1 10:09:00 9 "b1" "$B"; cr s1 10:10:00 10 "b2" "$B"; cr s1 10:11:00 11 "b3" '{"stage":"report","step":"s1"}'
+te s1 10:12:00
+pg "$P"
+ok phase-rows "$(phs)" "clarify:-|specify:ph|review-spec:-|design:ph|review-design:-|plan:ph|review-plan:-|hand-over:ph|b1:-|b2:ph|b3:ph"
+ok phase-major "$(printf '%s\n' "$pgx" | grep -o '<div class="tl-grp[^"]*">[A-Za-z]*' | paste -sd'|' -)" '<div class="tl-grp">Planning|<div class="tl-grp ph-major">Build'
+ok phase-lane "$(printf '%s\n' "$pgx" | grep -c 'class="tl-row[^"]*" data-lane="orchestrator"')" 1
+ok phase-lane-ph "$(printf '%s\n' "$pgx" | grep -c 'class="tl-row ph" data-lane=')" 0
+# 2: a review row stands alone when the stage above is not the one it reviews.
+fresh alone
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "design" "$(st design)"; cr s1 10:02:00 3 "review-plan" "$(st review-plan)"
+cr s1 10:03:00 4 "review-spec" "$(st review-spec)"
+pg "$P"; ok alone-rows "$(phs)" "clarify:-|design:ph|review-plan:ph|review-spec:ph"
+fresh alone2
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "review-spec" "$(st review-spec)"
+pg "$P"; ok alone2-rows "$(phs)" "clarify:-|review-spec:ph"
+# 3: the stage decides, not the title.
+fresh title
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "Specify" "$(st specify)"
+cr s1 10:02:00 3 "Review the spec" "$(st specify)"; cr s1 10:03:00 4 "Specify" "$(st review-spec)"
+pg "$P"; ok title-rows "$(phs)" "clarify:-|Specify:ph|Review the spec:ph|Specify:-"
+# 4: a shared row takes the stage of the task created first.
+fresh sharedph
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"
+cr s1 10:02:00 3 "first" '{"stage":"review-spec","step":"s5"}'; cr s1 10:03:00 4 "second" '{"stage":"plan","step":"s5"}'
+cr s1 10:04:00 5 "late" "$(st plan)"
+pg "$P"; ok sharedph-rows "$(phs)" "clarify:-|specify:ph|first:-|late:ph"
+fresh sharedph2
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"
+cr s1 10:02:00 3 "first" '{"stage":"plan","step":"s5"}'; cr s1 10:03:00 4 "second" '{"stage":"review-spec","step":"s5"}'
+pg "$P"; ok sharedph2-rows "$(phs)" "clarify:-|specify:ph|first:ph"
+fresh sharedph3
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"
+cr s1 10:02:00 3 "first" '{"stage":"review-spec","step":"s5"}'; cr s1 10:03:00 4 "second" '{"stage":"build","step":"s5"}'
+pg "$P"; ok sharedph3-rows "$(phs)" "clarify:-|specify:ph|second:-"
+# 6: no Build heading, no ph-major.
+fresh nobuild
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"
+pg "$P"; ok nobuild-rows "$(phs)" "clarify:-|specify:ph"
+hasnt nobuild-major "$pgx" 'class="tl-grp ph-major"'
+hasnt nobuild-head "$pgx" '<div class="tl-grp">Build'
+# 8, 11: the rules and the sticky axis need no script.
+fresh phase2
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"; cr s1 10:02:00 3 "b1" "$B"; cr s1 10:03:00 4 "b2" "$B"
+PATH=$T/noossl:$PATH pg "$P"
+hasnt noscript-script "$pgx" '<script'
+ok noscript-rows "$(phs)" "clarify:-|specify:ph|b1:-|b2:ph"
+has noscript-major "$pgx" '<div class="tl-grp ph-major">Build'
+has noscript-sticky "$pgx" '.tl-axis { position: sticky; top: 0;'
+has noscript-rule "$pgx" '.tl-row.ph { border-top: 1px dotted var(--rule); }'
+# 9: the CSS.
+pg "$P"
+ok css-rule-vars "$(printf '%s\n' "$pgx" | grep -c '^ *--rule: #')" 2
+ok css-rule-dark "$(printf '%s\n' "$pgx" | sed -n '/prefers-color-scheme: dark/,/^}/p' | grep -c -- '--rule:')" 1
+has css-major "$pgx" '.tl-grp.ph-major { margin-top: 12px; padding-top: 10px; border-top: 2px dotted var(--rule); }'
+has css-ph "$pgx" '.tl-row.ph { border-top: 1px dotted var(--rule); }'
+has css-sticky "$pgx" '.tl-axis { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }'
+hasnt css-color-mix "$pgx" 'color-mix'
+has css-narrow-ticks "$(printf '%s\n' "$pgx" | sed -n '/@media (max-width: 600px)/,/^}/p')" '.tl:not(.zoomed) .tl-axis .tick:nth-child(even) { display: none; }'
 
 # 45: a zero-length run.
 fresh zero
