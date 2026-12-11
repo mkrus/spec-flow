@@ -78,6 +78,7 @@ In a rerun, do step 5 and step 7 only.
    - Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/progress-chart.sh" "<project folder>"`.
      On exit 2 or 3, put the stderr line under "Skipped".
      On any other exit, stop and report the exit code and the stderr.
+     The chart is the whole output of the script, the lines under the Mermaid block included.
    - With `issue: none`, write the chart into the "Timeline" section of the milestone file: replace the section, or add it at the end.
      Commit it with the docs.
      With no milestone file in the brief, write no file, and say so under "Skipped".

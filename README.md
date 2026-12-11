@@ -27,7 +27,7 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 | Skill | `init-profile` | Drafts a project's `.claude/agent-profile.md` from its repository. |
 | Skill | `progress-log` | Turns the progress log on or off, and shows its state. |
 | Hook | `progress-log` | Appends one JSON line per task, agent, session, turn or wait event to the plugin data folder. Off by default; the profile's `- Progress log:` line turns it on. |
-| Script | `progress-chart` | Builds the Mermaid gantt chart of a run from the progress log. The `documentation` agent runs it. |
+| Script | `progress-chart` | Builds the Mermaid gantt chart of a run from the progress log, with a summary of its busy time. The `documentation` agent runs it. |
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
 
@@ -214,30 +214,30 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   It is on `task_create`, `task_update`, `agent_call`, `wait_start` and `wait_end`.
   So a wait with `in_agent_id` belongs to that agent.
   `foreground`, set to true, is on `agent_call` when the status in the `Agent` result is `completed`.
-- **Not built.** A main session line is a `turn_start` or a `turn_end`.
+- A main session line is a `turn_start` or a `turn_end`.
   It is also a task, `agent_call` or wait line without `in_agent_id`, so a main session's `agent_call` counts as one.
   An agent's lines are its `subagent_start`, its `subagent_stop` and the lines with its id in `in_agent_id`.
   `session_start` and `session_end` are neither.
 - The turn and wait events never log a prompt, a reply or a tool's input.
-- **Not built.** Turns, agent runs and waits are read one session at a time.
+- Turns, agent runs and waits are read one session at a time.
   Every "next", "first", "before" and "between" in their rules means within one session.
-- **Not built.** A turn starts at a `turn_start`.
+- A turn starts at a `turn_start`.
   It ends at the first `turn_end` after that and before the next `turn_start`.
   With no such line, the turn has no `turn_end`.
   `UserPromptSubmit` also fires when a background subagent reports back.
   A `Stop` hook can keep a turn going, and the next `Stop` then has `stop_hook_active`.
   Such a `turn_end` moves the turn's end to itself, when no `turn_start` or other `turn_end` lies between.
   Any other `turn_end` with no open turn adds nothing.
-- **Not built.** A `turn_start` with the same `prompt_id` as the open turn of its session starts no new turn.
+- A `turn_start` with the same `prompt_id` as the open turn of its session starts no new turn.
   The open turn is the latest turn of the session, while it has no `turn_end`.
   It goes on, and every rule about a next or later `turn_start` passes over that line.
   This is needed because a subagent's hand-back fires `UserPromptSubmit` in the middle of a turn.
   It carries the `prompt_id` of the owner's prompt.
   A `turn_start` with no `prompt_id` matches nothing.
-- **Not built.** An agent run starts at a `subagent_start`.
+- An agent run starts at a `subagent_start`.
   It ends at the next `subagent_stop` with the same agent id, before that agent's next `subagent_start`.
   One agent can have several runs, because a resumed agent logs `subagent_start` again, with no new `agent_call`.
-- **Not built.** A wait starts at a `wait_start`.
+- A wait starts at a `wait_start`.
   It ends at the next line of the same side: the main session, or the agent in `in_agent_id`.
   For an answered question or an approved plan, that line is its `wait_end`.
   An MCP form logs a `wait_end` when the owner accepts, declines or cancels it.
@@ -245,7 +245,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   A wait with no later line on its side lasts as long as its turn or agent run counts.
 - The plugin has no `Interrupt` hook, which Claude Code has from v2.1.335.
   v2.1.334 runs a plugin's other hooks, but logs a warning that `Interrupt` is an unknown hook event.
-- **Not built.** These events cannot show everything, as far as the Claude Code docs say; see https://code.claude.com/docs/en/hooks.
+- These events cannot show everything, as far as the Claude Code docs say; see https://code.claude.com/docs/en/hooks.
   The docs do not say that `UserPromptSubmit` fires when a background shell command wakes the session.
   `Esc` logs no `turn_end`.
   A hand-back with the same `prompt_id` can then join the stopped turn.
@@ -427,21 +427,21 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 
 #### Busy time summary
 
-- **Not built.** The chart comes with a summary of busy time, as three figures: orchestrator, working and review.
+- The chart comes with a summary of busy time, as three figures: orchestrator, working and review.
   It also gives their total, the sum of the three.
   The script prints it with the chart, so it goes where the chart goes.
   It comes from the progress log only, never from the Claude Code transcripts.
   It needs the log events and keys in "Progress log".
-- **Not built.** Busy time is the time when the model or a tool works, such as a long test run.
+- Busy time is the time when the model or a tool works, such as a long test run.
   It is not wall clock time.
   Idle time between turns does not count.
   A wait on the owner does not count either: a question, a plan approval or an MCP input form.
   A background shell command that runs with no open turn or agent does not count.
   The bars and their labels stay in wall clock time.
-- **Not built.** A permission prompt's wait counts as busy time, and the summary says so.
+- A permission prompt's wait counts as busy time, and the summary says so.
   A stall on a usage limit or a retry is not subtracted either.
-- **Not built.** An agent's busy time is the sum of its runs, each from its start to its stop, less its waits.
-- **Not built.** "Orchestrator" is the busy time of the main session.
+- An agent's busy time is the sum of its runs, each from its start to its stop, less its waits.
+- "Orchestrator" is the busy time of the main session.
   The time that it waits for a foreground agent is subtracted.
   That is the run that an `agent_call` with `foreground` and no `in_agent_id` returned from.
   It is the last run of that agent that starts before the `agent_call`.
@@ -450,20 +450,20 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   Their types are `spec-flow:code-review-strict`, `spec-flow:ui-design-review`, `code-review-strict` and `ui-design-review`.
   "Working" is the busy time of every other agent, the agents that fix review findings included.
   The agent type decides, not the stage or the stamp.
-- **Not built.** Agents that run in parallel add up.
+- Agents that run in parallel add up.
   Two agents that work for the same 5 minutes count as 10 minutes.
-- **Not built.** The summary counts everything in the chart's span, and says so.
+- The summary counts everything in the chart's span, and says so.
   That includes later sessions and work outside the `feature` run.
   A turn or an agent run that started before the span counts from the start of the span.
-- **Not built.** The `documentation` agent and the orchestrator's turn can still run when the script makes the chart.
+- The `documentation` agent and the orchestrator's turn can still run when the script makes the chart.
   A turn with no `turn_end` counts up to its last logged line before the next `turn_start`.
   This holds whether the turn still runs or never logged its end.
   Only main session lines count there, so an agent's lines, `session_start` and `session_end` never extend it.
-- **Not built.** An agent run with no `subagent_stop` counts up to the last line of its session.
+- An agent run with no `subagent_stop` counts up to the last line of its session.
   When the session was exited or resumed after the run's start, it counts only up to the last line before the first such time.
   An exit is a `session_end`, and a resume is a `session_start` whose `source` is `resume`.
   So an agent that dies while its session stays open also counts later idle time.
-- **Not built.** The summary adds each of these notes only when it is needed.
+- The summary adds each of these notes only when it is needed.
   - No data: no turn overlaps the span.
     The chart then comes with this note, and with no figures.
   - Partial data: there is data, but a line in the span has no `turn_start` before it in its session.
