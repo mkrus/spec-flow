@@ -167,5 +167,10 @@ The chart of a run also needs the log on.
 A missing chart line means off.
 Its task subjects reach the milestone file or the issue.
 
+The HTML progress page goes to `charts/` in the plugin data folder.
+A `- Progress chart folder:` line names another folder, such as `~/charts`.
+A missing line means the default.
+
 - Progress log: off
 - Progress chart: off
+- Progress chart folder:

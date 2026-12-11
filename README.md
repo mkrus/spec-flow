@@ -28,8 +28,8 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 | Skill | `progress-log` | Turns the progress log on or off, and shows its state. |
 | Hook | `progress-log` | Appends one JSON line per task, agent, session, turn or wait event to the plugin data folder. Off by default; the profile's `- Progress log:` line turns it on. |
 | Script | `progress-chart` | Builds the Mermaid gantt chart of a run from the progress log, with a summary of its busy time. The `documentation` agent runs it. |
-| Script | `progress-chart-html` | **Not built.** Writes the HTML progress page of a run from the progress log. The `progress-chart` skill and the `documentation` agent run it. |
-| Skill | `progress-chart` | **Not built.** Makes the HTML progress page of the last feature run on demand, and opens it. |
+| Script | `progress-chart-html` | Writes the HTML progress page of a run from the progress log. The `progress-chart` skill runs it. |
+| Skill | `progress-chart` | Makes the HTML progress page of the last feature run on demand, and opens it. |
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
 
@@ -47,8 +47,8 @@ A heading that says "none" is a fact, not a gap.
 The hook, the command, `init-profile` and the `documentation` agent read the `- Progress log:` line.
 `init-profile` and the `documentation` agent also read the `- Progress chart:` line.
 A missing line, or a missing profile, means off, and is not a gap for an agent to report.
-- **Not built.** The `progress-chart-html` script reads the `- Progress chart folder:` line.
-  The `progress-chart` skill and the `documentation` agent reach it through the script.
+- The `progress-chart-html` script reads the `- Progress chart folder:` line.
+  The `progress-chart` skill reaches it through the script.
   A missing line means the default folder, and is not a gap to report.
 The `specification`, `planning` and `documentation` agents stop without a profile, because they cannot know where the docs live.
 The other agents fall back to `CLAUDE.md` or `AGENTS.md`, with generic checks only.
@@ -456,14 +456,14 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 
 #### HTML progress page
 
-- **Not built.** A second script in `scripts/`, with its own test, writes one HTML page of the last feature run, and prints its path.
+- A second script in `scripts/`, with its own test, writes one HTML page of the last feature run, and prints its path.
   The page is one self-contained file, with its CSS and JS inline and no network call.
   The same log gives the same file, so the test can check it.
   It reads the log as "Progress chart" says: the data folder, the project's session files and the span.
   The Mermaid script and this script share one copy of their log-reading code under `scripts/`.
   That code covers the data folder, the session files, the span and the busy time figures.
   The output of the Mermaid chart stays as it is.
-- **Not built.** The page goes to `<folder>/<project>-<time>.html`.
+- The page goes to `<folder>/<project>-<time>.html`.
   The default folder is `charts/` in the plugin data folder, next to the `progress/` folder.
   A profile line under "Progress log" can change the folder, such as `- Progress chart folder: ~/charts`.
   The line names the folder that holds the pages itself, with no `charts/` added under it.
@@ -484,7 +484,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   `<time>` is the start of the run, from the log: the `ts` of the `clarify` task that opens the span, in UTC, as `YYYYMMDDTHHMMSSZ`.
   Each feature run has one page, and making it again replaces it.
   Two projects with the same folder name get pages that differ by the start of their runs.
-- **Not built.** The command `/spec-flow:progress-chart` makes the page for the current project's last feature run.
+- The command `/spec-flow:progress-chart` makes the page for the current project's last feature run.
   It works with the "Progress chart" option on or off, and needs only log data.
   It prints the path, and opens the page in the default browser with `open` on macOS or `xdg-open` on Linux.
   When neither exists, it only prints the path.
@@ -495,12 +495,12 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 - **Not built.** At milestone end, the `documentation` agent runs the script as well, and gives the page's path in its report.
   The Mermaid chart still goes into the "Timeline" section or the issue comment, unchanged.
   It makes the HTML page only under the Mermaid chart's conditions.
-- **Not built.** Only a task with `metadata.stage` gets a row, and its agents are drawn on that row.
+- Only a task with `metadata.stage` gets a row, and its agents belong to that row.
   An agent belongs to a row by its stamp, as in the Mermaid chart.
   An agent with no stamp, or one stamped to a task with no stage or to a task not in the log, gets no row and no bar.
   Later work, and a task with no stage, are left out.
   This differs from the Mermaid chart, which keeps every task.
-- **Not built.** The end of a task is the end of its last segment, with the segments of the Mermaid chart.
+- The end of a task is the end of its last segment, with the segments of the Mermaid chart.
   The run ends at the latest end of a tagged task or of an agent on a row.
   The page's span runs from the start of the run to that end.
   The busy time figures and their notes count the whole span, as "Busy time summary" says, and nothing after its end.
@@ -509,18 +509,18 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   It ends at the last line of the run: the latest `ts` over all the lines of tagged tasks and of agents on rows.
   That is not the open item's own last line, and it is not the last `ts` of all kept lines.
   So later work never stretches the run, the totals or the time axis.
-  The page still carries the note that names what is open.
   The Mermaid chart keeps its own rule for open bars.
-- **Not built.** One row per task, with all its rounds and agents on that row, and a note such as "3 rounds".
+- **Not built.** The page still carries the note that names what is open.
+- One row per task, with all its rounds and agents on that row, and a note such as "3 rounds".
   The rounds note is the highest `metadata.round` on the row.
   A row with no round number has no rounds note.
-  A tagged row with no agent shows only its own bar.
   The tasks that share one `metadata.step` share one row.
   A task with no `step`, such as in an older log, has its own row.
-  A shared row draws the segments of all its tasks and the runs of all its agents, each in its place on the time axis.
   Its title is the latest subject of its `build` task.
   A row with no `build` task takes the latest subject of the task on it that was created first.
-- **Not built.** Rows sit in two groups.
+- **Not built.** A tagged row with no agent shows only its own bar.
+  A shared row draws the segments of all its tasks and the runs of all its agents, each in its place on the time axis.
+- Rows sit in two groups.
   The groups follow the order of creation.
   "Planning" holds the tasks with a `feature` stage that were created before the first tagged task with any other stage.
   The `feature` stages are `clarify` to `hand-over`.
@@ -529,9 +529,9 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   A row that joins tasks of both groups goes in the group of the task on it that was created first.
   A tagged task with a stage that is not a `feature` stage goes to "Build".
   A `feature` stage task created after the first build task goes to "Build" too.
-- **Not built.** The page shows these, with readability first:
+- **Not built.** A time axis with the rows, and a lane that shows when the orchestrator worked and when it waited on the owner.
+- The page shows these, with readability first:
   - Cards at the top with the busy time figures (orchestrator, working, review, total) and their notes from "Busy time summary".
-  - A time axis with the rows, and a lane that shows when the orchestrator worked and when it waited on the owner.
   - A table with one line per row: open time, working time, review time and rounds.
     Open time is the time the row's tasks are `in_progress`, from their segments, with overlaps counted once.
     Working time is the busy time of the agents on the row whose type is not a reviewer type, as "Busy time summary" counts it.
@@ -540,18 +540,20 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   - A short "How this was measured" section.
     It names the source, the spec-flow progress log, with the number of sessions, the time span and how each figure is counted.
     The project shows only by its folder name, never its full path.
-- **Not built.** The page follows the system's light or dark setting, with `prefers-color-scheme`.
-  In a window of about 600 px or less, row labels move above their bars, and the table scrolls sideways.
-- **Not built.** With no `feature` run in the log, there is no page, as for the Mermaid chart, and the command says so.
-- **Not built.** A log with no turn or wait events, such as one from plugin 0.4.0, still gives a page.
+- The page follows the system's light or dark setting, with `prefers-color-scheme`.
+  In a window of about 600 px or less, the table scrolls sideways.
+- **Not built.** In a window of about 600 px or less, row labels move above their bars.
+- With no `feature` run in the log, there is no page, as for the Mermaid chart, and the command says so.
+- A log with no turn or wait events, such as one from plugin 0.4.0, still gives a page.
   The page shows the working and review figures, the once-only figure and the wall clock length.
-  Orchestrator and total say "no data", and the turn and wait lane says that the log has no turn data.
+  Orchestrator and total say "no data".
   The Markdown summary keeps its own rule.
+- **Not built.** For such a log, the turn and wait lane says that the log has no turn data.
 - **Not built.** The page converts times to the viewer's local time zone when it opens, and names the zone.
   The file itself does not change.
-- **Not built.** The page holds no `Agent` call description and no project path.
+- The page holds no `Agent` call description and no project path.
   A subject is escaped, so project text cannot run as script.
-- **Not built.** `PROFILE-TEMPLATE.md` gets the `- Progress chart folder:` line, under "Progress log".
+- `PROFILE-TEMPLATE.md` has the `- Progress chart folder:` line, under "Progress log".
 
 #### Busy time summary
 
@@ -603,7 +605,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   - Unfinished work: a turn or an agent run has no end.
     The note says that the figures can leave out part of that work.
     For an agent run, it says that they can also include idle time.
-- **Not built.** The page also shows the run's wall clock length.
+- The page also shows the run's wall clock length.
   It shows "time with an agent running", where overlapping agent runs count once.
   The busy time figures keep their rule, so parallel agents still add up.
   The page says that the two kinds of figure differ, and why.
@@ -678,9 +680,9 @@ When the switch is on, the `progress-log` hook needs `jq`, and it writes only un
 Without `jq`, it logs nothing.
 The `progress-chart` script needs `jq` too.
 Without `jq`, the `documentation` agent makes no chart, and says so under "Skipped".
-**Not built.** The `progress-chart-html` script needs `jq` too.
+The `progress-chart-html` script needs `jq` too.
 Without `jq`, the `progress-chart` command prints an error and makes no page.
-The `documentation` agent makes no page, and says so under "Skipped".
+**Not built.** The `documentation` agent makes no page, and says so under "Skipped".
 
 Each contributor still runs `claude plugin install spec-flow@spec-flow` once, and trusts the folder.
 The project entry overrides a contributor's own `spec-flow` marketplace, such as a local clone, inside that project.

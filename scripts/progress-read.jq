@@ -72,7 +72,7 @@ def session($t0; $end):
   | {turns: ($turns | length),
      main: ($turns | clip | without(waits("main") + ($fg | clip))),
      runs: [$runs[] | select(.e >= $t0 and .s <= $end)
-       | {open, id, s, stamped_task_id, review: (.type | IN("spec-flow:code-review-strict", "spec-flow:ui-design-review",
+       | {open, stamped_task_id, session: ($l[0].session // ""), iv: ([.] | clip | .[0]), review: (.type | IN("spec-flow:code-review-strict", "spec-flow:ui-design-review",
             "code-review-strict", "ui-design-review")),
           busy: (waits("agent \(.id)") as $w | [.] | clip | without($w))}],
      partial: any($l[:$first][]; .k and .s <= $end and (.event | IN("session_start", "session_end") | not)),
@@ -104,19 +104,18 @@ def span_from:
   | [range(0; length) | select($all[.].event == "task_create" and $all[.].metadata.stage? == "clarify")] | last;
 
 # Takes the sorted lines. $from is the index of the first line in the span.
-# Returns numbers and flags; the caller writes the text.
+# Returns numbers and flags, with runs even when no turn is logged; the caller writes the text.
+# agent_time counts the moments with an agent running once.
 def summary($from; $t0; $end):
   to_entries | map(.value + {k: (.key >= $from)}) as $lines
   | [$lines | group_by(.session)[] | sort_by([.s, .i]) | session($t0; $end)] as $s
-  | if all($s[]; .turns == 0) then {nodata: true}
-    else
-      {nodata: false,
-       main: ([$s[].main] | add),
-       work: ([$s[].runs[] | select(.review | not) | .busy] | add // 0),
-       review: ([$s[].runs[] | select(.review) | .busy] | add // 0),
-       running: any($s[].runs[]; .open),
-       runs: [$s[].runs[]],
-       partial: any($s[]; .partial),
-       gap: any($s[]; .gap),
-       open: any($s[]; .open)}
-    end;
+  | {nodata: all($s[]; .turns == 0),
+     main: ([$s[].main] | add // 0),
+     work: ([$s[].runs[] | select(.review | not) | .busy] | add // 0),
+     review: ([$s[].runs[] | select(.review) | .busy] | add // 0),
+     agent_time: ([$s[].runs[].iv] | union),
+     running: any($s[].runs[]; .open),
+     runs: [$s[].runs[]],
+     partial: any($s[]; .partial),
+     gap: any($s[]; .gap),
+     open: any($s[]; .open)};
