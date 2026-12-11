@@ -276,11 +276,10 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   A folder moved in a way the docs do not describe, such as by `CLAUDE_CONFIG_DIR`, is outside the contract.
   Uninstalling the plugin from its last scope deletes the data folder, and the logs with it, unless `--keep-data` is given.
   A reader tolerates a key or an event it does not know.
-- **Not built.** The first reader is a Herdr mod in its own repository, apart from this plugin.
+- The first reader is a Herdr mod in its own repository, [herdr-spec-flow](https://github.com/mkrus/herdr-spec-flow).
   It reads the log on the agent's machine, through Herdr, and writes nothing.
   Its rules are in that repository, not here.
-- **Not built.** The link to the mod's repository, and a later kanban board view.
-  The gantt chart has its own rules in "Progress chart".
+- The gantt chart has its own rules in "Progress chart".
 - After the coordinator finds the request, it creates one task for every stage of the run.
   The pending tasks are the next steps.
   A skipped stage is set to completed, with "skipped" in its subject.
