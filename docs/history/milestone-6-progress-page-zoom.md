@@ -369,3 +369,91 @@ Step 2 builds on the classes of step 1.
 None.
 The owner settled the four questions of the first draft.
 They are: grep cases, `node --check` and hand runs only; no tick thinning while zoomed at 600 px or less; no two-finger touch pinch; and no case of a "Build" heading with no "Planning" above it.
+
+## Timeline
+
+```mermaid
+gantt
+    dateFormat YYYY-MM-DD HH:mm:ss
+    axisFormat %m-%d %H:%M
+    section Clarify the request
+    1h 17m 57s Clarify the request :t1, 2026-12-11 19:38:42, 2026-12-11 20:56:39
+    50s spec-flow clarification :a1, 2026-12-11 19:56:19, 2026-12-11 19:57:09
+    section Specify the rules
+    4m 53s Specify the rules :t2, 2026-12-11 20:56:39, 2026-12-11 21:01:32
+    43s spec-flow specification :a2, 2026-12-11 20:57:03, 2026-12-11 20:57:46
+    14s spec-flow specification :a3, 2026-12-11 21:01:14, 2026-12-11 21:01:28
+    section Review the spec round 3 (clean)
+    1m 55s Review the spec round 1 :t3, 2026-12-11 21:01:33, 2026-12-11 21:03:28
+    1m 23s Review the spec round 2 :t4, 2026-12-11 21:03:28, 2026-12-11 21:04:51
+    15s Review the spec round 3 :t5, 2026-12-11 21:04:51, 2026-12-11 21:05:06
+    41s spec-flow code-review-strict :a4, 2026-12-11 21:01:43, 2026-12-11 21:02:24
+    14s spec-flow specification :a5, 2026-12-11 21:03:10, 2026-12-11 21:03:24
+    17s spec-flow code-review-strict :a6, 2026-12-11 21:03:30, 2026-12-11 21:03:47
+    13s spec-flow specification :a7, 2026-12-11 21:04:35, 2026-12-11 21:04:48
+    10s spec-flow code-review-strict :a8, 2026-12-11 21:04:53, 2026-12-11 21:05:03
+    section Design the UI (skipped)
+    0s Design the UI (skipped) :t6, 2026-12-11 21:05:06, 2026-12-11 21:05:06
+    section Review the designs (skipped)
+    0s Review the designs (skipped) :t7, 2026-12-11 21:05:07, 2026-12-11 21:05:07
+    section Plan the milestone
+    7m 14s Plan the milestone :t8, 2026-12-11 21:05:12, 2026-12-11 21:12:26
+    4m 21s spec-flow planning :a9, 2026-12-11 21:05:20, 2026-12-11 21:09:41
+    25s spec-flow planning :a10, 2026-12-11 21:11:55, 2026-12-11 21:12:20
+    section Review the plan round 3 (clean)
+    4m 19s Review the plan round 1 :t9, 2026-12-11 21:12:27, 2026-12-11 21:16:46
+    39s Review the plan round 2 :t10, 2026-12-11 21:16:46, 2026-12-11 21:17:25
+    12s Review the plan round 3 :t11, 2026-12-11 21:17:25, 2026-12-11 21:17:37
+    2m 18s spec-flow code-review-strict :a11, 2026-12-11 21:12:37, 2026-12-11 21:14:55
+    1m 23s spec-flow planning :a12, 2026-12-11 21:15:18, 2026-12-11 21:16:41
+    20s spec-flow code-review-strict :a13, 2026-12-11 21:16:48, 2026-12-11 21:17:08
+    11s spec-flow planning :a14, 2026-12-11 21:17:12, 2026-12-11 21:17:23
+    8s spec-flow code-review-strict :a15, 2026-12-11 21:17:26, 2026-12-11 21:17:34
+    section Hand over the branch
+    9s Hand over the branch :t12, 2026-12-11 21:17:37, 2026-12-11 21:17:46
+    section Build step 1 phase rules and sticky axis
+    3m 4s Build step 1 phase rules and sticky axis :t13, 2026-12-11 21:39:27, 2026-12-11 21:42:31
+    2m 39s spec-flow coding :a16, 2026-12-11 21:39:33, 2026-12-11 21:42:12
+    section Review step 1 (clean at round 1)
+    47s Review step 1 round 1 :t14, 2026-12-11 21:42:32, 2026-12-11 21:43:19
+    45s spec-flow code-review-strict :a17, 2026-12-11 21:42:33, 2026-12-11 21:43:18
+    section Verify step 1 in a browser
+    1m 17s Verify step 1 in a browser :t15, 2026-12-11 21:43:20, 2026-12-11 21:44:37
+    section Report step 1 to the owner
+    4s Report step 1 to the owner :t16, 2026-12-11 21:44:38, 2026-12-11 21:44:42
+    section Build step 2 zoom overview strip and hint
+    2m 45s Build step 2 zoom overview strip and hint :t17, 2026-12-11 21:44:42, 2026-12-11 21:47:27
+    2m 22s spec-flow coding :a18, 2026-12-11 21:44:48, 2026-12-11 21:47:10
+    section Review step 2 (clean at round 3)
+    3m 52s Review step 2 round 1 :t18, 2026-12-11 21:47:28, 2026-12-11 21:51:20
+    1m 16s Review step 2 round 2 :t19, 2026-12-11 21:51:20, 2026-12-11 21:52:36
+    13s Review step 2 round 3 :t20, 2026-12-11 21:52:36, 2026-12-11 21:52:49
+    53s spec-flow code-review-strict :a19, 2026-12-11 21:47:30, 2026-12-11 21:48:23
+    43s spec-flow coding :a20, 2026-12-11 21:50:10, 2026-12-11 21:50:53
+    15s spec-flow code-review-strict :a21, 2026-12-11 21:51:23, 2026-12-11 21:51:38
+    24s spec-flow coding :a22, 2026-12-11 21:51:58, 2026-12-11 21:52:22
+    6s spec-flow code-review-strict :a23, 2026-12-11 21:52:39, 2026-12-11 21:52:45
+    section Verify step 2 in a browser (case 26 left to the owner)
+    40s Verify step 2 in a browser :t21, 2026-12-11 21:52:49, 2026-12-11 21:53:29
+    section Report step 2 to the owner
+    6s Report step 2 to the owner :t22, 2026-12-11 21:53:29, 2026-12-11 21:53:35
+    section Build step 3 docs and archive
+    7s Build step 3 docs and archive :t23, 2026-12-11 21:53:35, 2026-12-11 21:53:42
+    1s spec-flow documentation :a24, 2026-12-11 21:53:41, 2026-12-11 21:53:42
+    section Report the milestone to the owner
+    14m 17s Report the milestone to the owner :t24, 2026-12-11 21:39:25, 2026-12-11 21:53:42
+```
+Open at the end of the log: Build step 3 docs and archive, spec-flow documentation, Report the milestone to the owner.
+
+**Busy time** (model and tool time, not wall clock time):
+
+- Orchestrator: 15m 55s
+- Working: 14m 43s
+- Review: 5m 53s
+- Total: 36m 31s
+
+It counts everything in the span of this chart, later sessions and other work included.
+A wait at a permission prompt counts as busy time.
+
+Unfinished work: a turn or an agent run has no end, so the figures can leave out part of that work.
+For an agent run, they can also include idle time.
