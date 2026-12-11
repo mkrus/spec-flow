@@ -99,14 +99,18 @@ Two new files under `scripts/`, read by both chart scripts:
   These move out of `progress-chart.sh` as they are.
   The sourcing path comes from `BASH_SOURCE`, as `here` does now.
 - `progress-read.jq`, a `jq` module, loaded with `jq -L <scripts folder>` and `include`.
-  It holds `secs`, `dur`, `clean`, `tk`, `union`, `without`, `side`, `session`, `segs`, the agent bar pairing (as a function `bars`), the line filter and sort, the `$t0` finder, and a `summary` that returns numbers and flags.
+  It holds these functions: `secs`, `stamp`, `dur`, `clean`, `tk`, `union`, `without`, `side`, `session` and `segs`.
+  It also holds the agent bar pairing, as a function `bars`.
+  It also holds the line filter and sort, the `$t0` finder, and a `summary` that returns numbers and flags.
   The Mermaid script keeps only its chart text: `bar`, the sections and the text of the summary.
   The page script keeps only its rows, groups, table and HTML.
   No function is defined in two files.
 
 The shared `session` and `summary` take the span `[$t0, $end]` and clip on both sides.
 The Mermaid script passes its last kept line as `$end`, so its figures do not change.
-The overlap rule and the line filter get the upper bound too, and for the Mermaid script it holds for every line.
+The upper bound applies to the span clip, the overlap test and the notes.
+The line filter keeps the lines after `$end`, because they still pair starts with stops, turns with ends and waits with their next line.
+For the Mermaid script no line lies after `$end`, so nothing changes.
 
 **Shape.**
 The page script:
@@ -166,7 +170,9 @@ The span start `$t0` is that `ts`.
    It pairs a start with the next `subagent_stop` of the same session and agent id, or with `L` when there is none.
 6. Lines after `L` stay available for every pairing, so a start before `L` still finds its stop.
    Then every interval is clipped at `L`.
-   A stop of an agent on a row is one of the lines that make `L`, so a bar never ends after `L`.
+   An agent's row comes from the stamp on its `subagent_start`.
+   All its `subagent_start`, `subagent_stop` and `agent_call` lines count toward `L`, whatever stamp a stop or a call line carries, or none.
+   So a stop of an agent on a row is one of the lines that make `L`, and a bar never ends after `L`.
    A run of an agent with no row can have its stop after `L`.
    It is cut at `L`, and it is not open, so it adds no note.
    A run with no stop is open, and counts to the line the milestone 4 rules give, cut at `L`.
@@ -269,7 +275,9 @@ The agents of a row add up, parallel ones too.
 
 **Local time.**
 Every time is a `<time datetime="...Z">` with UTC text.
-The inline script rewrites the text with `toLocaleString`, with the date included when the span crosses a local midnight, and writes the zone name in the key.
+The inline script rewrites the text with `toLocaleString`.
+It includes the date when the span crosses a local midnight.
+It also writes the zone name in the key.
 The file is not changed.
 With scripts off, the key says "Times in UTC".
 
@@ -389,7 +397,9 @@ The command `/spec-flow:progress-chart` is new.
 ## Tests that must exist
 
 "Hook" cases go in `scripts/test-progress-log.sh`, "page" cases in `scripts/test-progress-chart-html.sh`.
-The page test builds fixture logs as `test-progress-chart.sh` does, and checks the page by `grep` on fixed strings, with a data attribute for each figure so a test needs no HTML parser.
+The page test builds fixture logs as `test-progress-chart.sh` does.
+It checks the page by `grep` on fixed strings.
+Each figure has a data attribute, so a test needs no HTML parser.
 Each figure is a `<td>` or `<b>` with a `data-` name, such as `data-f="orchestrator"`.
 
 | # | Rule | Test, kind |
@@ -418,7 +428,7 @@ Each figure is a `<td>` or `<b>` with a `data-` name, such as `data-f="orchestra
 | 22 | Cards | Exact orchestrator, working, review, total, wall clock and agent running figures on a fixture with one of each run type. Page |
 | 23 | Parallel agents | Two runs over the same 5 minutes: working 10 minutes, agent running 5. Page |
 | 24 | Clip on both sides | A turn, a run and a wait that cross `L` are cut at `L`. Work that starts after `L` counts nothing, and gives no note. Lines after `L` still pair: a run of an agent with no row that starts before `L` and stops after it is cut at `L`, is not open, and adds no note. A run with no stop is open. A bar of an agent on a row never ends after `L`. Page |
-| 25 | Shared code | Both scripts source and include the shared files. No `def` of `union`, `without`, `side`, `session`, `segs`, `bars`, `clean`, `dur` or `secs` is in either script, and each is defined once in `progress-read.jq`. On a fixture whose last line is in a tagged task, the four figures equal those of `progress-chart.sh`. Page |
+| 25 | Shared code | Both scripts source and include the shared files. No `def` of `union`, `without`, `side`, `session`, `segs`, `bars`, `clean`, `dur`, `secs`, `stamp` or `tk` is in either script, and each is defined once in `progress-read.jq`. On a fixture whose last line is in a tagged task, the four figures equal those of `progress-chart.sh`. Page |
 | 26 | Notes | Each of the four notes shows when its condition holds, and not otherwise, in the span `[$t0, L]`. Page |
 | 27 | Table | Open, working, review and rounds per row. Open time counts overlaps once. Agents on a shared row sum. Page |
 | 28 | The lane | The working intervals sum to the orchestrator card. Waits show as waiting. Page |
@@ -449,7 +459,8 @@ Cases 40 and 41 cover them by hand, and the owner can check the look after the m
 
 Tasks to create when building this milestone.
 Each step has these tasks, all with the step's `metadata.step`:
-a `build` task, a `review` task for the review loop, whose `metadata.step` the coordinator sets with one `TaskUpdate` after the loop creates it, a `verify` task for the hand runs when the step has them, and a `report` task.
+a `build` task, a `review` task for the review loop, a `verify` task for the hand runs when the step has them, and a `report` task.
+The coordinator sets the review task's `metadata.step` with one `TaskUpdate`, after the loop creates the task.
 
 | Step | `metadata.step` | Tasks (stage) |
 |---|---|---|
@@ -525,7 +536,8 @@ Step 1 touches only the hook, the planning agent and the README, but it is small
 
 - **Size against the request.**
   The rules are 126 lines.
-  The plan adds a script of about 300 lines of `jq` and HTML, two shared files, a test of about 500 lines, a skill, and edits to two agent files, the hook and the Mermaid script.
+  The plan adds a script of about 300 lines of `jq` and HTML, two shared files, a test of about 500 lines and a skill.
+It also edits two agent files, the hook and the Mermaid script.
   A cheaper design is a second function in `progress-chart.sh` that prints the page.
   That cannot hold the page's own rows and span, and it leaves the Mermaid script crowded.
   A cheaper page leaves out the shared rows and the lane.
