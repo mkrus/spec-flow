@@ -313,6 +313,9 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The rule is written in the milestone file.
   The `spec-flow:planning` agent writes a short "Progress" note in each milestone file.
   The note lists the tasks to create for each step, with their `metadata.stage` and `metadata.step`.
+  `repeated-code-review-and-fix` creates its own review task.
+  When the coordinator runs the loop for a build step, it then sends one `TaskUpdate` that sets that task's `metadata.step`.
+  The note says so, and the skill does not change.
   The coordinator reads the milestone file when it builds.
   The stage values of a build are `build`, `review`, `verify` and `report`.
   A new build report uses `report`, not `hand-over`.
@@ -457,13 +460,18 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The page is one self-contained file, with its CSS and JS inline and no network call.
   The same log gives the same file, so the test can check it.
   It reads the log as "Progress chart" says: the data folder, the project's session files and the span.
-  The Mermaid chart and its script stay as they are.
+  The Mermaid script and this script share their log-reading code in one shared file under `scripts/`.
+  That code covers the data folder, the session files, the span and the busy time figures.
+  The output of the Mermaid chart stays as it is.
 - **Not built.** The page goes to `<folder>/<project>-<time>.html`.
   The default folder is `charts/` in the plugin data folder, next to the `progress/` folder.
   A profile line under "Progress log" can change the folder, such as `- Progress chart folder: ~/charts`.
   The line names the folder that holds the pages itself, with no `charts/` added under it.
   With no line, the pages go to `<plugin data folder>/charts/`.
-  An absolute path, or one that starts with `~`, is used as it is.
+  An absolute path is used as it is.
+  Only a leading `~` or `~/` expands to the home folder.
+  A value such as `~name/x` is an error: the script stops and writes no page.
+  White space before the value is ignored.
   A relative path is relative to the project folder.
   When the folder cannot be made or written, the script stops with an error and writes no page.
   The script gets the project folder from its caller, and strips one trailing slash, as the Mermaid script does.
