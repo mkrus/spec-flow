@@ -21,7 +21,7 @@ out=$(printf '%s' "$input" | jq -r --arg stamp "$stamp" '
   def wait($event; $name): {event: $event, wait: $name, in_agent_id: .agent_id};
   walk(if . == "" then null else . end) |
   (.tool_input | obj) as $i | (.tool_response | obj) as $r
-  | (if ($i.metadata | type) == "object" then ($i.metadata | {stage, round} | clean) else {} end) as $m
+  | (if ($i.metadata | type) == "object" then ($i.metadata | {stage, round, step} | clean) else {} end) as $m
   | (if $m == {} then null else $m end) as $meta
   | (if .hook_event_name == "PostToolUse" then
       if $r.success == false then empty

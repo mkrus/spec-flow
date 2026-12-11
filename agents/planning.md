@@ -52,7 +52,7 @@ The brief gives:
    Read the profile's architecture and API docs where they apply.
 2. **Read a recent milestone file**, in the milestones folder or its archive, and follow its shape.
    If none exists, use these sections: the request, the problem, scope, not in this milestone,
-   the design by part, schema, the API, privacy, tests that must exist, delivery, risks, and open questions.
+   the design by part, schema, the API, privacy, tests that must exist, progress, delivery, risks, and open questions.
 3. **Design each part from the code.**
    Name the real files, routes and tables that change, and the new ones.
    Reuse an existing pattern where one exists, and say which.
@@ -72,6 +72,9 @@ The brief gives:
    Give each step its commit subject, its files and its tests.
    Put any seed or fixture data that a new screen needs in the step that adds the screen.
    End with a docs step for the documentation agent.
+   Write a short "Progress" note: for each step, the tasks to create, each with its `metadata.stage` and `metadata.step`.
+   A build uses the stages `build`, `review`, `verify` and `report`, and one `step` value per step, such as `s1`.
+   The review loop creates its own review task, so the note says the coordinator then sets that task's `metadata.step` with one `TaskUpdate`.
    Say which steps are independent enough for parallel strands, and why; most are not.
 6. **Step back.**
    Run the `spec-flow:step-back` checks against the whole plan.

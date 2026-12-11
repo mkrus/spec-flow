@@ -303,12 +303,12 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   It sets the task back to `in_progress` and goes on counting rounds, as round N+1, with no new task.
   The `feature` skill runs the reviewer directly, so `repeated-code-review-and-fix` always runs on its own.
   Each run of the loop creates its one review task, with its stage in the metadata.
-- **Not built.** `metadata` also holds the key `step`, a short string.
+- `metadata` also holds the key `step`, a short string.
   It joins the tasks of one build step.
   `metadata` holds the stage, the round and the step.
   The hook logs a `stage`, a `round` and a `step` with a value, and no other metadata key.
   A `task_update`'s `step` merges like the other keys.
-- **Not built.** When the coordinator builds a milestone, it tags each step's tasks with `metadata.step`.
+- When the coordinator builds a milestone, it tags each step's tasks with `metadata.step`.
   The tasks are the build, review and report tasks of that step, and they carry the same value.
   The rule is written in the milestone file.
   The `spec-flow:planning` agent writes a short "Progress" note in each milestone file.
@@ -322,8 +322,8 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 - The `feature` and `repeated-code-review-and-fix` skills change for the stage tasks.
 - The `init-profile` skill changes, and the `progress-log` skill is new.
   The nine agent files and `step-back` need no change for the log.
-- **Not built.** The `planning` agent changes: it writes the "Progress" note in each milestone file.
-  The `documentation` agent changes: it runs the `progress-chart-html` script and gives the page's path.
+- The `planning` agent changes: it writes the "Progress" note in each milestone file.
+- **Not built.** The `documentation` agent changes: it runs the `progress-chart-html` script and gives the page's path.
   The `progress-chart` skill is new.
   So "The nine agent files and `step-back` need no change for the log" is no longer true when these land.
   The coding agent changes that sentence.
