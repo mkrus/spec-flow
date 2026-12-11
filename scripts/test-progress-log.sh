@@ -146,14 +146,14 @@ for extra in '' ',"prompt_id":""'; do
   adds "$(hk UserPromptSubmit "$extra")"
   ok "no prompt-id $extra" "$(last "$keys")" "$bare"
 done
-for e in Stop StopFailure Interrupt; do
+for e in Stop StopFailure; do
   n=$(lines); run "$(hk $e '')"
   ok "turn-end $e" "$(lines):$(last .event)" "$((n + 1)):\"turn_end\""
   ok "turn-end $e keys" "$(last "$keys")" "$bare"
 done
 run "$(hk Stop ',"stop_hook_active":true,"last_assistant_message":"ok","background_tasks":[],"session_crons":[]')"
 ok stop-active "$(last '[.event,.stop_hook_active]')" '["turn_end",true]'
-for v in 'Stop false' 'Stop "true"' 'StopFailure true' 'Interrupt true'; do
+for v in 'Stop false' 'Stop "true"' 'StopFailure true'; do
   adds "$(hk ${v% *} ",\"stop_hook_active\":${v#* }")"
   ok "stop-active left out: $v" "$(last "$keys")" "$bare"
 done
@@ -196,7 +196,7 @@ ok nested-call "$(last '[.event,.agent_id,.in_agent_id]')" '["agent_call","a1","
 run "$(call '"status":"completed",' '')"; ok foreground "$(last '[.event,.foreground]')" '["agent_call",true]'
 run "$(call '"status":"async_launched",' '')"; ok background "$(last '[.event,has("foreground")]')" '["agent_call",false]'
 adds "$(call '' '')"; ok no-agent-status "$(last '[.event,has("foreground")]')" '["agent_call",false]'
-for e in UserPromptSubmit Stop StopFailure Interrupt; do
+for e in UserPromptSubmit Stop StopFailure; do
   n=$(lines); run "$(hk $e ',"agent_id":"a7","agent_type":"gp"')"; ok "$e in an agent" "$(lines)" "$n"
 done
 # Only a turn_start has the prompt id.
@@ -205,20 +205,20 @@ while IFS= read -r p; do
   adds "$p"; ok "no prompt-id on $(last .event)" "$(last 'has("prompt_id")')" false
 done < <(
   in_cases "$pid"
-  for e in Stop StopFailure Interrupt SessionStart SessionEnd; do hk $e "$pid"; done
+  for e in Stop StopFailure SessionStart SessionEnd; do hk $e "$pid"; done
   for e in SubagentStart SubagentStop; do hk $e ",\"agent_id\":\"a1\"$pid"; done
 )
 # Turn and wait events log no prompt, reply, message or tool input.
 secret='"prompt":"MARK-1","last_assistant_message":"MARK-2","error":"MARK-3","error_details":"MARK-4","tool_input":{"questions":[{"question":"MARK-5"}],"plan":"MARK-6"},"tool_response":{"answers":{"q":"MARK-7"},"plan":"MARK-8"},"message":"MARK-9","content":{"user":"MARK-10"},"requested_schema":{"title":"MARK-11"},"mcp_server_name":"MARK-12","url":"MARK-13","action":"accept","background_tasks":[{"description":"MARK-14"}]'
 new_events() {
-  for e in UserPromptSubmit Stop StopFailure Interrupt Elicitation ElicitationResult; do hk $e ",$secret"; done
+  for e in UserPromptSubmit Stop StopFailure Elicitation ElicitationResult; do hk $e ",$secret"; done
   for e in PreToolUse PostToolUse; do
     for w in AskUserQuestion ExitPlanMode; do hk $e ",\"tool_name\":\"$w\",$secret"; done
   done
 }
 n=$(lines)
 while IFS= read -r p; do run "$p"; done < <(new_events)
-ok privacy-all-logged "$(lines)" $((n + 10))
+ok privacy-all-logged "$(lines)" $((n + 9))
 ok privacy-new "$(grep -c MARK "$log")" 0
 # They leave the stamp alone, follow the switch and never block.
 run "$(tu 3 ',"status":"in_progress"')"

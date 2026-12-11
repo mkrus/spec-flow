@@ -42,7 +42,7 @@ out=$(printf '%s' "$input" | jq -r --arg stamp "$stamp" '
     elif .hook_event_name == "ElicitationResult" then wait("wait_end"; "Elicitation")
     elif .hook_event_name == "UserPromptSubmit" and .agent_id == null then
       {event: "turn_start", prompt_id: .prompt_id}
-    elif (.hook_event_name | IN("Stop", "StopFailure", "Interrupt")) and .agent_id == null then
+    elif (.hook_event_name | IN("Stop", "StopFailure")) and .agent_id == null then
       {event: "turn_end",
        stop_hook_active: (if .hook_event_name == "Stop" and .stop_hook_active == true then true else null end)}
     elif .hook_event_name == "SubagentStart" then

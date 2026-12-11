@@ -202,7 +202,6 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   `turn_start` comes from the `UserPromptSubmit` hook event.
   It has the key `prompt_id`, as the hook input gives it.
   `turn_end` comes from `Stop` or `StopFailure`.
-  **Not built.** It also comes from `Interrupt`.
   A turn event that fires in an agent writes no line.
   `turn_end` has the key `stop_hook_active`, set to true, only when the input of a `Stop` has it true.
   `wait_start` comes from `PreToolUse` for `AskUserQuestion` or `ExitPlanMode`, and from `Elicitation`.
@@ -242,17 +241,13 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   It ends at the next line of the same side: the main session, or the agent in `in_agent_id`.
   For an answered question or an approved plan, that line is its `wait_end`.
   An MCP form logs a `wait_end` when the owner accepts, declines or cancels it.
-  A rejected or dismissed question or plan logs no `wait_end`, so the next line ends it, such as the `turn_end` after `Esc`.
+  A rejected or dismissed question or plan logs no `wait_end`, so the next line ends it, such as the next `turn_start` after `Esc`.
   A wait with no later line on its side lasts as long as its turn or agent run counts.
-- **Not built.** The plugin's `hooks.json` gets the `Interrupt` hook only after a test with a Claude Code older than v2.1.335.
-  That version is the first with the hook.
-  The test passes when the older version loads the plugin and the other hooks still run.
-  It also needs the older version to show no warning or dialog about the `Interrupt` hook.
-  If the test fails, the plugin leaves the hook out.
+- The plugin has no `Interrupt` hook, which Claude Code has from v2.1.335.
+  v2.1.334 runs a plugin's other hooks, but logs a warning that `Interrupt` is an unknown hook event.
 - **Not built.** These events cannot show everything, as far as the Claude Code docs say; see https://code.claude.com/docs/en/hooks.
   The docs do not say that `UserPromptSubmit` fires when a background shell command wakes the session.
-  `Interrupt` does not fire while Claude Code exits, or when queued messages sent with `Ctrl+Enter` end the turn.
-  Without the `Interrupt` hook, `Esc` logs no `turn_end`.
+  `Esc` logs no `turn_end`.
   A hand-back with the same `prompt_id` can then join the stopped turn.
   The idle time before it counts as orchestrator time, with no "Approximate figures" note.
   When a `Stop` hook keeps a turn going, and no later `Stop` fires, the turn ends at the first `Stop`.
