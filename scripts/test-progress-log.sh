@@ -102,7 +102,7 @@ printf -- '- Progress log: on\n' > "$PD/.claude/agent-profile.md"
 echo "$st" | sed 's/"s1"/"sw"/' | env -u CLAUDE_PROJECT_DIR bash "$S"; ok unset-project-dir "$(ls "$D/progress" | grep -c '^sw')" 0
 echo "$st" | env -u CLAUDE_PLUGIN_DATA bash "$S"; ok no-data $? 0
 B=$T/bin; mkdir "$B"
-for t in cat mkdir mv rm; do ln -s "$(command -v $t)" "$B/$t"; done
+for t in cat grep mkdir mv rm; do ln -s "$(command -v $t)" "$B/$t"; done
 echo "$st" | sed 's/"s1"/"s4"/' | CLAUDE_PLUGIN_DATA=$T/nojq PATH=$B "$(command -v bash)" "$S"
 rc=$?; [ -e "$T/nojq" ] && nj=made || nj=none; ok no-jq "$rc:$nj" 0:none
 if [ "$(id -u)" != 0 ]; then
@@ -130,5 +130,104 @@ for ev in "$(ss startup)" "$(se clear)"; do
   if [ "$(id -u)" != 0 ]; then
     o=$(echo "$ev" | CLAUDE_PLUGIN_DATA=$T/ro bash "$S" 2>&1); ok "$name unwritable" "$?:$o" "0:"
   fi
+done
+# Turns and waits.
+hk() { echo '{"hook_event_name":"'$1'","session_id":"s1","transcript_path":"/t/s1.jsonl","cwd":"/p","permission_mode":"default"'"$2"'}'; }
+tool() { hk "$1" ',"tool_name":"'$2'","tool_input":{},"tool_response":{}'"$3"; }
+lines() { wc -l < "$log" | tr -d ' '; }
+# Without the count, a call that writes nothing passes on the line before it.
+adds() { local n; n=$(lines); run "$1"; ok "one line: ${1:0:60}" "$(lines)" $((n + 1)); }
+bare='"event,project,session,ts"'
+run "$(hk UserPromptSubmit ',"prompt":"hi"')"
+ok turn-start "$(last .event)" '"turn_start"'
+ok turn-start-keys "$(last "$keys")" "$bare"
+for e in Stop StopFailure Interrupt; do
+  n=$(lines); run "$(hk $e '')"
+  ok "turn-end $e" "$(lines):$(last .event)" "$((n + 1)):\"turn_end\""
+  ok "turn-end $e keys" "$(last "$keys")" "$bare"
+done
+run "$(hk Stop ',"stop_hook_active":true,"last_assistant_message":"ok","background_tasks":[],"session_crons":[]')"
+ok stop-active "$(last '[.event,.stop_hook_active]')" '["turn_end",true]'
+for v in 'Stop false' 'Stop "true"' 'StopFailure true' 'Interrupt true'; do
+  run "$(hk ${v% *} ",\"stop_hook_active\":${v#* }")"
+  ok "stop-active left out: $v" "$(last "$keys")" "$bare"
+done
+for w in AskUserQuestion ExitPlanMode; do
+  run "$(tool PreToolUse $w)"; ok "wait-start $w" "$(last '[.event,.wait]')" "[\"wait_start\",\"$w\"]"
+  ok "wait-start $w keys" "$(last "$keys")" '"event,project,session,ts,wait"'
+  run "$(tool PostToolUse $w)"; ok "wait-end $w" "$(last '[.event,.wait]')" "[\"wait_end\",\"$w\"]"
+  ok "wait-end $w keys" "$(last "$keys")" '"event,project,session,ts,wait"'
+done
+el=$(hk Elicitation ',"mcp_server_name":"srv","message":"m","mode":"form","requested_schema":{"type":"object"}')
+run "$el"; ok elicitation "$(last '[.event,.wait]')" '["wait_start","Elicitation"]'
+for a in accept decline cancel; do
+  adds "$(hk ElicitationResult ",\"mcp_server_name\":\"srv\",\"action\":\"$a\",\"mode\":\"form\"")"
+  ok "elicitation-result $a" "$(last '[.event,.wait]')" '["wait_end","Elicitation"]'
+done
+for t in Bash Agent TaskCreate; do
+  n=$(lines); run "$(tool PreToolUse $t)"; ok "pre $t writes nothing" "$(lines)" "$n"
+done
+# in_agent_id: the agent that the hook fired in.
+in_cases() {
+  tool PostToolUse TaskCreate "$1"
+  tool PostToolUse TaskUpdate "$1"
+  tool PostToolUse Agent "$1"
+  tool PreToolUse AskUserQuestion "$1"
+  tool PostToolUse ExitPlanMode "$1"
+  hk Elicitation "$1"
+  hk ElicitationResult "$1"
+}
+while IFS= read -r p; do
+  adds "$p"; ok "in-agent $(last .event)" "$(last .in_agent_id)" '"a7"'
+done < <(in_cases ',"agent_id":"a7","agent_type":"gp"')
+for extra in '' ',"agent_id":""'; do
+  while IFS= read -r p; do
+    adds "$p"; ok "no in-agent $(last .event) $extra" "$(last 'has("in_agent_id")')" false
+  done < <(in_cases "$extra")
+done
+call() { hk PostToolUse ',"tool_name":"Agent","tool_input":{"description":"probe","subagent_type":"gp","prompt":"p"},"tool_response":{'"$1"'"agentId":"a1"}'"$2"; }
+run "$(call '' ',"agent_id":"a7","agent_type":"gp"')"
+ok nested-call "$(last '[.event,.agent_id,.in_agent_id]')" '["agent_call","a1","a7"]'
+run "$(call '"status":"completed",' '')"; ok foreground "$(last '[.event,.foreground]')" '["agent_call",true]'
+run "$(call '"status":"async_launched",' '')"; ok background "$(last '[.event,has("foreground")]')" '["agent_call",false]'
+run "$(call '' '')"; ok no-agent-status "$(last '[.event,has("foreground")]')" '["agent_call",false]'
+for e in UserPromptSubmit Stop StopFailure Interrupt; do
+  n=$(lines); run "$(hk $e ',"agent_id":"a7","agent_type":"gp"')"; ok "$e in an agent" "$(lines)" "$n"
+done
+# Turn and wait events log no prompt, reply, message or tool input.
+secret='"prompt":"MARK-1","last_assistant_message":"MARK-2","error":"MARK-3","error_details":"MARK-4","tool_input":{"questions":[{"question":"MARK-5"}],"plan":"MARK-6"},"tool_response":{"answers":{"q":"MARK-7"},"plan":"MARK-8"},"message":"MARK-9","content":{"user":"MARK-10"},"requested_schema":{"title":"MARK-11"},"mcp_server_name":"MARK-12","url":"MARK-13","action":"accept","background_tasks":[{"description":"MARK-14"}]'
+new_events() {
+  for e in UserPromptSubmit Stop StopFailure Interrupt Elicitation ElicitationResult; do hk $e ",$secret$1"; done
+  for e in PreToolUse PostToolUse; do
+    for w in AskUserQuestion ExitPlanMode; do hk $e ",\"tool_name\":\"$w\",$secret$1"; done
+  done
+}
+n=$(lines)
+while IFS= read -r p; do run "$p"; done < <(new_events '')
+ok privacy-all-logged "$(lines)" $((n + 10))
+ok privacy-new "$(grep -c MARK "$log")" 0
+# They leave the stamp alone, follow the switch and never block.
+run "$(tu 3 ',"status":"in_progress"')"
+while IFS= read -r p; do
+  name=$(echo "$p" | jq -r '.hook_event_name + " " + (.tool_name // "")')
+  run "$p"
+  ok "$name no-stamp" "$(last 'has("stamped_task_id")')" false
+  ok "$name state-kept" "$(cat "$D/progress/s1.state" 2>&1)" 3
+  printf -- '- Progress log: off\n' > "$PD/.claude/agent-profile.md"
+  rm -rf "$D/progress/sw"*; run "$(echo "$p" | sed 's/"s1"/"sw"/')"
+  ok "$name off" "$(ls "$D/progress" | grep -c '^sw')" 0
+  printf -- '- Progress log: on\n' > "$PD/.claude/agent-profile.md"
+  o=$(echo "$p" | CLAUDE_PLUGIN_DATA=$T/nojq PATH=$B "$(command -v bash)" "$S" 2>&1); rc=$?
+  [ -e "$T/nojq" ] && nj=made || nj=none; ok "$name no-jq" "$rc:$o:$nj" 0::none
+done < <(new_events '')
+# hooks.json: no hook runs on every tool call.
+H="$(dirname "$S")/../hooks/hooks.json"
+hj() { ok "hooks $1" "$(jq -c "$2" "$H" 2>&1)" "$3"; }
+hj exact-tool-names '[.hooks.PreToolUse[], .hooks.PostToolUse[]] | all((.matcher // "") | test("^[A-Za-z]+([|][A-Za-z]+)*$"))' true
+hj one-command '[.hooks[][].hooks[] | [.type, .command, .timeout]] | unique' '[["command","bash \"${CLAUDE_PLUGIN_ROOT}/scripts/progress-log.sh\"",5]]'
+hj pre-tools '[.hooks.PreToolUse[].matcher]' '["AskUserQuestion|ExitPlanMode"]'
+hj post-tools '[.hooks.PostToolUse[].matcher]' '["TaskCreate|TaskUpdate|Agent|AskUserQuestion|ExitPlanMode"]'
+for e in UserPromptSubmit Stop StopFailure Elicitation ElicitationResult; do
+  hj "$e" "[.hooks.$e[] | has(\"matcher\")]" '[false]'
 done
 [ $fail = 0 ] && echo "all passed"; exit $fail

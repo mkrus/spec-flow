@@ -26,7 +26,7 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 | Skill | `step-back` | Weighs whether the current work is still worth it, and reports options to the owner. |
 | Skill | `init-profile` | Drafts a project's `.claude/agent-profile.md` from its repository. |
 | Skill | `progress-log` | Turns the progress log on or off, and shows its state. |
-| Hook | `progress-log` | Appends one JSON line per task, agent or session event to the plugin data folder. Off by default; the profile's `- Progress log:` line turns it on. |
+| Hook | `progress-log` | Appends one JSON line per task, agent, session, turn or wait event to the plugin data folder. Off by default; the profile's `- Progress log:` line turns it on. |
 | Script | `progress-chart` | Builds the Mermaid gantt chart of a run from the progress log. The `documentation` agent runs it. |
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
@@ -98,10 +98,12 @@ The coordinator decides, and says which stages it skipped.
 When the switch is on, the plugin records where a run is, so the owner can follow it and a later viewer can plot it.
 The switch rules are in "Switch" at the end of this section.
 The task list stays the single source.
-The log mirrors the task list and adds the agent events.
+The log mirrors the task list and adds the agent, session, turn and wait events.
 
 - A plugin hook, a shell script, appends one JSON line per event.
-  The events are the `TaskCreate`, `TaskUpdate` and `Agent` tools, and `SubagentStart`, `SubagentStop`, `SessionStart` and `SessionEnd`.
+  The events are the calls of the `TaskCreate`, `TaskUpdate`, `Agent`, `AskUserQuestion` and `ExitPlanMode` tools.
+  They are also `SubagentStart`, `SubagentStop`, `SessionStart` and `SessionEnd`,
+  and `UserPromptSubmit`, `Stop`, `StopFailure`, `Elicitation` and `ElicitationResult`.
   The hook starts in every project that installs the plugin.
   It reads the switch on each event, and logs only where the switch is on.
   When the switch is on, it logs every session there, not only spec-flow runs.
@@ -120,8 +122,9 @@ The log mirrors the task list and adds the agent events.
   A key is left out when the event has no value for it.
   Every line has `ts`, `session`, `project` and `event`.
   The task keys are `task_id`, `subject`, `status` and `metadata`.
-  The agent keys are `agent_id`, `agent_type`, `description` and `stamped_task_id`.
+  The agent keys are `agent_id`, `agent_type`, `description`, `stamped_task_id`, `in_agent_id` and `foreground`.
   The session keys are `source` and `reason`.
+  The turn key is `stop_hook_active`, and the wait key is `wait`.
   `ts` is the time in ISO 8601 UTC, such as `2026-01-31T14:05:09Z`.
   `project` is the project folder.
   `metadata` holds the stage and the round.
@@ -136,7 +139,8 @@ The log mirrors the task list and adds the agent events.
   A reader tolerates both: a null key, and a deleted key that the log never shows.
   `description` is the `Agent` call's description, and never a task's description.
   `agent_type` is the agent's name, such as `spec-flow:specification`.
-  `event` is one of `task_create`, `task_update`, `agent_call`, `subagent_start`, `subagent_stop`, `session_start` or `session_end`.
+  `event` is one of `task_create`, `task_update`, `agent_call`, `subagent_start`, `subagent_stop`, `session_start`, `session_end`,
+  `turn_start`, `turn_end`, `wait_start` or `wait_end`.
   The hook logs the metadata of both `TaskCreate` and `TaskUpdate`.
   The hook takes a created task's id from the tool's result.
   A `task_update` takes `task_id` from the tool input.
@@ -188,21 +192,23 @@ The log mirrors the task list and adds the agent events.
   It makes the rule "A key is left out when the event has no value for it" true.
 - `ts`, `session`, `project` and `event` are never empty.
   The hook writes nothing when `CLAUDE_PROJECT_DIR` is empty, or when the session id is empty or fails `^[A-Za-z0-9_-]+$`.
-- **Not built.** The hook also logs when a turn of the main session starts and ends, and when a wait on the owner starts and ends.
+- The hook also logs when a turn of the main session starts and ends, and when a wait on the owner starts and ends.
   Such a wait is a question (`AskUserQuestion`), a plan approval (`ExitPlanMode`) or an MCP input form (`Elicitation`).
   The "Busy time summary" in "Progress chart" needs these events.
   They follow the switch like every other event, and their hooks start in every project that installs the plugin.
   No new hook runs on every tool call.
-- **Not built.** The log contract gets four events.
+- Four events record turns and waits.
   `turn_start` comes from the `UserPromptSubmit` hook event, and has no key of its own.
-  `turn_end` comes from `Stop`, `StopFailure` or `Interrupt`.
-  It has the key `stop_hook_active`, set to true, only when the input of a `Stop` has it true.
+  `turn_end` comes from `Stop` or `StopFailure`.
+  **Not built.** It also comes from `Interrupt`.
+  A turn event that fires in an agent writes no line.
+  `turn_end` has the key `stop_hook_active`, set to true, only when the input of a `Stop` has it true.
   `wait_start` comes from `PreToolUse` for `AskUserQuestion` or `ExitPlanMode`, and from `Elicitation`.
   `wait_end` comes from `PostToolUse` for those two tools, and from `ElicitationResult`.
   Both wait events have the key `wait`: `AskUserQuestion`, `ExitPlanMode` or `Elicitation`.
   `wait_start` is an exception to "The hook logs no event for a failed tool call".
   It is logged before the call runs, so a call that is then rejected or fails has one too.
-- **Not built.** The log contract also gets two keys.
+- Two more keys say where a line comes from, and how an agent ran.
   `in_agent_id` is the id of the agent that the hook fired in, and is left out in the main session.
   It is on `task_create`, `task_update`, `agent_call`, `wait_start` and `wait_end`.
   So a wait with `in_agent_id` belongs to that agent.
@@ -211,7 +217,7 @@ The log mirrors the task list and adds the agent events.
   It is also a task, `agent_call` or wait line without `in_agent_id`, so a main session's `agent_call` counts as one.
   An agent's lines are its `subagent_start`, its `subagent_stop` and the lines with its id in `in_agent_id`.
   `session_start` and `session_end` are neither.
-- **Not built.** The new events never log a prompt, a reply or a tool's input.
+- The turn and wait events never log a prompt, a reply or a tool's input.
 - **Not built.** Turns, agent runs and waits are read one session at a time.
   Every "next", "first", "before" and "between" in their rules means within one session.
 - **Not built.** A turn starts at a `turn_start`.
@@ -346,9 +352,7 @@ The log mirrors the task list and adds the agent events.
   With the log not on, there is no chart, and the agent says so under "Skipped" in its report.
 - A shell script in `scripts/` builds the chart, and has its own test.
   The `documentation` agent runs it.
-  The log contract does not change.
-  **Not built.** The "Busy time summary" below changes the contract, as "Progress log" states.
-  Its build replaces the sentence "The log contract does not change".
+  The busy time summary needs the events and keys in "Progress log".
 - The script finds the data folder as follows.
   It uses `CLAUDE_PLUGIN_DATA` when set.
   Otherwise it uses the contract's lookup: `<plugins root>/data/<id>/`, with the plugins root from `CLAUDE_CODE_PLUGIN_CACHE_DIR`, else `~/.claude/plugins`.
