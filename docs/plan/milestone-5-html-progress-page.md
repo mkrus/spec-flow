@@ -1,0 +1,492 @@
+# Milestone 5: The HTML progress page
+
+## The request
+
+The owner finds a hand-built chart page easier to read than the Mermaid chart.
+The page is from another project.
+It has cards with the key figures, one row per stage with the agent runs drawn on it, a table of numbers, and a note on how the times were measured.
+
+The rules are in `README.md`, marked **Not built**, in "What it contains", "The project profile", "Progress log", "Progress chart" (the new "HTML progress page") and "Busy time summary", and in "Install".
+The spec commit is `c44cfcf`.
+There is no issue, no decision record and no UI design, because the profile's "UI" is "none".
+
+## The problem
+
+- The Mermaid chart shows every task as its own section, in a code block, with no totals beside it.
+- It cannot group a build step, which has a build task, review rounds and a report, on one row.
+- It cannot show a table of times, a light or dark theme, or a narrow layout.
+- It needs a renderer.
+  A file in a browser needs nothing.
+- The log has no key that joins the tasks of one build step.
+
+## Scope
+
+- `scripts/progress-log.sh` and `scripts/test-progress-log.sh`: the hook logs `metadata.step`.
+- `agents/planning.md`: the "Progress" note in each milestone file.
+- `scripts/progress-chart-html.sh` (new) and `scripts/test-progress-chart-html.sh` (new): the page and its test.
+- `skills/progress-chart/SKILL.md` (new): the command `/spec-flow:progress-chart`.
+- `agents/documentation.md`: run the script, give the page's path.
+- `PROFILE-TEMPLATE.md`: the `- Progress chart folder:` line.
+- `README.md`: drop the **Not built** markers as each part lands, and fix the sentence on the nine agent files.
+- `.claude-plugin/plugin.json`: version 0.6.0 to 0.7.0, as milestones 3 and 4 did.
+
+## Not in this milestone
+
+- Any change to `scripts/progress-chart.sh`, its output or its exit codes.
+  This holds if open question 1 is answered "copy".
+- Any change to the hook's events or to the Mermaid summary.
+- A server, a hosted dashboard, or any network call from the page.
+- Interactive features beyond a native hover tip and the time zone conversion.
+- A change to `init-profile`, which keeps asking only about the log and the chart switch.
+- A rerun of the page in the `documentation` agent's chart-only rerun.
+  The rules say the agent makes the page at milestone end only.
+- The Herdr mod and the kanban view.
+
+## Design by part
+
+### Part A: the `step` key (`progress-log.sh`)
+
+The hook picks `{stage, round}` from `tool_input.metadata` in one `jq` line.
+Change it to pick `{stage, round, step}`.
+The existing `clean` step drops a missing or empty value, as it does for the other two.
+No other metadata key reaches the log.
+The change reaches `task_create` and `task_update` alike.
+
+Reading rules for the page script:
+
+- A task's `stage`, `round` and `step` come from its `task_create` and `task_update` lines, merged in log order, so the latest value wins.
+- The hook cannot log a deletion, because `clean` drops a null.
+  So a key, once set, stays.
+
+### Part B: the "Progress" note (`agents/planning.md`)
+
+The planning agent writes a short "Progress" note in each milestone file.
+The note lists, for each delivery step, the tasks to create, each with `metadata.stage` and `metadata.step`.
+Stage values of a build: `build`, `review`, `verify`, `report`.
+The `step` value is a short string, one per delivery step, such as `s1`.
+This file has such a note, below.
+
+`planning.md` loads on every run, so the change is two or three lines in step 5, "Plan the delivery".
+It also adds "Progress" to the fallback section list in step 2.
+
+The coordinator reads the note when it builds, and creates the tasks.
+The coordinator's own rules are outside this plugin, so nothing else changes here.
+See open question 2 for the review loop's task.
+
+### Part C: the page script (`scripts/progress-chart-html.sh`)
+
+Call form: `progress-chart-html.sh <project-folder>`.
+It prints the page's path and exits 0.
+
+| Exit | Meaning |
+|---|---|
+| 0 | The page is written, and its path is the only line on stdout |
+| 2 | Bad call, no `jq`, a folder that cannot be made or written, or two different folder lines |
+| 3 | No log data, or no `clarify` task, as `progress-chart.sh` says |
+
+Exit 2 for a folder error keeps the `documentation` agent's rule: "On exit 2 or 3, put the stderr line under Skipped."
+The script writes nothing on exit 2 or 3.
+
+**Shape.**
+Same shell and `jq` as `progress-chart.sh`:
+
+1. Parse the argument, strip one trailing slash, check `jq`.
+2. Find the data folder with the same code as `progress-chart.sh`: `CLAUDE_PLUGIN_DATA`, else the plugin id and the plugins root.
+3. Read the folder line from `<project>/.claude/agent-profile.md`.
+4. Read the log, build the model in one `jq` program, and print the whole page from the same program.
+5. Write the page to a temp file in the folder, then `mv` it over the target.
+
+The page is rendered as static HTML by `jq`, with positions as percentages of the span.
+A small inline script only converts times.
+This keeps escaping in one place, and the page works with scripts off, in UTC.
+There is no `now`, no random value and no sort that depends on the locale, so the same log gives the same file.
+
+**The folder.**
+
+- Default: `<data folder>/charts/`.
+- A line counts when it starts with exactly `- Progress chart folder: `, anywhere in the file, case-sensitive.
+  Trailing white space is ignored, and an empty value counts as no line.
+- Two or more lines of different values: stop with exit 2, naming the lines.
+  Lines of the same value are one line.
+- An absolute path, or one that starts with `~`, is used as it is.
+  `~` and `~/...` expand to `$HOME`.
+  A relative path is relative to the project folder.
+- `mkdir -p`, then a write test by the `mv`.
+  On failure, exit 2 with a message, and leave no page.
+- See open question 3 for `~name` and for a value with leading white space.
+
+**The file name.**
+`<project>-<time>.html`.
+
+- `<project>` is the last part of the project folder, each character other than a letter, digit, `_` or `-` replaced by `-`.
+- `<time>` is the `ts` of the `clarify` `task_create` that opens the span, in UTC, as `YYYYMMDDTHHMMSSZ`.
+- The target is the same for the same run, so a second run replaces the page.
+
+**Reading the log.**
+The same as `progress-chart.sh`: lines of the project, from all session files, sorted by time and file order, from the last `clarify` create.
+The span start `$t0` is that `ts`.
+
+**The run, the rows and the end.**
+
+1. A task is `session|task_id`.
+   Take its creates, in log order, and its merged `stage` and `step`.
+2. Keep the tasks with a `stage`.
+   Tasks with no stage, and agents not stamped to a kept task, are left out of the rows.
+   An agent stamped to a task with no stage, or to a task not in the log, has no row and no bar.
+3. The last line of the run `L` is the latest `ts` over these lines: the lines of the kept tasks, and the `subagent_start`, `subagent_stop` and `agent_call` lines of agents stamped to a kept task.
+   Every segment end, every bar end and every open end is a `ts` of one of these lines, or is `L`.
+   So the run ends at `L`, and the span is `[$t0, L]`.
+4. Segments use the `segs` function of the Mermaid script, with `$end` set to `L`.
+   An open segment ends at `L`.
+5. An agent bar uses the Mermaid pairing: the next `subagent_stop` of the same session and agent id, or `L` when there is none.
+6. Rows: tasks with one `step` share a row.
+   A task with no step has its own row.
+   A row's title is the latest subject of its first created `build` task.
+   With no `build` task, it is the latest subject of the task on it that was created first.
+7. Rounds note: the highest `metadata.round` over the lines of the row's tasks, shown as "N rounds".
+   No round number, no note.
+8. Groups, in order of creation.
+   The feature stages are `clarify`, `specify`, `review-spec`, `design`, `review-design`, `plan`, `review-plan`, `hand-over`.
+   Find the first created kept task with a stage that is not a feature stage.
+   A kept task created before it, with a feature stage, is "Planning".
+   Every other kept task is "Build".
+   A row goes in the group of the task on it that was created first.
+
+**The figures.**
+These are the rules of `progress-chart.sh` ("Part C" of milestone 4), with the span `[$t0, L]` and three changes:
+
+- Every interval is clipped on both sides, to `$t0` and to `L`.
+  The Mermaid script clips only at `$t0`, because its span ends at the last kept line.
+- A turn, run or wait overlaps the span when its counted end is at or after `$t0` and its start is before `L`.
+  Notes look only at those, and at lines in `[$t0, L]`.
+- The functions return numbers and flags, not text.
+  Each run carries its `stamped_task_id`, so a run can be matched to a row.
+
+Cards at the top:
+
+| Card | Value |
+|---|---|
+| Orchestrator | the orchestrator figure, or "no data" |
+| Working | the working figure |
+| Review | the review figure |
+| Total | the sum of the three, or "no data" when the orchestrator has none |
+| Wall clock | `L - $t0` |
+| Agent running | the union of all agent runs in the span, so parallel runs count once |
+
+An agent with no row still counts in the working, review and agent running figures when its run lies in the span.
+The page says that the first four figures add parallel runs, and the last one does not.
+The notes of "Busy time summary" go under the cards, with the same four conditions.
+"No data" is a card value on this page, not a replacement of the other figures.
+Working and review need no turn, so they show with a log from plugin 0.4.0.
+
+**The table.**
+One line per row, in the order of the rows, with its group:
+
+| Column | Value |
+|---|---|
+| Row | the title |
+| Open | the union of the segments of the row's tasks |
+| Working | the sum of `busy` over the row's runs of a non-reviewer type |
+| Review | the same for the four reviewer types |
+| Rounds | the rounds note, or empty |
+
+A run belongs to a row by `stamped_task_id`.
+`busy` is a run without its agent's waits, clipped to the span, as in milestone 4.
+The agents of a row add up, parallel ones too.
+
+**The timeline.**
+
+- An axis from `$t0` to `L`, with ticks at a round step (1, 2, 5, 10, 15, 30 minutes, 1, 2, 6 hours) that gives about 6 ticks.
+- A lane for the orchestrator: the intervals of the orchestrator figure as "working", and the main session's waits, clipped to the span, as "waiting on the owner".
+  The lane sums to the card.
+  With no turn in the span, the lane holds one line: "The log has no turn data."
+- Group headers "Planning" and "Build".
+- One row per row: a thin bar for each segment, a taller bar for each agent run, coloured as writing or reviewing, and the rounds note.
+  The reviewer types are the four of milestone 4.
+- A native `title` attribute on each bar gives its label, start and length, escaped.
+- Open bars have a hatched fill, and the page names what is open in a note, as the Mermaid chart does under its block.
+
+**Look.**
+
+- CSS variables on `:root`, light by default, and a `prefers-color-scheme: dark` block that sets them again.
+  No hosted variable and no `dash.*` call: the owner's model used both, and a local file has neither.
+- Layout from the model, read as a guide: cards, then the timeline card with a key, then the table, then "How this was measured".
+- At 600 px wide or less, each row label sits above its bar, and the table scrolls sideways.
+- Write and review colours differ by more than colour: the review bar has a stripe, so a colour-blind reader can tell them.
+  This is a planning choice, not in the spec; see Risks.
+
+**Local time.**
+Every time is a `<time datetime="...Z">` with UTC text.
+The inline script rewrites the text with `toLocaleTimeString`, and writes the zone name in the key.
+The file is not changed.
+With scripts off, the key says "Times in UTC".
+
+**How this was measured.**
+A short section with the source ("the spec-flow progress log"), the number of sessions in the span, the span, and one line for each figure.
+The project is the folder name only.
+
+**Safety.**
+
+- Every subject and label goes through one `esc` function: `&`, `<`, `>`, `"` and `'`.
+  Nothing from the log goes into the script block, an attribute without `esc`, or a style.
+- The script block holds no log data.
+  It reads times from the `<time>` attributes.
+- A `<meta http-equiv="Content-Security-Policy">` with `default-src 'none'`, inline style and inline script, so a bug cannot load a remote file.
+- The page holds no `description` of an `Agent` call, and no project path.
+
+**No feature run.**
+No `clarify` create gives exit 3, as the Mermaid script does, and no page.
+
+### Part D: the command (`skills/progress-chart/SKILL.md`)
+
+A new skill, `disable-model-invocation: true`, like `progress-log`.
+Its steps:
+
+1. Find the project folder: `git rev-parse --show-toplevel`, or the current folder when that fails.
+2. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/progress-chart-html.sh" "<folder>"`.
+3. On exit 2 or 3, show the stderr line and stop.
+   On exit 0, show the path, and run `open` on macOS or `xdg-open` on Linux; with neither, show only the path.
+4. Do not read the profile for the switches: the command works with the chart option on or off.
+   The script reads the folder line itself.
+
+The `${CLAUDE_PLUGIN_ROOT}` name in a skill file is as the `documentation` agent uses it in its file.
+A hand run checks that it holds in a skill, with `--plugin-dir`.
+
+### Part E: the `documentation` agent
+
+Step 5 of `agents/documentation.md`, after the Mermaid chart:
+
+- Run the page script under the chart's conditions: the log on and the chart on, trailing white space ignored.
+- On exit 2 or 3, put the stderr line under "Skipped".
+  On any other exit, stop and report.
+- Without `jq`, the chart script already ends in "Skipped".
+  The page says the same.
+- Add the page's path to the report, as a field "Page".
+- The page goes to its folder in every case, with an issue or without one.
+  The agent writes no file in the repository for it.
+
+The file loads on every run, so keep the change to about six lines.
+
+### Part F: the other text
+
+- `PROFILE-TEMPLATE.md`, "Progress log": the line `- Progress chart folder:`, with a short sentence.
+  See Flags: a new line in the template, which every project profile lacks.
+  A missing line means the default, and is not a gap.
+- `README.md`: the markers, as the Delivery lists.
+  The sentence "The nine agent files and `step-back` need no change for the log" is replaced at step 4.
+- `.claude-plugin/plugin.json`: 0.7.0, in step 4.
+
+## Schema
+
+The log contract gains one metadata key, `step`, on `task_create` and `task_update`.
+There is no migration.
+Old lines stay valid, and a reader tolerates a missing key.
+In an old log, every task has its own row.
+
+## The API
+
+No public API.
+The log is the contract, and this milestone adds `metadata.step`.
+The new script has a call form and exit codes, set above.
+`progress-chart.sh` keeps its own.
+The command `/spec-flow:progress-chart` is new.
+
+## Privacy
+
+- The page holds subjects, stages, round counts, times and agent types, and the project's folder name.
+  It holds no `Agent` call description and no project path.
+- A task subject can hold project text.
+  The page is a local file in the plugin data folder by default.
+  A folder line can put it elsewhere, such as a shared folder, and the owner chooses that.
+- `step` is a short label chosen by the coordinator.
+  The hook logs it as given, as it logs `stage`.
+- The test fixtures are invented.
+  No real log goes into the repository.
+
+## Tests that must exist
+
+"Hook" cases go in `scripts/test-progress-log.sh`, "page" cases in `scripts/test-progress-chart-html.sh`.
+The page test builds fixture logs as `test-progress-chart.sh` does, and checks the page by `grep` on fixed strings, with a data attribute for each figure so a test needs no HTML parser.
+Each figure is a `<td>` or `<b>` with a `data-` name, such as `data-f="orchestrator"`.
+
+| # | Rule | Test, kind |
+|---|---|---|
+| 1 | `step` is logged | `TaskCreate` and `TaskUpdate` with `metadata.step` give it. `""`, a missing key and null leave it out. Other metadata keys stay out. Hook |
+| 2 | Merge order | A create with `step` `a` and an update with `b`: the page reads `b`. Page |
+| 3 | Self-contained | The page has no `http:`, `https:`, `src=`, `href=`, `url(`, `@import`, `fetch`, `eval` or `innerHTML`. It has the CSP meta. Page |
+| 4 | Same log, same file | Two runs give identical files, and the same path. Page |
+| 5 | Path printed | Stdout is one line: the path. The file exists. Page |
+| 6 | Default folder | No line: the page is in `<data>/charts/`. Page |
+| 7 | Folder line | Absolute path, `~/x` (with `HOME` set to a fixture), and a relative path (relative to the project folder). Page |
+| 8 | Line matching | A line with another prefix, a different case, an empty value, and a value with trailing white space. Only the right one counts. Page |
+| 9 | Two folder lines | Different values: exit 2, the lines named, no page. Same value twice: no error. Page |
+| 10 | Folder cannot be made | A path under a file: exit 2, no page, no temp file left. Page |
+| 11 | File name | The project name with odd characters; the time from the `clarify` create, in UTC. Two projects with the same name give two files. Page |
+| 12 | Replace | A second run replaces the file, and leaves one page for the run. Page |
+| 13 | The run's span | Work after the last tagged line adds nothing: the wall clock, the figures and the axis stop at `L`. Page |
+| 14 | `L` and open bars | An open segment and an open agent run end at `L`, not at the last line of the log, and not at their own last line. Page |
+| 15 | Which tasks get a row | A task with no stage gets no row. An agent with no stamp, one stamped to a task with no stage, and one stamped to a missing task get no row and no bar. Page |
+| 16 | Agents without a row count | Such an agent in the span is in the working or review figure. Page |
+| 17 | Row end | The end of a task is its last segment's end. Page |
+| 18 | One row per task | Rounds and agents on the row; the rounds note is the highest round; no round, no note; a tagged task with no agent shows its own bar. Page |
+| 19 | Shared rows | Tasks with one step share a row. No step: own row. Segments and runs of all tasks on the row. Page |
+| 20 | Row title | The `build` task's latest subject. No `build` task: the earliest created task's latest subject. Page |
+| 21 | Groups | Feature stages first make "Planning". An old log with a build `hand-over` groups right. A late feature-stage task goes to "Build". A shared row goes with its earliest task. Page |
+| 22 | Cards | Exact orchestrator, working, review, total, wall clock and agent running figures on a fixture with one of each run type. Page |
+| 23 | Parallel agents | Two runs over the same 5 minutes: working 10 minutes, agent running 5. Page |
+| 24 | Clip on both sides | A turn, a run and a wait that cross `L` are cut at `L`. Work that starts after `L` counts nothing, and gives no note. Page |
+| 25 | Parity with the Mermaid summary | On a fixture whose last line is in a tagged task, the four figures equal those of `progress-chart.sh`. Page |
+| 26 | Notes | Each of the four notes shows when its condition holds, and not otherwise, in the span `[$t0, L]`. Page |
+| 27 | Table | Open, working, review and rounds per row. Open time counts overlaps once. Agents on a shared row sum. Page |
+| 28 | The lane | The working intervals sum to the orchestrator card. Waits show as waiting. Page |
+| 29 | An old log | No turn, wait or `step`: exit 0, a page, working, review, the agent running and the wall clock figures, orchestrator and total "no data", the lane says the log has no turn data. Page |
+| 30 | No feature run | No `clarify` create: exit 3, no page. No log file: exit 3. Page |
+| 31 | Bad call, no `jq` | No argument: exit 2. `PATH` without `jq`: exit 2, no page. Page |
+| 32 | Escaping | A subject with `<script>`, `&`, quotes and a line break: escaped in text and in `title`. No raw `<script` other than the one inline script. Page |
+| 33 | Privacy | A marker in an `Agent` description and the project path: neither is in the page. The folder name is. Page |
+| 34 | Time zone | Every time is a `<time>` with a UTC `datetime`; the key names UTC; the inline script is the only script. Page |
+| 35 | Theme and narrow | The CSS holds a `prefers-color-scheme: dark` block and a media rule at 600 px. Page |
+| 36 | The template | `PROFILE-TEMPLATE.md` has the `- Progress chart folder:` line under "Progress log". Page |
+| 37 | The plugin loads | `claude plugin validate .`. Gate |
+| 38 | `progress-chart.sh` unchanged | `bash scripts/test-progress-chart.sh` passes with no edit to that file. Gate |
+| 39 | Real hook | In a new test project with the log on, run `claude -p --plugin-dir <worktree>`, with a prompt that makes a `clarify` task and a build task with `metadata.step`. The log has `step`. Hand run |
+| 40 | Real page | Run the page script on the data of case 39, with `CLAUDE_PLUGIN_DATA` set as milestone 4 gives. Open the page in a browser in light, dark and a 400 px window, and compare with the owner's three renders. Hand run |
+| 41 | The command | In that project, run `/spec-flow:progress-chart` with `--plugin-dir`. It prints the path and opens the page. Check `${CLAUDE_PLUGIN_ROOT}` in the skill. Hand run |
+| 42 | The old real log | `bash scripts/progress-chart-html.sh /Users/mike/Code/git-loom`: a page, with the "no turn data" lane. The log is plugin 0.4.0's. Hand run |
+| 43 | The agent | Run the changed `documentation` agent in the test project, with the chart on and no issue. The report has the "Page" field and the path. Check that the page is in the folder. End to end |
+| 44 | The folder line in a real run | A `- Progress chart folder:` line in the test project's profile moves the page. Hand run |
+
+Not covered by an automatic test: the time zone rewrite and the look.
+Both need a browser.
+Cases 40 and 41 cover them by hand, and the owner can check the look after the merge.
+
+## Progress
+
+Tasks to create when building this milestone.
+Each step has these tasks, all with the step's `metadata.step`:
+a `build` task, a `review` task for the review loop, a `verify` task for the hand runs when the step has them, and a `report` task.
+
+| Step | `metadata.step` | Tasks (stage) |
+|---|---|---|
+| 1 | `s1` | build, review, report |
+| 2 | `s2` | build, review, verify, report |
+| 3 | `s3` | build, review, verify, report |
+| 4 | `s4` | build, review, verify, report |
+| 5 | `s5` | build, report |
+
+## Delivery
+
+One branch, `feature/progress-chart-html`.
+Each step passes the gate: `claude plugin validate .`, `bash scripts/test-progress-log.sh` and `bash scripts/test-progress-chart.sh`.
+From step 2, the gate also runs `bash scripts/test-progress-chart-html.sh`.
+The profile's gate lists only the first three.
+See Flags: the owner must add the new test script to the profile.
+
+1. **The step key and the Progress note.**
+   Commit subject: `feat: log the step of a task`.
+   Files: `scripts/progress-log.sh`, `scripts/test-progress-log.sh`, `agents/planning.md`, `README.md`.
+   `README.md`: drop **Not built** from the bullets that say `metadata` holds the `step`, that the hook logs it, and that the coordinator tags the tasks by it.
+   The last bullet, on the agents and the new skill, stays marked until step 4.
+   Tests: 1, 37, 38, 39.
+2. **The page, without the timeline, and the command.**
+   Commit subject: `feat: write the HTML progress page of a run`.
+   Files: `scripts/progress-chart-html.sh`, `scripts/test-progress-chart-html.sh`, `skills/progress-chart/SKILL.md`, `PROFILE-TEMPLATE.md`, `README.md`.
+   The page has the cards, the notes, the table, the groups, "How this was measured", the theme and the narrow rules.
+   It has the folder, the name, the replace, and the safety rules.
+   The timeline card holds only a line saying that the timeline is not built; step 3 removes it.
+   `README.md`: the "What it contains" rows; the rules for the page's file, the folder, the command, the rows and groups, the table and cards, the old log, the no-run case, privacy and the template; the "Install" `jq` sentence for the command.
+   The rules on the axis, the lane and the local time stay marked.
+   Tests: 2 to 36 except 28, 34, 35 in part; 37, 38, 40 (without the timeline), 41, 42.
+3. **The timeline.**
+   Commit subject: `feat: draw the timeline on the progress page`.
+   Files: `scripts/progress-chart-html.sh`, `scripts/test-progress-chart-html.sh`, `README.md`.
+   The axis, the lane, the row bars, the hatched open bars, the hover tip, the inline time script and the key.
+   `README.md`: drop the last markers of the page: the axis, the lane, the local time.
+   Tests: 3, 14, 28, 34, 35 (in full), 37, 38, 40, 41.
+4. **The documentation agent and the version.**
+   Commit subject: `feat: make the progress page at milestone end`.
+   Files: `agents/documentation.md`, `.claude-plugin/plugin.json` (0.7.0), `README.md`.
+   `README.md`: the rule that the agent runs the script, the changed agent sentence, the "Install" sentence for the agent, and the sentence "The nine agent files and `step-back` need no change for the log".
+   The last one becomes: the `planning` and `documentation` agents also change, and the `progress-chart` skill is new.
+   Tests: 37, 38, 43, 44.
+5. **Docs.**
+   For the documentation agent.
+   Check that the README, the template and the agents match the code.
+   Run the page on this milestone's own log, if the log is on, as a try-out.
+   Archive this file to `docs/history/`.
+
+Parallel: none.
+Step 2 and step 3 edit the same script and test.
+Steps 1 and 4 edit `README.md`, as every step does.
+Step 4 needs the script from steps 2 and 3.
+
+## Risks
+
+- **Size against the request.**
+  The rules are 126 lines.
+  The plan adds a script of about 300 lines of `jq` and HTML, a test of about 500 lines, a skill, and edits to two agent files and the hook.
+  A cheaper design is a second function in `progress-chart.sh` that prints the page.
+  That breaks "the Mermaid chart and its script stay as they are".
+  A cheaper page leaves out the shared rows and the lane.
+  The spec asks for both, so the plan follows it.
+- **Two copies of the reading code.**
+  If open question 1 is answered "copy", about 60 lines of `jq` exist twice, and a fix in one can miss the other.
+  Test 25 checks that the figures agree, and no more.
+- **Two pairings of an agent's run.**
+  The bars use the Mermaid pairing, the next stop of that agent.
+  The times use the milestone 4 pairing, the next start or stop.
+  They differ for an agent that was resumed and stopped once.
+  A bar can then be longer than the time beside it.
+  The spec asks for both rules.
+- **The meaning of "lines of agents on rows".**
+  The plan counts `subagent_start`, `subagent_stop` and `agent_call` lines.
+  If the spec means only the first two, `L` can change by one line.
+- **Open work after the log ends.**
+  A run still open at `L` has no end.
+  The page names it, and it counts to `L`.
+- **A build with no `step`.**
+  A run built before this milestone, or one where the coordinator skips the note, gives one row per task.
+  The page is still right, only longer.
+- **Tags depend on the coordinator.**
+  The hook cannot make the coordinator tag the tasks.
+  A step with no tag shows as separate rows, and the owner sees it at once.
+- **The look is not tested.**
+  Colour, stripes and the narrow layout need a browser.
+  The review stripe is a planning choice, not a spec rule.
+- **The `documentation` agent's run is on the page.**
+  It runs while the page is made, so its own run is open at `L`, and the "Unfinished work" note shows, as milestone 4 says for the Mermaid summary.
+- **A hook path for every project.**
+  There is none new: this milestone adds no hook entry, and the `step` change is one `jq` word.
+- **`CLAUDE_PLUGIN_ROOT` in a skill.**
+  An agent file uses it today.
+  A skill file is not checked, and case 41 checks it.
+- **The profile gate.**
+  The gate in the untracked profile does not run the new test, so the owner must add it, or step 2 passes with a test nobody runs.
+
+## Open questions
+
+1. **Share the reading code with the Mermaid script, or copy it?**
+   The page needs the turn, run and wait logic of `progress-chart.sh`, with two changes.
+   - *Copy* (the plan follows this): about 60 lines of `jq` exist in two files.
+     `progress-chart.sh` stays as it is, as the spec says.
+     A fix to the rules must be made twice, and test 25 only checks the figures agree.
+   - *Share*: move the `jq` functions to one file that both scripts read.
+     One copy to fix.
+     But `progress-chart.sh` changes, and the spec says it stays as it is, so the spec text changes too.
+     Its tests must pass unchanged.
+2. **How does the review loop's task get `metadata.step`?**
+   `repeated-code-review-and-fix` makes its own task, with only `metadata.stage` `review`.
+   The rules say the coordinator tags the review tasks of a step.
+   - *The coordinator sends one `TaskUpdate` with `metadata.step`* after the loop makes the task.
+     No skill change.
+     The row join works once that update is in the log, so the agent runs of round 1 still join, because the stamp is the task id.
+   - *The loop reads a step from its brief* and puts it in its `TaskCreate`.
+     A new line in a skill that loads on every run.
+   - *The coordinator makes the task* and the loop only renames it.
+     A larger change to the loop.
+   The plan assumes the first one.
+3. **Two small readings of the folder line.**
+   - A value that starts with `~name`, such as `~bob/charts`: expand it, treat it as a literal name, or stop with exit 2.
+     The plan expands only `~` and `~/`, and stops with exit 2 on `~name`.
+   - A value with leading white space, as in `- Progress chart folder:   ~/x`: strip it, or keep it in the name.
+     The plan strips it, because the rule ignores trailing white space and a path with a leading space is unlikely.
