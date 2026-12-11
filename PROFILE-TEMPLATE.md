@@ -159,7 +159,7 @@ Facts about this code base that cost time when forgotten.
 
 ## Progress log
 
-Whether the spec-flow hook logs task and agent events for this project.
+Whether the spec-flow hook logs task, agent, session, turn and wait events for this project.
 The value is `on` or `off`.
 A missing line means off.
 

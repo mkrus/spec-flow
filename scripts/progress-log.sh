@@ -1,5 +1,5 @@
 #!/bin/bash
-# Appends one JSON line per task, agent or session event. Never prints, never fails.
+# Appends one JSON line per task, agent, session, turn or wait event. Never prints, never fails.
 exec 2>/dev/null
 [ -n "$CLAUDE_PROJECT_DIR" ] || exit 0
 grep -Eq '^- Progress log: on[[:space:]]*$' "$CLAUDE_PROJECT_DIR/.claude/agent-profile.md" || exit 0
@@ -17,6 +17,8 @@ out=$(printf '%s' "$input" | jq -r --arg stamp "$stamp" '
   def clean: with_entries(select(.value != null));
   def obj: if type == "object" then . else {} end;
   def str: if . == null then null else tostring end;
+  def asks: IN("AskUserQuestion", "ExitPlanMode");
+  def wait($event; $name): {event: $event, wait: $name, in_agent_id: .agent_id};
   walk(if . == "" then null else . end) |
   (.tool_input | obj) as $i | (.tool_response | obj) as $r
   | (if ($i.metadata | type) == "object" then ($i.metadata | {stage, round} | clean) else {} end) as $m
@@ -24,12 +26,25 @@ out=$(printf '%s' "$input" | jq -r --arg stamp "$stamp" '
   | (if .hook_event_name == "PostToolUse" then
       if $r.success == false then empty
       elif .tool_name == "TaskCreate" then
-        {event: "task_create", task_id: (($r.task | obj).id | str), subject: $i.subject, metadata: $meta}
+        {event: "task_create", task_id: (($r.task | obj).id | str), subject: $i.subject, metadata: $meta,
+         in_agent_id: .agent_id}
       elif .tool_name == "TaskUpdate" then
-        {event: "task_update", task_id: ($i.taskId | str), status: $i.status, subject: $i.subject, metadata: $meta}
+        {event: "task_update", task_id: ($i.taskId | str), status: $i.status, subject: $i.subject, metadata: $meta,
+         in_agent_id: .agent_id}
       elif .tool_name == "Agent" then
-        {event: "agent_call", agent_id: $r.agentId, agent_type: $i.subagent_type, description: $i.description}
+        {event: "agent_call", agent_id: $r.agentId, agent_type: $i.subagent_type, description: $i.description,
+         in_agent_id: .agent_id, foreground: (if $r.status == "completed" then true else null end)}
+      elif .tool_name | asks then wait("wait_end"; .tool_name)
       else empty end
+    elif .hook_event_name == "PreToolUse" then
+      if .tool_name | asks then wait("wait_start"; .tool_name) else empty end
+    elif .hook_event_name == "Elicitation" then wait("wait_start"; "Elicitation")
+    elif .hook_event_name == "ElicitationResult" then wait("wait_end"; "Elicitation")
+    elif .hook_event_name == "UserPromptSubmit" and .agent_id == null then
+      {event: "turn_start", prompt_id: .prompt_id}
+    elif (.hook_event_name | IN("Stop", "StopFailure", "Interrupt")) and .agent_id == null then
+      {event: "turn_end",
+       stop_hook_active: (if .hook_event_name == "Stop" and .stop_hook_active == true then true else null end)}
     elif .hook_event_name == "SubagentStart" then
       {event: "subagent_start", agent_id: .agent_id, agent_type: .agent_type}
     elif .hook_event_name == "SubagentStop" then
