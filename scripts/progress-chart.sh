@@ -80,8 +80,8 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr --arg proj "$pro
             e: ($t.e // ([$l[$t.x:$next][] | select(side == "main") | .s] | last))}
         | select(.e >= $t0)]) as $turns
     | ([range(0; $n) as $x | $l[$x] | select(.event == "subagent_start") | . as $a
-        | ([$l[$x + 1:][] | select((.event | IN("subagent_start", "subagent_stop"))
-            and .agent_id != null and .agent_id == $a.agent_id)] | first) as $next
+        | (first(range($x + 1; $n) as $y | $l[$y] | select((.event | IN("subagent_start", "subagent_stop"))
+            and .agent_id != null and .agent_id == $a.agent_id)) // null) as $next
         | (first(range($x + 1; $n) | select($l[.] | .event == "session_end"
             or (.event == "session_start" and .source == "resume"))) // $n) as $exit
         | {x: $x, id: .agent_id, type: .agent_type, s: .s, open: ($next.event != "subagent_stop")}
@@ -90,7 +90,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr --arg proj "$pro
         | select(.event == "agent_call" and .foreground == true and .in_agent_id == null) | .agent_id as $id
         | [$runs[] | select(.id == $id and .x < $x)] | last | values]) as $fg
     | ([range(0; $n) as $x | $l[$x] | select(.event == "wait_start") | side as $side
-        | ([$l[$x + 1:][] | select(side == $side)] | first) as $next
+        | (first(range($x + 1; $n) as $y | $l[$y] | select(side == $side)) // null) as $next
         | {side: $side, s: .s, e: ($next.s // $end), gap: ($next != null and $next.event != "wait_end")}
         | select(.e >= $t0)]) as $waits
     | def waits($side): [$waits[] | select(.side == $side)] | clip;
