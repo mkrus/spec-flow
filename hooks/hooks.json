@@ -37,6 +37,13 @@
         ]
       }
     ],
+    "Interrupt": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/progress-log.sh\"", "timeout": 5 }
+        ]
+      }
+    ],
     "Elicitation": [
       {
         "hooks": [
