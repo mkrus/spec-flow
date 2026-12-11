@@ -6,7 +6,7 @@ The owner's words: "with the final graph, I would like to see summary of the act
 This should be system time, not wall clock time".
 
 The rules are in `README.md`, marked **Not built**, in "Progress log", "Progress chart" and "Busy time summary".
-The spec commit is `4bdb221`.
+The spec commits are `4bdb221` and `2092dff`.
 There is no issue, no decision record and no UI design.
 
 ## The problem
@@ -81,8 +81,7 @@ A `PreToolUse` or `Elicitation` hook with no output makes no decision, so the di
 
 ### Part B: the gate for the `Interrupt` hook
 
-The rule: `hooks.json` gets `Interrupt` only when a Claude Code older than v2.1.335 loads the plugin, and the other hooks still run.
-The owner added: if the older version shows a warning about `Interrupt`, the hook stays out.
+The rule: `hooks.json` gets `Interrupt` only when a Claude Code older than v2.1.335 loads the plugin, and the other hooks still run, with no warning or dialog about `Interrupt`.
 The test uses v2.1.334 from npm, installed in a scratch folder.
 It must not change the owner's installed Claude Code or its settings.
 
@@ -410,6 +409,3 @@ Step 3 reads what step 1 writes, depends on the result of step 2 for its README 
 ## Open questions
 
 None.
-The owner settled this:
-
-- If the older version shows a warning about `Interrupt`, the hook stays out, even when the plugin loads and the other hooks run.
