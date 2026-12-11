@@ -346,6 +346,74 @@ cr s1 10:00:10 2 "One" '{"stage":"build","step":"a"}'; up s1 10:00:20 2 in_progr
 cr s1 10:00:30 3 "Two" '{"stage":"build","step":"b"}'
 pg "$P"; ok merge-rows "$(rows)" "Planning:Clarify|Build:One"
 
+# Phase rules: ph marks a row with a dotted rule. phs: each timeline row as title:ph or title:-.
+phs() { printf '%s\n' "$pgx" | grep -o '<div class="tl-row[ a-z]*" data-trow="[^"]*"' \
+  | sed -E 's/<div class="tl-row ph" data-trow="(.*)"/\1:ph/; s/<div class="tl-row" data-trow="(.*)"/\1:-/' | paste -sd'|' -; }
+st() { printf '{"stage":"%s"}' "$1"; }
+# 1, 5, 6, 7: the chain of Planning, the Build rows, the headings and the lane.
+fresh phase
+ts s1 10:00:00 p1
+cr s1 10:00:00 1 "clarify" "$(st clarify)"
+for x in "2 specify" "3 review-spec" "4 design" "5 review-design" "6 plan" "7 review-plan" "8 hand-over"; do cr s1 10:0${x% *}:00 "${x% *}" "${x#* }" "$(st "${x#* }")"; done
+cr s1 10:09:00 9 "b1" "$B"; cr s1 10:10:00 10 "b2" "$B"; cr s1 10:11:00 11 "b3" '{"stage":"report","step":"s1"}'
+te s1 10:12:00
+pg "$P"
+ok phase-rows "$(phs)" "clarify:-|specify:ph|review-spec:-|design:ph|review-design:-|plan:ph|review-plan:-|hand-over:ph|b1:-|b2:ph|b3:ph"
+ok phase-major "$(printf '%s\n' "$pgx" | grep -o '<div class="tl-grp[^"]*">[A-Za-z]*' | paste -sd'|' -)" '<div class="tl-grp">Planning|<div class="tl-grp ph-major">Build'
+ok phase-lane "$(printf '%s\n' "$pgx" | grep -c 'class="tl-row[^"]*" data-lane="orchestrator"')" 1
+ok phase-lane-ph "$(printf '%s\n' "$pgx" | grep -c 'class="tl-row ph" data-lane=')" 0
+# 2: a review row stands alone when the stage above is not the one it reviews.
+fresh alone
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "design" "$(st design)"; cr s1 10:02:00 3 "review-plan" "$(st review-plan)"
+cr s1 10:03:00 4 "review-spec" "$(st review-spec)"
+pg "$P"; ok alone-rows "$(phs)" "clarify:-|design:ph|review-plan:ph|review-spec:ph"
+fresh alone2
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "review-spec" "$(st review-spec)"
+pg "$P"; ok alone2-rows "$(phs)" "clarify:-|review-spec:ph"
+# 3: the stage decides, not the title.
+fresh title
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "Specify" "$(st specify)"
+cr s1 10:02:00 3 "Review the spec" "$(st specify)"; cr s1 10:03:00 4 "Specify" "$(st review-spec)"
+pg "$P"; ok title-rows "$(phs)" "clarify:-|Specify:ph|Review the spec:ph|Specify:-"
+# 4: a shared row takes the stage of the task created first.
+fresh sharedph
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"
+cr s1 10:02:00 3 "first" '{"stage":"review-spec","step":"s5"}'; cr s1 10:03:00 4 "second" '{"stage":"plan","step":"s5"}'
+cr s1 10:04:00 5 "late" "$(st plan)"
+pg "$P"; ok sharedph-rows "$(phs)" "clarify:-|specify:ph|first:-|late:ph"
+fresh sharedph2
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"
+cr s1 10:02:00 3 "first" '{"stage":"plan","step":"s5"}'; cr s1 10:03:00 4 "second" '{"stage":"review-spec","step":"s5"}'
+pg "$P"; ok sharedph2-rows "$(phs)" "clarify:-|specify:ph|first:ph"
+fresh sharedph3
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"
+cr s1 10:02:00 3 "first" '{"stage":"review-spec","step":"s5"}'; cr s1 10:03:00 4 "second" '{"stage":"build","step":"s5"}'
+pg "$P"; ok sharedph3-rows "$(phs)" "clarify:-|specify:ph|second:-"
+# 6: no Build heading, no ph-major.
+fresh nobuild
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"
+pg "$P"; ok nobuild-rows "$(phs)" "clarify:-|specify:ph"
+hasnt nobuild-major "$pgx" 'class="tl-grp ph-major"'
+hasnt nobuild-head "$pgx" '<div class="tl-grp">Build'
+# 8, 11: the rules and the sticky axis need no script.
+fresh phase2
+cr s1 10:00:00 1 "clarify" "$C"; cr s1 10:01:00 2 "specify" "$(st specify)"; cr s1 10:02:00 3 "b1" "$B"; cr s1 10:03:00 4 "b2" "$B"
+PATH=$T/noossl:$PATH pg "$P"
+hasnt noscript-script "$pgx" '<script'
+ok noscript-rows "$(phs)" "clarify:-|specify:ph|b1:-|b2:ph"
+has noscript-major "$pgx" '<div class="tl-grp ph-major">Build'
+has noscript-sticky "$pgx" '.tl-axis { position: sticky; top: 0;'
+has noscript-rule "$pgx" '.tl-row.ph { border-top: 1px dotted var(--rule); }'
+# 9: the CSS.
+pg "$P"
+ok css-rule-vars "$(printf '%s\n' "$pgx" | grep -c '^ *--rule: #')" 2
+ok css-rule-dark "$(printf '%s\n' "$pgx" | sed -n '/prefers-color-scheme: dark/,/^}/p' | grep -c -- '--rule:')" 1
+has css-major "$pgx" '.tl-grp.ph-major { margin-top: 12px; padding-top: 10px; border-top: 2px dotted var(--rule); }'
+has css-ph "$pgx" '.tl-row.ph { border-top: 1px dotted var(--rule); }'
+has css-sticky "$pgx" '.tl-axis { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }'
+hasnt css-color-mix "$pgx" 'color-mix'
+has css-narrow-ticks "$(printf '%s\n' "$pgx" | sed -n '/@media (max-width: 600px)/,/^}/p')" '.tl:not(.zoomed) .tl-axis .tick:nth-child(even) { display: none; }'
+
 # 45: a zero-length run.
 fresh zero
 cr s1 10:00:00 1 "Clarify" "$C"

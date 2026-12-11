@@ -563,7 +563,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   Without `openssl` to make the hash, the page has no script and shows UTC.
 - `PROFILE-TEMPLATE.md` has the `- Progress chart folder:` line, under "Progress log".
 
-Planned: time zoom, an overview strip and phase rules.
+Planned: time zoom and an overview strip.
 They change these lines above:
 
 - "The page's one inline script only converts times".
@@ -613,7 +613,8 @@ Only zoom, the overview strip, its buttons and the hint sentence need the script
 - **Not built** The buttons and the frame have names for screen readers.
   They sit outside the hidden timeline.
   The rows and the strip's small bars stay hidden from screen readers.
-- **Not built** The time axis sticks to the top of the window on every page, and the overview strip, where it exists, to the bottom, while the reader scrolls the timeline.
+- The time axis sticks to the top of the window on every page while the reader scrolls the timeline.
+- **Not built** The overview strip, where it exists, sticks to the bottom of the window while the reader scrolls the timeline.
 - **Not built** The page carries this sentence, which the script adds only when zoom works.
   It goes at the end of the text of the timeline's existing hint, "The table below holds the same figures as text.", in the same paragraph:
   "To zoom in on a time, pinch, turn the wheel with Ctrl held, or double-click. Drag the chart, or the frame in the overview, to move."
@@ -622,7 +623,7 @@ Only zoom, the overview strip, its buttons and the hint sentence need the script
   They use the zone and format of the page's ticks today, and add the date when the run spans days.
   The grid lines follow the ticks.
   At Fit, the page's own ticks come back.
-- **Not built** Dotted rules mark the phases of the timeline.
+- Dotted rules mark the phases of the timeline.
   The phase of a row comes from its stage, never from its title.
   A row can hold several tasks, so its stage is the stage of the task on the row that was created first, as for its group.
   - A dotted rule sits between phases, and a stronger rule sits above the "Build" heading.
