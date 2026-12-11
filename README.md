@@ -202,6 +202,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   `turn_start` comes from the `UserPromptSubmit` hook event.
   It has the key `prompt_id`, as the hook input gives it.
   `turn_end` comes from `Stop` or `StopFailure`.
+  **Not built.** It also comes from `Interrupt`.
   A turn event that fires in an agent writes no line.
   `turn_end` has the key `stop_hook_active`, set to true, only when the input of a `Stop` has it true.
   `wait_start` comes from `PreToolUse` for `AskUserQuestion` or `ExitPlanMode`, and from `Elicitation`.
@@ -242,13 +243,16 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   For an answered question or an approved plan, that line is its `wait_end`.
   An MCP form logs a `wait_end` when the owner accepts, declines or cancels it.
   A rejected or dismissed question or plan logs no `wait_end`, so the next line ends it, such as the next `turn_start` after `Esc`.
+  **Not built.** From v2.1.335, that line is the `turn_end` that `Esc` logs.
   A wait with no later line on its side lasts as long as its turn or agent run counts.
-- The plugin has no `Interrupt` hook, because an older Claude Code would warn about it.
-  The hook is new in v2.1.335.
-  With an `Interrupt` entry, v2.1.334 runs the other hooks, but logs an "unknown hook event" warning.
+- **Not built.** The plugin has an `Interrupt` hook, which is new in v2.1.335.
+  It does not fire while Claude Code exits, or when queued messages sent with `Ctrl+Enter` end the turn.
+  v2.1.334 loads the plugin, runs the other hooks and shows nothing new on screen.
+  It writes only a debug-log line, "hooks.Interrupt: unknown hook event; entry ignored".
+  Until the hook is built, `Esc` logs no `turn_end` in any version.
 - These events cannot show everything, as far as the Claude Code docs say; see https://code.claude.com/docs/en/hooks.
   The docs do not say that `UserPromptSubmit` fires when a background shell command wakes the session.
-  `Esc` logs no `turn_end`.
+  Where `Interrupt` does not fire, the stopped turn logs no `turn_end`: after `Esc` before v2.1.335, or after `Ctrl+Enter`.
   A hand-back with the same `prompt_id` can then join the stopped turn.
   The idle time before it counts as orchestrator time, with no "Approximate figures" note.
   When a `Stop` hook keeps a turn going, and no later `Stop` fires, the turn ends at the first `Stop`.
