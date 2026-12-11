@@ -243,8 +243,9 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   An MCP form logs a `wait_end` when the owner accepts, declines or cancels it.
   A rejected or dismissed question or plan logs no `wait_end`, so the next line ends it, such as the next `turn_start` after `Esc`.
   A wait with no later line on its side lasts as long as its turn or agent run counts.
-- The plugin has no `Interrupt` hook, which Claude Code has from v2.1.335.
-  v2.1.334 runs a plugin's other hooks, but logs a warning that `Interrupt` is an unknown hook event.
+- The plugin has no `Interrupt` hook, because an older Claude Code would warn about it.
+  The hook is new in v2.1.335.
+  With an `Interrupt` entry, v2.1.334 runs the other hooks, but logs an "unknown hook event" warning.
 - These events cannot show everything, as far as the Claude Code docs say; see https://code.claude.com/docs/en/hooks.
   The docs do not say that `UserPromptSubmit` fires when a background shell command wakes the session.
   `Esc` logs no `turn_end`.
