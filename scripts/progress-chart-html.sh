@@ -139,6 +139,40 @@ tr.grp th { background: var(--head); color: var(--fg); text-align: left; font-si
 .open::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, var(--panel) 0 2px, transparent 2px 5px); opacity: .7; }
 .sw.seg { height: 6px; }
 .sw.write, .sw.review, .sw.work { height: 12px; }
+.zw { position: absolute; top: 0; bottom: 0; left: calc(var(--x, 0) * var(--z, 1) * -100%); width: calc(var(--z, 1) * 100%); }
+.tl.zoomed .track { overflow-x: clip; }
+.tl.zoomed .tl-row .track { cursor: grab; touch-action: pan-y; }
+.tl.panning, .tl.panning .track { cursor: grabbing; }
+.ovrow { --lbl: 14rem; --tnote: 10rem; position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: var(--lbl) minmax(0, 1fr) var(--tnote); column-gap: 12px; align-items: start; margin-top: 10px; padding: 6px 0 4px; background: var(--panel); border-top: 1px solid var(--line); }
+.ovlbl { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
+.zbtns { display: flex; gap: 4px; }
+.zbtns button { min-width: 1.75rem; height: 1.5rem; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-weight: 400; cursor: pointer; }
+.zbtns button:hover:not(:disabled) { background: var(--head); }
+.zbtns button:disabled { color: var(--muted); opacity: .6; cursor: default; }
+.zbtns button:focus-visible, .ov-win:focus-visible { outline: 2px solid var(--write); outline-offset: 2px; }
+.ov { grid-column: 2; min-width: 0; }
+.ov-rows { position: relative; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ov-lanes { display: grid; padding: 2px 0; }
+.ov-r { position: relative; height: var(--oh, 2px); }
+.ov-gap { position: relative; height: 7px; }
+.ov-gap::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; border-top: 1.5px dotted var(--rule); }
+.ob { position: absolute; top: 0; height: 100%; min-width: 1px; }
+.ob.seg { background: var(--seg); opacity: .45; }
+.ob.write { background: var(--write); }
+.ob.review { background: var(--review); }
+.ob.work { background: var(--work); }
+.ob.wait { background: var(--wait); }
+.ov-shade { position: absolute; top: 0; bottom: 0; background: var(--bg); opacity: .75; pointer-events: none; }
+.ov-shade.l { left: 0; }
+.ov-shade.r { right: 0; }
+.ov-win { position: absolute; top: 0; bottom: 0; border: 1.5px solid var(--fg); border-radius: 3px; cursor: grab; }
+.ov-h { position: absolute; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+.ov-h.l { left: -7px; }
+.ov-h.r { right: -7px; }
+.ov-h::after { content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 12px; border-radius: 2px; background: var(--fg); transform: translate(-50%, -50%); }
+.ov-axis { position: relative; height: 16px; margin-top: 1px; }
+.ov-axis .tick { font-size: 11px; }
+.ovread { padding-top: 2px; }
 @media (max-width: 600px) {
   .tl { --tnote: 6.5rem; }
   .tl-row, .tl-axis { grid-template-columns: minmax(0, 1fr) var(--tnote); }
@@ -147,6 +181,9 @@ tr.grp th { background: var(--head); color: var(--fg); text-align: left; font-si
   .tnote { grid-column: 2; }
   .grid { display: none; }
   .tl:not(.zoomed) .tl-axis .tick:nth-child(even) { display: none; }
+  .ovrow { --tnote: 6.5rem; grid-template-columns: minmax(0, 1fr) var(--tnote); }
+  .ov { grid-column: 1; }
+  .ov-axis .tick:nth-child(even) { display: none; }
   body { padding: 16px 10px 32px; }
   h1 { font-size: 26px; }
   .card, .panel { padding: 12px; }
@@ -182,6 +219,10 @@ IFS= read -r -d '' js <<'JS'
 })();
 JS
 js=${js%$'\n'}
+zoom=$here/progress-zoom.js
+[ -r "$zoom" ] || fail 2 "progress-zoom.js is missing"
+zoomjs=$(cat "$zoom") || fail 2 "progress-zoom.js cannot be read"
+js=$js$'\n'$zoomjs
 hash=$(printf '%s' "$js" | openssl dgst -sha256 -binary 2>/dev/null | base64 2>/dev/null)
 [ -n "$hash" ] || js=
 

@@ -129,6 +129,45 @@ mkdir -p "$T/noossl"; printf '#!/bin/sh\nexit 1\n' > "$T/noossl/openssl"; chmod 
 PATH=$T/noossl:$PATH pg "$P"
 hasnt noossl-script "$pgx" '<script'
 has noossl-csp "$pgx" "script-src 'none'"
+# 10, 12, 15, 16: one script holds the time code, then the zoom code.
+CLIPJS=$(jsof "$CLIPPAGE")
+ok one-script "$(printf '%s\n' "$CLIPPAGE" | grep -o '<script' | wc -l | tr -d ' '):$(printf '%s\n' "$CLIPPAGE" | grep -c "script-src 'sha256-")" 1:1
+ok order "$(printf '%s\n' "$CLIPJS" | awk '/tz-lede/{a=NR} /"ovrow"/{if(!b)b=NR} END{print (a && b && a < b) ? "time-first" : "wrong"}')" time-first
+ok script-ascii "$(printf '%s' "$CLIPJS" | LC_ALL=C tr -d '\0-\177' | wc -c | tr -d ' ')" 0
+for bad in localStorage sessionStorage indexedDB cookie; do hasnt "script-plain $bad" "$CLIPJS" "$bad"; done
+for bad in location history; do ok "script-plain $bad" "$(printf '%s\n' "$CLIPJS" | grep -cw "$bad")" 0; done
+# "Build it" is a fixture title, so it proves that no log data reaches the script.
+hasnt script-plain-title "$CLIPJS" 'Build it'
+if command -v node >/dev/null; then
+  printf '%s\n' "$CLIPJS" > "$T/page.js"
+  ok node-check "$(node --check "$T/page.js" 2>&1; echo $?)" 0
+fi
+has hint-text "$CLIPJS" 'To zoom in on a time, pinch, turn the wheel with Ctrl held, or double-click. Drag the chart, or the frame in the overview, to move.'
+for w in '"Overview"' '"Zoom out"' '"Zoom in"' '"Show the whole run"' '"Part of the run in view"' 'ph-major'; do has "script-has $w" "$CLIPJS" "$w"; done
+# 11: no script and no zoom code without openssl.
+PATH=$T/noossl:$PATH pg "$P"
+for w in Overview 'Zoom out' 'Part of the run in view' 'To zoom in on a time'; do hasnt "noossl-zoom $w" "$pgx" "$w"; done
+# 14: a missing zoom file stops the page, with or without openssl.
+cp -R "$R/scripts" "$T/sc"; rm "$T/sc/progress-zoom.js"
+for mode in with without; do
+  rm -rf "$DATA/charts"
+  if [ $mode = with ]; then rc=0; out=$(CLAUDE_PLUGIN_DATA=$DATA HOME=$T/home bash "$T/sc/progress-chart-html.sh" "$P" 2>&1 >/dev/null); rc=$?
+  else out=$(PATH=$T/noossl:$PATH CLAUDE_PLUGIN_DATA=$DATA HOME=$T/home bash "$T/sc/progress-chart-html.sh" "$P" 2>&1 >/dev/null); rc=$?; fi
+  ok "nozoomfile-$mode" "$rc:$out" "2:progress-chart-html: progress-zoom.js is missing"
+  ok "nozoomfile-$mode-page" "$(ls "$DATA/charts" 2>/dev/null | wc -l | tr -d ' ')" 0
+done
+rm -rf "$T/sc"
+# 17: the strip's CSS.
+pg "$P"
+has css-ovrow "$pgx" '.ovrow { --lbl: 14rem; --tnote: 10rem; position: sticky; bottom: 0;'
+narrowcss=$(printf '%s\n' "$pgx" | sed -n '/@media (max-width: 600px)/,/^}/p')
+has css-ov-narrow "$narrowcss" '.ov { grid-column: 1; }'
+has css-ovtick-narrow "$narrowcss" '.ov-axis .tick:nth-child(even) { display: none; }'
+# 18: the README has no planned block and no marker in the page section.
+ok readme-planned "$(grep -c '^Planned:' "$R/README.md")" 0
+ok readme-notbuilt "$(awk '/^#+ /{s=0} /^#### HTML progress page/{s=1} s&&/Not built/' "$R/README.md" | wc -l | tr -d ' ')" 0
+hasnt readme-only-converts "$(cat "$R/README.md")" "The page's one inline script only converts times"
+
 # 33: no agent call description, no project path, the folder name.
 hasnt path-leak "$CLIPPAGE" "$P"; hasnt path-leak2 "$CLIPPAGE" "$T/work"; has folder-name "$CLIPPAGE" "proj-x"
 # 36: the template.

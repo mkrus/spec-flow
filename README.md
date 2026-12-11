@@ -559,36 +559,27 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The file itself does not change.
 - The page holds no `Agent` call description and no project path.
   A subject is escaped, so project text cannot run as script.
-  The page's one inline script only converts times, and its content security policy allows that script by its hash and nothing else.
-  Without `openssl` to make the hash, the page has no script and shows UTC.
+  The page's one inline script converts times and holds the zoom code, and its content security policy allows that script by its hash and nothing else.
+  Without `openssl` to make the hash, the page has no script, so it shows UTC and has no zoom, no strip and no hint sentence.
 - `PROFILE-TEMPLATE.md` has the `- Progress chart folder:` line, under "Progress log".
-
-Planned: time zoom and an overview strip.
-They change these lines above:
-
-- "The page's one inline script only converts times".
-- The line on `openssl`.
-- "The timeline is hidden from screen readers".
-
-The phase rules and the sticky time axis need no script.
-They come from the page's own markup and CSS, and are on every page.
-Only zoom, the overview strip, its buttons and the hint sentence need the script.
-
-- **Not built** Zoom acts on the timeline's track column only.
+- The phase rules and the sticky time axis need no script.
+  They come from the page's own markup and CSS, and are on every page.
+  Only zoom, the overview strip, its buttons and the hint sentence need the script.
+- Zoom acts on the timeline's track column only.
   The row labels and the right-hand notes stay fixed.
-- **Not built** The page's one inline script holds the zoom code too, under its one hash.
+- The page's one inline script holds the zoom code too, under its one hash.
   Without `openssl`, the page has no script, so it has no zoom, no strip and no hint sentence.
   It still has the phase rules and the sticky time axis.
-- **Not built** The controls are:
+- The controls are:
   - the buttons −, + and Fit;
   - Ctrl or Cmd with the wheel, and trackpad pinch, to zoom;
   - double-click to zoom in, and Shift with double-click to zoom out 2× around the pointer;
   - a drag on the chart, or Shift with the wheel, to move.
-- **Not built** Zoom is at most 200×, and the view is never shorter than one minute.
+- Zoom is at most 200×, and the view is never shorter than one minute.
   A run under two minutes gets no zoom.
   Such a page has no strip, no −, + and Fit buttons and no hint sentence.
   It still has the phase rules and the sticky time axis.
-- **Not built** An interactive overview strip sits under the chart, to move through the zoomed timeline.
+- An interactive overview strip sits under the chart, to move through the zoomed timeline.
   The strip is short.
   - It shows a frame for the part in view.
   - A drag on the frame moves it.
@@ -601,24 +592,24 @@ Only zoom, the overview strip, its buttons and the hint sentence need the script
   - A dotted gap marks where "Planning" ends and "Build" starts.
   - The page's time ticks sit under the strip.
   - A read-out in the notes column says what is in view, such as "Whole run, 2h 3m 3s" or "12m 5s in view, 10.2×".
-- **Not built** The step sizes are these.
+- The step sizes are these.
   - The + and − buttons and keys zoom 2× in or out around the middle of the view.
   - A double-click zooms 2× in around the pointer.
   - One wheel or pinch event zooms at most 2×.
   - An arrow key moves the view by a tenth of its width, or by its whole width with Shift.
   - Home and End go to the start and the end of the run.
   - 0 fits the whole run.
-- **Not built** Each open or reload of the page shows the whole run.
+- Each open or reload of the page shows the whole run.
   The page stores nothing in the browser.
-- **Not built** The buttons and the frame have names for screen readers.
+- The buttons and the frame have names for screen readers.
   They sit outside the hidden timeline.
   The rows and the strip's small bars stay hidden from screen readers.
 - The time axis sticks to the top of the window on every page while the reader scrolls the timeline.
-- **Not built** The overview strip, where it exists, sticks to the bottom of the window while the reader scrolls the timeline.
-- **Not built** The page carries this sentence, which the script adds only when zoom works.
+- The overview strip, where it exists, sticks to the bottom of the window while the reader scrolls the timeline.
+- The page carries this sentence, which the script adds only when zoom works.
   It goes at the end of the text of the timeline's existing hint, "The table below holds the same figures as text.", in the same paragraph:
   "To zoom in on a time, pinch, turn the wheel with Ctrl held, or double-click. Drag the chart, or the frame in the overview, to move."
-- **Not built** Zoomed ticks use round steps from 1 second to 1 week, with about one tick per 90 px.
+- Zoomed ticks use round steps from 1 second to 1 week, with about one tick per 90 px.
   They show seconds when the step is under one minute.
   They use the zone and format of the page's ticks today, and add the date when the run spans days.
   The grid lines follow the ticks.
@@ -632,7 +623,7 @@ Only zoom, the overview strip, its buttons and the hint sentence need the script
     So a review row stands alone when the row just above it is not the stage it reviews.
   - In "Build", a rule sits above each row.
   - The first row of each group, under its "Planning" or "Build" heading, gets no dotted rule.
-- **Not built** Zoom and the strip work at every width.
+- Zoom and the strip work at every width.
   In the wide layout, the strip's "Overview" label and its −, + and Fit buttons sit in the strip's label column.
   In a window of about 600 px or less, the strip drops its label column, as the rows do.
   Its "Overview" label and its −, + and Fit buttons then sit on a line above the strip, as row labels sit above their bars.
