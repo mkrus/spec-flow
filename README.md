@@ -125,7 +125,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The task keys are `task_id`, `subject`, `status` and `metadata`.
   The agent keys are `agent_id`, `agent_type`, `description`, `stamped_task_id`, `in_agent_id` and `foreground`.
   The session keys are `source` and `reason`.
-  The turn key is `stop_hook_active`, and the wait key is `wait`.
+  The turn keys are `prompt_id` and `stop_hook_active`, and the wait key is `wait`.
   `ts` is the time in ISO 8601 UTC, such as `2026-01-31T14:05:09Z`.
   `project` is the project folder.
   `metadata` holds the stage and the round.
@@ -199,9 +199,8 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   They follow the switch like every other event, and their hooks start in every project that installs the plugin.
   No hook runs on every tool call.
 - Four events record turns and waits.
-  `turn_start` comes from the `UserPromptSubmit` hook event, and has no key of its own.
-  **Not built.** It has the key `prompt_id`, as the hook input gives it, which makes it a second turn key.
-  Its build replaces the words "and has no key of its own".
+  `turn_start` comes from the `UserPromptSubmit` hook event.
+  It has the key `prompt_id`, as the hook input gives it.
   `turn_end` comes from `Stop` or `StopFailure`.
   **Not built.** It also comes from `Interrupt`.
   A turn event that fires in an agent writes no line.

@@ -138,9 +138,14 @@ lines() { wc -l < "$log" | tr -d ' '; }
 # Without the count, a call that writes nothing passes on the line before it.
 adds() { local n; n=$(lines); run "$1"; ok "one line: ${1:0:60}" "$(lines)" $((n + 1)); }
 bare='"event,project,session,ts"'
-run "$(hk UserPromptSubmit ',"prompt":"hi"')"
-ok turn-start "$(last .event)" '"turn_start"'
-ok turn-start-keys "$(last "$keys")" "$bare"
+adds "$(hk UserPromptSubmit ',"prompt_id":"9809d53f-bbce-4770-9c76-b9e6c693caea","prompt":"MARK-ID"')"
+ok turn-start "$(last '[.event,.prompt_id]')" '["turn_start","9809d53f-bbce-4770-9c76-b9e6c693caea"]'
+ok turn-start-keys "$(last "$keys")" '"event,project,prompt_id,session,ts"'
+ok turn-start-no-prompt "$(grep -c MARK-ID "$log")" 0
+for extra in '' ',"prompt_id":""'; do
+  adds "$(hk UserPromptSubmit "$extra")"
+  ok "no prompt-id $extra" "$(last "$keys")" "$bare"
+done
 for e in Stop StopFailure Interrupt; do
   n=$(lines); run "$(hk $e '')"
   ok "turn-end $e" "$(lines):$(last .event)" "$((n + 1)):\"turn_end\""
@@ -194,6 +199,15 @@ adds "$(call '' '')"; ok no-agent-status "$(last '[.event,has("foreground")]')" 
 for e in UserPromptSubmit Stop StopFailure Interrupt; do
   n=$(lines); run "$(hk $e ',"agent_id":"a7","agent_type":"gp"')"; ok "$e in an agent" "$(lines)" "$n"
 done
+# Only a turn_start has the prompt id.
+pid=',"prompt_id":"p-9"'
+while IFS= read -r p; do
+  adds "$p"; ok "no prompt-id on $(last .event)" "$(last 'has("prompt_id")')" false
+done < <(
+  in_cases "$pid"
+  for e in Stop StopFailure Interrupt SessionStart SessionEnd; do hk $e "$pid"; done
+  for e in SubagentStart SubagentStop; do hk $e ",\"agent_id\":\"a1\"$pid"; done
+)
 # Turn and wait events log no prompt, reply, message or tool input.
 secret='"prompt":"MARK-1","last_assistant_message":"MARK-2","error":"MARK-3","error_details":"MARK-4","tool_input":{"questions":[{"question":"MARK-5"}],"plan":"MARK-6"},"tool_response":{"answers":{"q":"MARK-7"},"plan":"MARK-8"},"message":"MARK-9","content":{"user":"MARK-10"},"requested_schema":{"title":"MARK-11"},"mcp_server_name":"MARK-12","url":"MARK-13","action":"accept","background_tasks":[{"description":"MARK-14"}]'
 new_events() {
