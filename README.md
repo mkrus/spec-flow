@@ -543,6 +543,8 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
     Working time is the busy time of the agents on the row whose type is not a reviewer type, as "Busy time summary" counts it.
     Review time is the busy time of the reviewer agents on the row, counted the same way.
     The agents of a row add up, so on a shared row their times sum, and parallel agents add up.
+    A time cell that would show `0s` shows nothing.
+    This holds for open, working and review time.
   - A short "How this was measured" section.
     It names the source, the spec-flow progress log, with the number of sessions, the time span and how each figure is counted.
     The project shows only by its folder name, never its full path.

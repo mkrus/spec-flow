@@ -34,6 +34,8 @@ figs() { printf '%s\n' "$pgx" | grep -o '<b data-f="[a-z-]*"[^>]*>' | sed -E 's/
 figtxt() { printf '%s\n' "$pgx" | grep -o "<b data-f=\"$1\"[^>]*>[^<]*" | sed 's/.*>//'; }
 rowc() { printf '%s\n' "$pgx" | grep -F "data-row=\"$1\"" | grep -o '<td data-c="[a-z]*"[^>]*>[^<]*' \
   | sed -E 's/<td data-c="([a-z]*)" data-s="([0-9]*)">.*/\1=\2/; s/<td data-c="([a-z]*)">/\1=/' | paste -sd';' -; }
+# rowt <title>: the text of each cell of a row. A zero time shows nothing.
+rowt() { printf '%s\n' "$pgx" | grep -F "data-row=\"$1\"" | grep -o '<td data-c="[a-z]*"[^>]*>[^<]*' | sed 's/.*>//' | paste -sd'|' -; }
 rows() { printf '%s\n' "$pgx" | grep -o 'data-group="[A-Za-z]*" data-row="[^"]*"' | sed -E 's/data-group="([A-Za-z]*)" data-row="(.*)"/\1:\2/' | paste -sd'|' -; }
 notes() { printf '%s\n' "$pgx" | grep -o 'data-note="[a-z]*"' | sed -E 's/data-note="(.*)"/\1/' | paste -sd' ' -; }
 # ticks: the text of each axis tick. tickdt: their UTC times.
@@ -82,6 +84,7 @@ ok clip-figs "$(figs)" "orchestrator=480 working=420 review=360 total=1260 wall=
 ok clip-notes "$(notes)" ""
 ok clip-clarify "$(rowc Clarify)" "open=60;working=0;review=0;rounds="
 ok clip-build "$(rowc "Build it")" "open=270;working=120;review=360;rounds=3 rounds"
+ok clip-text "$(rowt Clarify)#$(rowt "Build it")" "1m 0s|||#4m 30s|2m 0s|6m 0s|3 rounds"
 ok clip-rows "$(rows)" "Planning:Clarify|Build:Build it"
 # 14, 28: the bars of the rows, and the orchestrator lane.
 ok clip-bars-clarify "$(tbars Clarify)" "seg 10:00:10-10:01:10"
@@ -301,6 +304,7 @@ pg "$P"
 ok nostart-bars "$(tbars "Never ran"):$(tbars Ran):$(tbars Alone)" ":seg 10:02:20-10:03:00:"
 ok nostart-notes "$(rowtn "Never ran")|$(rowtn Ran)|$(rowtn "Shared build")|$(rowtn Alone)" "not started|40s|30s|not started, 2 rounds"
 ok nostart-dash "$(rowc "Never ran")|$(rowc "Shared build")" "open=–;working=0;review=0;rounds=|open=30;working=0;review=0;rounds="
+ok zero-blank "$(rowt "Never ran")#$(rowt "Shared build")#$(rowt Ran)" "–|||#30s|||#40s|||"
 ok nostart-open-note "$(printf '%s\n' "$pgx" | grep -o 'data-note="open">[^<]*')" 'data-note="open">Open at the end of the run: Open one.'
 ok nostart-hatch "$(printf '%s\n' "$pgx" | grep -c 'class="bar seg open"')" 1
 

@@ -318,7 +318,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
           [h("h3"; {}; $label), h("div"; {class: "big"}; $fig), h("div"; {class: "sub"}; $sub)]);
       def note($name; $text): h("p"; {class: "note", "data-note": $name}; $text);
       def li($t): h("li"; {}; $t);
-      def cell($c; $n): h("td"; {"data-c": $c, "data-s": $n}; $n | dur);
+      def cell($c; $n): h("td"; {"data-c": $c, "data-s": $n}; if $n == 0 then "" else $n | dur end);
 
       def pc($d): if $wall > 0 then (($d / $wall * 100000) | round) / 1000 else 0 end;
       def barx($cls; $label; $s; $e; $extra):
