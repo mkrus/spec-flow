@@ -230,8 +230,10 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   Such a `turn_end` moves the turn's end to itself, when no `turn_start` or other `turn_end` lies between.
   Any other `turn_end` with no open turn adds nothing.
 - **Not built.** A `turn_start` with the same `prompt_id` as the open turn of its session starts no new turn.
-  The open turn goes on, and every rule about a next or later `turn_start` passes over that line.
-  This is needed because a foreground subagent's hand-back fires `UserPromptSubmit` in the middle of a turn.
+  The open turn is the latest turn of the session, while it has no `turn_end`.
+  It goes on, and every rule about a next or later `turn_start` passes over that line.
+  A `turn_start` with no `prompt_id` matches nothing.
+  This is needed because a subagent's hand-back fires `UserPromptSubmit` in the middle of a turn.
   It carries the `prompt_id` of the owner's prompt.
 - **Not built.** An agent run starts at a `subagent_start`.
   It ends at the next `subagent_stop` with the same agent id, before that agent's next `subagent_start`.
@@ -251,6 +253,8 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The docs do not say that `UserPromptSubmit` fires when a background shell command wakes the session.
   `Interrupt` does not fire while Claude Code exits, or when queued messages sent with `Ctrl+Enter` end the turn.
   Without the `Interrupt` hook, `Esc` logs no `turn_end`.
+  A hand-back with the same `prompt_id` can then join the stopped turn.
+  The idle time before it counts as orchestrator time, with no "Approximate figures" note.
   When a `Stop` hook keeps a turn going, and no later `Stop` fires, the turn ends at the first `Stop`.
   When a `SubagentStop` hook keeps an agent running, its run ends at the first `subagent_stop`.
   No hook ends a wait when the owner rejects or dismisses a question or a plan.
