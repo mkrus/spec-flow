@@ -199,6 +199,8 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   No new hook runs on every tool call.
 - Four events record turns and waits.
   `turn_start` comes from the `UserPromptSubmit` hook event, and has no key of its own.
+  **Not built.** It has the key `prompt_id`, as the hook input gives it, which makes it a second turn key.
+  Its build replaces the words "and has no key of its own".
   `turn_end` comes from `Stop` or `StopFailure`.
   **Not built.** It also comes from `Interrupt`.
   A turn event that fires in an agent writes no line.
@@ -227,6 +229,10 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   A `Stop` hook can keep a turn going, and the next `Stop` then has `stop_hook_active`.
   Such a `turn_end` moves the turn's end to itself, when no `turn_start` or other `turn_end` lies between.
   Any other `turn_end` with no open turn adds nothing.
+- **Not built.** A `turn_start` with the same `prompt_id` as the open turn of its session starts no new turn.
+  The open turn goes on, and every rule about a next or later `turn_start` passes over that line.
+  This is needed because a foreground subagent's hand-back fires `UserPromptSubmit` in the middle of a turn.
+  It carries the `prompt_id` of the owner's prompt.
 - **Not built.** An agent run starts at a `subagent_start`.
   It ends at the next `subagent_stop` with the same agent id, before that agent's next `subagent_start`.
   One agent can have several runs, because a resumed agent logs `subagent_start` again, with no new `agent_call`.
