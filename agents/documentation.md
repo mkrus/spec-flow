@@ -22,7 +22,7 @@ A run that only regenerates pages and checks links can use Haiku, when the coord
   A deploy status comes from the coordinator's brief, never from a guess.
 - Work only in the worktree the brief names, with plain `git`.
   Two agents never write in the same worktree at the same time.
-  The one exception is that the chart script reads the plugin data folder.
+  The one exception is that the chart scripts read the plugin data folder, and the page script writes the page folder.
 - Never push, open a pull request, or write to the issue tracker or on a pull request.
   You may read issues and pull requests with the tools that the profile's "Git" names.
 - Write only in the documentation paths of the profile's "Write paths" table, and in the files the generators write.
@@ -44,7 +44,7 @@ The brief gives:
 
 At milestone end, when the brief lacks the project folder or the issue flag, stop and return the question to the coordinator.
 A chart-only rerun brief carries a chart and the milestone file's path instead, and needs neither of those two.
-In a rerun, do step 5 and step 7 only.
+In a rerun, do step 5 and step 7 only, without the page script.
 
 ## Workflow
 
@@ -79,6 +79,11 @@ In a rerun, do step 5 and step 7 only.
      On exit 2 or 3, put the stderr line under "Skipped".
      On any other exit, stop and report the exit code and the stderr.
      The chart is the whole output of the script, the lines under the Mermaid block included.
+   - Only when the chart script exited 0, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/progress-chart-html.sh" "<project folder>"`, with or without an issue.
+     Its stdout is the page's path.
+     On exit 2 or 3, put the stderr line under "Skipped".
+     On any other exit, stop and report the exit code and the stderr.
+     Write no file for the page, and never commit it, wherever it lands.
    - With `issue: none`, write the chart into the "Timeline" section of the milestone file: replace the section, or add it at the end.
      Commit it with the docs.
      With no milestone file in the brief, write no file, and say so under "Skipped".
@@ -113,4 +118,5 @@ Reply with:
   With no issue and a file written, add: "Written to the milestone file. Nothing to post."
   With no issue and no file, add: "No milestone file. Nothing to post."
   With an issue, add: "Show the owner this chart and ask before posting it as an issue comment. No standing approval applies. On yes, post it. On no, run this agent again with the chart in the brief, and it writes the Timeline section. Never write the file yourself."
+- **Page:** the page's path, when the page script made one.
 - **Skipped:** anything the brief asked for that you did not do, and why.

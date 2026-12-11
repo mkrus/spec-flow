@@ -28,7 +28,7 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 | Skill | `progress-log` | Turns the progress log on or off, and shows its state. |
 | Hook | `progress-log` | Appends one JSON line per task, agent, session, turn or wait event to the plugin data folder. Off by default; the profile's `- Progress log:` line turns it on. |
 | Script | `progress-chart` | Builds the Mermaid gantt chart of a run from the progress log, with a summary of its busy time. The `documentation` agent runs it. |
-| Script | `progress-chart-html` | Writes the HTML progress page of a run from the progress log. The `progress-chart` skill runs it. |
+| Script | `progress-chart-html` | Writes the HTML progress page of a run from the progress log. The `progress-chart` skill and the `documentation` agent run it. |
 | Skill | `progress-chart` | Makes the HTML progress page of the last feature run on demand, and opens it. |
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
@@ -48,7 +48,7 @@ The hook, the command, `init-profile` and the `documentation` agent read the `- 
 `init-profile` and the `documentation` agent also read the `- Progress chart:` line.
 A missing line, or a missing profile, means off, and is not a gap for an agent to report.
 - The `progress-chart-html` script reads the `- Progress chart folder:` line.
-  The `progress-chart` skill reaches it through the script.
+  The `progress-chart` skill and the `documentation` agent reach it through the script.
   A missing line means the default folder, and is not a gap to report.
 The `specification`, `planning` and `documentation` agents stop without a profile, because they cannot know where the docs live.
 The other agents fall back to `CLAUDE.md` or `AGENTS.md`, with generic checks only.
@@ -321,12 +321,10 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   A new build report uses `report`, not `hand-over`.
 - The `feature` and `repeated-code-review-and-fix` skills change for the stage tasks.
 - The `init-profile` skill changes, and the `progress-log` skill is new.
-  The nine agent files and `step-back` need no change for the log.
+  The `planning` and `documentation` agents also change, and the `progress-chart` skill is new.
+  The other agent files and `step-back` need no change for the log.
 - The `planning` agent changes: it writes the "Progress" note in each milestone file.
-- **Not built.** The `documentation` agent changes: it runs the `progress-chart-html` script and gives the page's path.
-  The `progress-chart` skill is new.
-  So "The nine agent files and `step-back` need no change for the log" is no longer true when these land.
-  The coding agent changes that sentence.
+- The `documentation` agent changes: it runs the `progress-chart-html` script and gives the page's path.
 
 ### Switch
 
@@ -492,9 +490,10 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   It takes the project folder as `/spec-flow:progress-log` takes its profile folder:
   the root of the git repository that holds the current folder, or the current folder when it is in no repository.
   The log's `project` key is the folder where the session started, so the command assumes that folder is the repository root.
-- **Not built.** At milestone end, the `documentation` agent runs the script as well, and gives the page's path in its report.
+- At milestone end, the `documentation` agent runs the script as well, and gives the page's path in its report, in the "Page" field.
   The Mermaid chart still goes into the "Timeline" section or the issue comment, unchanged.
   It makes the HTML page only under the Mermaid chart's conditions.
+  It writes no file for the page itself, and never commits the page, wherever it lands, with an issue or without one.
 - Only a task with `metadata.stage` gets a row, and its agents belong to that row.
   An agent belongs to a row by its stamp, as in the Mermaid chart.
   An agent with no stamp, or one stamped to a task with no stage or to a task not in the log, gets no row and no bar.
@@ -692,7 +691,7 @@ The `progress-chart` script needs `jq` too.
 Without `jq`, the `documentation` agent makes no chart, and says so under "Skipped".
 The `progress-chart-html` script needs `jq` too.
 Without `jq`, the `progress-chart` command prints an error and makes no page.
-**Not built.** The `documentation` agent makes no page, and says so under "Skipped".
+The `documentation` agent makes no page, and says so under "Skipped".
 
 Each contributor still runs `claude plugin install spec-flow@spec-flow` once, and trusts the folder.
 The project entry overrides a contributor's own `spec-flow` marketplace, such as a local clone, inside that project.
