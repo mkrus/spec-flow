@@ -10,6 +10,9 @@ ok() { [ "$2" = "$3" ] || { echo "FAIL $1: got '$2', want '$3'"; fail=1; }; }
 run() { local o; o=$(printf '%s' "$1" | bash "$S" 2>&1); ok "quiet exit ${o:0:30}" "$?:$o" "0:"; }
 log=$D/progress/s1.jsonl
 last() { tail -n1 "$log" | jq -c "$1"; }
+lines() { wc -l < "$log" | tr -d ' '; }
+# Without the count, a call that writes nothing passes on the line before it.
+adds() { local n; n=$(lines); run "$1"; ok "one line: ${1:0:60}" "$(lines)" $((n + 1)); }
 tu() { echo '{"hook_event_name":"PostToolUse","session_id":"s1","cwd":"/p","tool_name":"TaskUpdate","tool_input":{"taskId":"'$1'"'"$2"'},"tool_response":{"success":true}}'; }
 ag='{"hook_event_name":"PostToolUse","session_id":"s1","cwd":"/p","tool_name":"Agent","tool_input":{"description":"probe","subagent_type":"gp","prompt":"MARK-PROMPT"},"tool_response":{"agentId":"a1","prompt":"MARK-PROMPT"}}'
 st='{"hook_event_name":"SubagentStart","session_id":"s1","cwd":"/p/w","agent_id":"a1","agent_type":"gp"}'
@@ -26,7 +29,7 @@ run "$(tu 2 ',"status":"in_progress"')"; run "$ag"; ok stamp-last "$(last .stamp
 run "$(tu 1 ',"status":"completed"')"; run "$ag"; ok other-task "$(last .stamped_task_id)" '"2"'
 run "$(tu 2 ',"subject":"renamed"')"; run "$ag"; ok no-status "$(last .stamped_task_id)" '"2"'
 for s in completed pending deleted; do
-  run "$(tu 2 ',"status":"in_progress"')"; run "$(tu 2 ",\"status\":\"$s\"")"; run "$sp"
+  run "$(tu 2 ',"status":"in_progress"')"; run "$(tu 2 ",\"status\":\"$s\"")"; adds "$sp"
   ok "clear $s" "$(last 'has("stamped_task_id")')" false
 done
 n=$(wc -l < "$log"); run "$(tu 9 ',"status":"completed"' | sed 's/true/false/')"; ok failed-call "$(wc -l < "$log")" "$n"
@@ -37,7 +40,7 @@ run 'not json'; run ''
 run '{"hook_event_name":"SubagentStart","session_id":"../x","agent_id":"a"}'
 ok bad-sid "$(find "$T" -name 'x*' | wc -l | tr -d ' ')" 0
 # An empty string counts as no value.
-run '{"hook_event_name":"SubagentStop","session_id":"s1","agent_id":"","agent_type":""}'
+adds '{"hook_event_name":"SubagentStop","session_id":"s1","agent_id":"","agent_type":""}'
 ok empty-agent-keys "$(last '[has("agent_id"),has("agent_type")]')" '[false,false]'
 run '{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"Agent","tool_input":{"description":"","subagent_type":""},"tool_response":{"agentId":""}}'
 ok empty-agent-call "$(last '[.event,has("agent_id"),has("agent_type"),has("description")]')" '["agent_call",false,false,false]'
@@ -76,10 +79,10 @@ run '{"hook_event_name":"SessionStart","session_id":"s1","source":""}'
 ok empty-source "$(last '[.event,has("source")]')" '["session_start",false]'
 run '{"hook_event_name":"SessionEnd","session_id":"s1","reason":""}'
 ok empty-reason "$(last '[.event,has("reason")]')" '["session_end",false]'
-run '{"hook_event_name":"SessionEnd","session_id":"s1"}'
+adds '{"hook_event_name":"SessionEnd","session_id":"s1"}'
 ok missing-reason "$(last '[.event,has("reason")]')" '["session_end",false]'
 # Session events and the stamp: no agent, task or stamp key.
-run "$(ss startup)"
+adds "$(ss startup)"
 ok session-no-stamp "$(last 'has("stamped_task_id") or has("agent_id") or has("agent_type") or has("task_id")')" false
 # Switch: the log is off unless a line is exactly "- Progress log: on".
 swt() { printf -- "$2" > "$PD/.claude/agent-profile.md"; [ "$2" = NOFILE ] && rm "$PD/.claude/agent-profile.md"; rm -rf "$D/progress/sw"*
@@ -134,9 +137,6 @@ done
 # Turns and waits.
 hk() { echo '{"hook_event_name":"'$1'","session_id":"s1","transcript_path":"/t/s1.jsonl","cwd":"/p","permission_mode":"default"'"$2"'}'; }
 tool() { hk "$1" ',"tool_name":"'$2'","tool_input":{},"tool_response":{}'"$3"; }
-lines() { wc -l < "$log" | tr -d ' '; }
-# Without the count, a call that writes nothing passes on the line before it.
-adds() { local n; n=$(lines); run "$1"; ok "one line: ${1:0:60}" "$(lines)" $((n + 1)); }
 bare='"event,project,session,ts"'
 adds "$(hk UserPromptSubmit ',"prompt_id":"9809d53f-bbce-4770-9c76-b9e6c693caea","prompt":"MARK-ID"')"
 ok turn-start "$(last '[.event,.prompt_id]')" '["turn_start","9809d53f-bbce-4770-9c76-b9e6c693caea"]'
@@ -224,7 +224,7 @@ ok privacy-new "$(grep -c MARK "$log")" 0
 run "$(tu 3 ',"status":"in_progress"')"
 while IFS= read -r p; do
   name=$(echo "$p" | jq -r '.hook_event_name + " " + (.tool_name // "")')
-  run "$p"
+  adds "$p"
   ok "$name no-stamp" "$(last 'has("stamped_task_id")')" false
   ok "$name state-kept" "$(cat "$D/progress/s1.state" 2>&1)" 3
   printf -- '- Progress log: off\n' > "$PD/.claude/agent-profile.md"

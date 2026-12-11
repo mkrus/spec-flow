@@ -231,9 +231,9 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 - **Not built.** A `turn_start` with the same `prompt_id` as the open turn of its session starts no new turn.
   The open turn is the latest turn of the session, while it has no `turn_end`.
   It goes on, and every rule about a next or later `turn_start` passes over that line.
-  A `turn_start` with no `prompt_id` matches nothing.
   This is needed because a subagent's hand-back fires `UserPromptSubmit` in the middle of a turn.
   It carries the `prompt_id` of the owner's prompt.
+  A `turn_start` with no `prompt_id` matches nothing.
 - **Not built.** An agent run starts at a `subagent_start`.
   It ends at the next `subagent_stop` with the same agent id, before that agent's next `subagent_start`.
   One agent can have several runs, because a resumed agent logs `subagent_start` again, with no new `agent_call`.
