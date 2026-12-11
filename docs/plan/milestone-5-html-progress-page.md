@@ -537,7 +537,7 @@ Step 1 touches only the hook, the planning agent and the README, but it is small
 - **Size against the request.**
   The rules are 126 lines.
   The plan adds a script of about 300 lines of `jq` and HTML, two shared files, a test of about 500 lines and a skill.
-It also edits two agent files, the hook and the Mermaid script.
+  It also edits two agent files, the hook and the Mermaid script.
   A cheaper design is a second function in `progress-chart.sh` that prints the page.
   That cannot hold the page's own rows and span, and it leaves the Mermaid script crowded.
   A cheaper page leaves out the shared rows and the lane.
