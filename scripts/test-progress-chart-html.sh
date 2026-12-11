@@ -48,6 +48,8 @@ lanesum() { printf '%s\n' "$pgx" | awk -v c="class=\"bar $1\"" '/data-lane="orch
 # tops <title>: the top of each run bar, in px. trackh <title>: the height of the track.
 tops() { printf '%s\n' "$pgx" | awk -v t="data-trow=\"$1\"" 'index($0,t){f=1;next} f&&/^<div class="tnote"/{f=0} f&&/^<i class="bar run/' | sed -E 's/.*;top:([0-9]*)px.*/\1/' | paste -sd' ' -; }
 trackh() { printf '%s\n' "$pgx" | awk -v t="data-trow=\"$1\"" 'index($0,t){f=1;next} f&&/class="track"/{print; exit}' | sed -E 's/.*style="height:([0-9]*)px".*/\1/'; }
+# rowtn <title>: the note beside a row in the timeline.
+rowtn() { printf '%s\n' "$pgx" | awk -v t="data-trow=\"$1\"" 'index($0,t){f=1;next} f&&/^<div class="tnote"/{print; exit}' | sed -E 's/<[^>]*>//g'; }
 grps() { printf '%s\n' "$pgx" | grep -c 'class="grp"'; }
 C='{"stage":"clarify"}'; B='{"stage":"build"}'
 
@@ -247,6 +249,22 @@ ok lanes-height "$(trackh Clarify)" 40
 has aria-tl "$pgx" '<div class="tl" aria-hidden="true">'
 has aria-hint "$pgx" 'The table below holds the same figures as text.'
 
+# A task with no status update is not started: no bar, no hatch, a dash, and not in the open note.
+fresh nostart
+cr s1 10:00:00 1 "Clarify" "$C"; up s1 10:00:10 1 in_progress; up s1 10:01:00 1 completed
+cr s1 10:02:00 2 "Never ran" "$B"
+cr s1 10:02:10 3 "Ran" "$B"; up s1 10:02:20 3 in_progress; up s1 10:03:00 3 completed
+cr s1 10:03:10 4 "Quiet" '{"stage":"review","step":"s7"}'
+cr s1 10:03:20 5 "Shared build" '{"stage":"build","step":"s7"}'; up s1 10:03:30 5 in_progress; up s1 10:04:00 5 completed
+cr s1 10:04:10 6 "Alone" '{"stage":"report","step":"s8"}'; up s1 10:04:20 6 "" "" '{"round":2}'
+cr s1 10:04:30 7 "Open one" '{"stage":"report","step":"s9"}'; up s1 10:04:40 7 in_progress
+pg "$P"
+ok nostart-bars "$(tbars "Never ran"):$(tbars Ran):$(tbars Alone)" ":seg 10:02:20-10:03:00:"
+ok nostart-notes "$(rowtn "Never ran")|$(rowtn Ran)|$(rowtn "Shared build")|$(rowtn Alone)" "not started|40s|30s|not started, 2 rounds"
+ok nostart-dash "$(rowc "Never ran")|$(rowc "Shared build")" "open=–;working=0;review=0;rounds=|open=30;working=0;review=0;rounds="
+ok nostart-open-note "$(printf '%s\n' "$pgx" | grep -o 'data-note="open">[^<]*')" 'data-note="open">Open at the end of the run: Open one.'
+ok nostart-hatch "$(printf '%s\n' "$pgx" | grep -c 'class="bar seg open"')" 1
+
 # 15, 16: only a task with a stage has a row; the other agents still count in the figures.
 fresh rows
 cr s1 10:00:00 1 "Clarify" "$C"; up s1 10:00:10 1 in_progress; up s1 10:00:50 1 completed
@@ -336,13 +354,13 @@ cr s3 11:00:00 9 "Later session"
 pg "$P"
 ok zero-exit "$rc:$err" "0:"
 ok zero-figs "$(figs)" "orchestrator= working=0 review=0 total= wall=0 agent-running=0"
-ok zero-row "$(rowc Clarify)" "open=0;working=0;review=0;rounds="
+ok zero-row "$(rowc Clarify)" "open=–;working=0;review=0;rounds="
 fresh zero2
 cr s1 10:00:00 1 "Clarify" "$C"; as s1 10:00:00 a1 gp 1; ae s1 10:00:00 a1
 pg "$P"
 ok zero-ticks "$(ticks):$(tickdt)" "10:00:00:2026-03-01T10:00:00Z"
-has zero-bar "$pgx" 'style="left:0%;width:0%"'
 ok zero2 "$rc:$err:$(figs)" "0::orchestrator= working=0 review=0 total= wall=0 agent-running=0"
+has zero-bar "$pgx" 'style="left:0%;width:0%;top:4px;transform:none"'
 
 # 46: a run over days, and the tick step on spans of any length.
 fresh days

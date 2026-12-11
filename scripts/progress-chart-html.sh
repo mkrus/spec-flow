@@ -223,7 +223,8 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
               and $rowagents["\(.session // "")|\(.agent_id)"]) | .s] | max) as $end
       | [$kept | to_entries[] | .key as $n | .value as $t
           | segs($t.c; [$t.lines[] | select(.event == "task_update")]; $end) as $r
-          | $t + {n: $n, subj: ($r.subj | norm | title), segs: $r.out}] as $tasks
+          | any($t.lines[]; .event == "task_update" and .status != null) as $started
+          | $t + {n: $n, subj: ($r.subj | norm | title), started: $started, segs: (if $started then $r.out else [] end)}] as $tasks
       # Tasks with one step share a row; the others have their own.
       | (reduce $tasks[] as $t ({order: [], by: {}};
           ($t | if .step != null then "s:\(.step)" else "t:\(.key)" end) as $rk
@@ -241,6 +242,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
           | {title: $tt.subj,
              group: (if $firstbuild == null or ($ts[0].n < $firstbuild and ($ts[0].stage as $s | any($feature[]; . == $s)))
                      then "Planning" else "Build" end),
+             started: any($ts[]; .started),
              open: ([$ts[].segs[] | [.s, .e]] | union),
              work: ([$runs[] | select(.review | not) | .busy] | add // 0),
              review: ([$runs[] | select(.review) | .busy] | add // 0),
@@ -286,7 +288,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
           h("div"; {class: "lbl"}; $r.title | esc),
           h("div"; {class: "track", style: "height:\(8 + 16 * ([$pl.ends | length, 1] | max))px"}; "\n" + (([$r.segs[] | bar("seg\(if .open then " open" else "" end)"; (.l | lbl); .s; .e)]
               + [$pl.out[] | barx(kind(.); (.l | lbl); .s; .e; ";top:\(4 + 16 * .lane)px;transform:none")]) | join("\n")) + "\n"),
-          h("div"; {class: "tnote"}; ([$r.open | dur] + (if $r.rounds == null then [] else [plural($r.rounds; "round")] end)) | join(", "))] | join("\n")) + "\n");
+          h("div"; {class: "tnote"}; ([if $r.started then $r.open | dur else "not started" end] + (if $r.rounds == null then [] else [plural($r.rounds; "round")] end)) | join(", "))] | join("\n")) + "\n");
       def lane:
         if $nodata then h("p"; {class: "hint", "data-lane": "none"}; "The log has no turn data.")
         else h("div"; {class: "tl-row", "data-lane": "orchestrator"}; "\n" + ([
@@ -315,7 +317,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
           (if $r.group != .g then .l += [h("tr"; {class: "grp"}; h("th"; {colspan: 5}; $r.group | esc))] else . end)
           | .g = $r.group
           | .l += [h("tr"; {"data-group": $r.group, "data-row": $r.title};
-              [h("td"; {title: $r.title}; $r.title | esc), cell("open"; $r.open), cell("working"; $r.work), cell("review"; $r.review),
+              [h("td"; {title: $r.title}; $r.title | esc), (if $r.started then cell("open"; $r.open) else h("td"; {"data-c": "open"}; "–") end), cell("working"; $r.work), cell("review"; $r.review),
                h("td"; {"data-c": "rounds"}; if $r.rounds == null then "" else plural($r.rounds; "round") end)])]) | .l) as $trs
       | [
           "<!doctype html>",

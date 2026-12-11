@@ -510,7 +510,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   That is not the open item's own last line, and it is not the last `ts` of all kept lines.
   So later work never stretches the run, the totals or the time axis.
   The Mermaid chart keeps its own rule for open bars.
-- **Not built.** On the page, a task with only a `task_create` line and no status update is "not started", and is not an open bar.
+- On the page, a task with only a `task_create` line and no status update is "not started", and is not an open bar.
   Its row stays, with no bar, and its note says "not started".
   Its open time in the table is a dash.
   It is not hatched, and the note that names what is open does not name it.
