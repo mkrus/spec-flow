@@ -48,6 +48,12 @@ run '{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"TaskCreate"
 ok empty-create "$(last '[.event,.task_id,has("subject"),has("metadata")]')" '["task_create","7",false,false]'
 run '{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"TaskCreate","tool_input":{"subject":"B","metadata":{"stage":"","round":2}},"tool_response":{"task":{"id":"8"}}}'
 ok empty-stage "$(last .metadata)" '{"round":2}'
+tm() { echo '{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"TaskCreate","tool_input":{"subject":"S","metadata":'"$1"'},"tool_response":{"task":{"id":"9"}}}'; }
+run "$(tm '{"stage":"build","step":"s1","zz":"x"}')"; ok step-create "$(last .metadata)" '{"stage":"build","step":"s1"}'
+run "$(tu 9 ',"metadata":{"step":"s2","zz":"x"}')"; ok step-update "$(last .metadata)" '{"step":"s2"}'
+run "$(tm '{"stage":"build","step":""}')"; ok step-empty "$(last .metadata)" '{"stage":"build"}'
+run "$(tm '{"stage":"build","step":null}')"; ok step-null "$(last .metadata)" '{"stage":"build"}'
+run "$(tm '{"stage":"build"}')"; ok step-missing "$(last .metadata)" '{"stage":"build"}'
 run "$(tu 6 ',"status":"in_progress"')"
 run "$(tu 6 ',"status":""')"; run "$ag"
 ok empty-status-keeps-stamp "$(last .stamped_task_id)" '"6"'
