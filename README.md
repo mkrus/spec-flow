@@ -460,7 +460,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The page is one self-contained file, with its CSS and JS inline and no network call.
   The same log gives the same file, so the test can check it.
   It reads the log as "Progress chart" says: the data folder, the project's session files and the span.
-  The Mermaid script and this script share their log-reading code in one shared file under `scripts/`.
+  The Mermaid script and this script share one copy of their log-reading code under `scripts/`.
   That code covers the data folder, the session files, the span and the busy time figures.
   The output of the Mermaid chart stays as it is.
 - **Not built.** The page goes to `<folder>/<project>-<time>.html`.
