@@ -467,6 +467,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   An exit is a `session_end`, and a resume is a `session_start` whose `source` is `resume`.
   So an agent that dies while its session stays open also counts later idle time.
 - The summary adds each of these notes only when it is needed.
+  The notes cover only the span, as the figures do.
   - No data: no turn overlaps the span.
     The chart then comes with this note, and with no figures.
   - Partial data: there is data, but a line in the span has no `turn_start` before it in its session.

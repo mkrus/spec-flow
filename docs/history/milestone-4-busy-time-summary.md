@@ -9,6 +9,19 @@ The rules are in `README.md`, marked **Not built**, in "Progress log", "Progress
 The spec commits are `4bdb221`, `2092dff`, `d4a0818` and `fe498b9`.
 There is no issue, no decision record and no UI design.
 
+## As built
+
+The milestone is built.
+`README.md` holds the current rules, and where the text below differs, this section and the README are right.
+
+- The plugin has the `Interrupt` hook.
+  Claude Code 2.1.334 failed the gate of Part B, because it writes a debug-log warning about the hook.
+  It still loads the plugin, runs the other hooks and shows nothing new on screen.
+  The owner accepts the warning.
+- So `Esc` logs no `turn_end` only before v2.1.335.
+- The hand runs of cases 32 to 34 were done.
+  A real question, plan rejection, MCP form and `Esc` were not exercised.
+
 ## The problem
 
 - The chart shows wall clock time, so a bar includes idle time and waits on the owner.
