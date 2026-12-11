@@ -233,6 +233,7 @@ The log mirrors the task list and adds the agent events.
 - **Not built.** The plugin's `hooks.json` gets the `Interrupt` hook only after a test with a Claude Code older than v2.1.335.
   That version is the first with the hook.
   The test passes when the older version loads the plugin and the other hooks still run.
+  It also needs the older version to show no warning or dialog about the `Interrupt` hook.
   If the test fails, the plugin leaves the hook out.
 - **Not built.** These events cannot show everything, as far as the Claude Code docs say; see https://code.claude.com/docs/en/hooks.
   The docs do not say that `UserPromptSubmit` fires when a background shell command wakes the session.
