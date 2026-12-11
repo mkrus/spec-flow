@@ -6,7 +6,7 @@ The owner's words: "with the final graph, I would like to see summary of the act
 This should be system time, not wall clock time".
 
 The rules are in `README.md`, marked **Not built**, in "Progress log", "Progress chart" and "Busy time summary".
-The spec commits are `4bdb221` and `2092dff`.
+The spec commits are `4bdb221`, `2092dff` and `d4a0818`.
 There is no issue, no decision record and no UI design.
 
 ## The problem
@@ -17,7 +17,7 @@ There is no issue, no decision record and no UI design.
 
 ## Scope
 
-- `scripts/progress-log.sh` and `hooks/hooks.json`: four new events and two new keys.
+- `scripts/progress-log.sh` and `hooks/hooks.json`: four new events and their keys.
 - `hooks/hooks.json`: the `Interrupt` hook, only if the gate test in Part B passes.
 - `scripts/progress-chart.sh`: the summary under the chart.
 - `scripts/test-progress-log.sh` and `scripts/test-progress-chart.sh`: new cases.
@@ -70,6 +70,10 @@ Only the `$ev` branches grow.
   `agent_call` keeps `agent_id` for the agent that it started.
 - `foreground: true` goes on `agent_call` when `tool_response.status` is `"completed"`.
   The hooks docs give `completed` for a foreground agent and `async_launched` for a background one.
+- `turn_start` has `prompt_id`, as the hook input gives it.
+  A foreground subagent's hand-back fires `UserPromptSubmit` in the middle of a turn, with the `prompt_id` of the owner's prompt.
+  So the reader can tell that line from a new turn.
+  Step 1b adds this key.
 - A turn event whose input has an `agent_id` writes nothing.
   The rules give turns to the main session only, and `in_agent_id` is not a key of a turn line.
 - The new lines get no stamp, and they leave the state file alone.
@@ -104,7 +108,7 @@ Isolation:
   Do not print the settings file.
 
 First check that `--version` prints 2.1.334.
-Then make two copies of the plugin from step 1's commit:
+Then make two copies of the plugin from the last commit before step 2:
 
 - **Control:** no `Interrupt` entry.
 - **Candidate:** the `Interrupt` entry added.
@@ -165,6 +169,11 @@ Agent X's lines are its `subagent_start` and `subagent_stop`, and the lines with
 
 **Turns.**
 Walk the `turn_start` and `turn_end` lines in order.
+First, a `turn_start` with the same `prompt_id` as the open turn is dropped from this walk.
+An open turn is one with no `turn_end` yet.
+A line with no `prompt_id` matches nothing.
+So every rule here about a next or later `turn_start` passes over a dropped line.
+It is still a main session line: it can end a wait, and it counts for a turn with no end.
 
 - A `turn_start` opens a new turn.
   A turn that is still open then has no end, and is a gap.
@@ -259,7 +268,7 @@ A log from before this milestone gives the chart and the "no data" line.
 The log contract gains:
 
 - the events `turn_start`, `turn_end`, `wait_start` and `wait_end`;
-- the keys `in_agent_id`, `foreground`, `stop_hook_active` and `wait`.
+- the keys `in_agent_id`, `foreground`, `stop_hook_active`, `wait` and `prompt_id`.
 
 There is no migration.
 Old lines stay valid, and a reader already tolerates an unknown event or key.
@@ -274,7 +283,8 @@ Its output gains lines under the chart.
 
 ## Privacy
 
-- The new lines hold times, event names, agent ids and the name of the wait.
+- The new lines hold times, event names, agent ids, prompt ids and the name of the wait.
+  A prompt id is an identifier, with no text of the prompt.
 - They hold no prompt, no reply, no question, no plan text, no MCP server name and no form content.
 - The summary holds only durations and fixed text.
 - The test fixtures are invented.
@@ -321,6 +331,9 @@ Each chart case checks the exact figure lines, and which note lines are there an
 | 32 | Real payloads | In a new test project with the log on, run `claude -p --plugin-dir <worktree>` with a prompt that makes a `clarify` task and runs one subagent in the foreground (`run_in_background: false`) that makes a task. Require `turn_start`, `turn_end`, `in_agent_id` on the subagent's task, and `foreground` on the `agent_call`. If the agent went to the background, run again. Hand run |
 | 33 | Real chart | Run the chart script on the data of case 32, with `CLAUDE_PLUGIN_DATA` set as below. It gives figures, and none is longer than the run took. Hand run |
 | 34 | The agent | Run the changed `documentation` agent in that project, with `--plugin-dir`, the chart on and no issue. Set `CLAUDE_PLUGIN_DATA` as below, in the environment that starts `claude`. Check that the agent's shell sees that value. The "Timeline" section holds the summary. End to end |
+| 35 | `prompt_id` | `UserPromptSubmit` with a `prompt_id` gives a `turn_start` with that value, and case 1 then allows this key. With none, or with `""`, the key is absent. No other event gets it, also when its input has one. The marker in `prompt` stays out of the log. Log |
+| 36 | A hand-back mid-turn | `turn_start`, a second one with the same `prompt_id`, then `turn_end`: one turn from the first line to the end, with the time between the two starts counted, and no note. With no `turn_end`, the turn counts to a main session line after the second start, with only "Unfinished work". Chart |
+| 37 | When it is a new turn | A different `prompt_id`, or none on either line: two turns, the first with no end, with "Approximate figures". The same `prompt_id` after the turn's `turn_end`: a new turn, so the idle time between them does not count. The same `prompt_id` in another session file does not join. Chart |
 
 A plugin loaded with `--plugin-dir` logs to `data/spec-flow-inline`.
 With no `CLAUDE_PLUGIN_DATA`, the chart script reads `data/spec-flow-spec-flow`, and exits 3.
@@ -347,6 +360,20 @@ Each step passes the gate: `claude plugin validate .`, `bash scripts/test-progre
    Replace "The log contract does not change" and the **Not built** lines under it with one sentence:
    the busy time summary needs the events and keys in "Progress log".
    Tests: 1 to 9, 31, 32.
+
+**Step 1b. The prompt id.**
+It comes after step 1 and before step 2.
+
+- Commit subject: `feat: log the prompt id of a turn`.
+- Files: `scripts/progress-log.sh`, `scripts/test-progress-log.sh`, `README.md`.
+- The `turn_start` branch of the script adds `prompt_id: .prompt_id`.
+  The existing steps leave out a missing or empty value.
+- `README.md`: in the bullet on the four events, drop the **Not built** marker from the `prompt_id` sentences.
+  Replace "and has no key of its own", as that bullet says.
+  Add `prompt_id` to the list of keys.
+  The bullet on the joined turn stays **Not built** until step 3.
+- Tests: 31, 35.
+
 2. **The `Interrupt` gate.**
    Run Part B.
    It downloads one npm package, so the brief must allow that.
@@ -364,15 +391,16 @@ Each step passes the gate: `claude plugin validate .`, `bash scripts/test-progre
    Commit subject: `feat: add busy time to the progress chart`.
    Files: `scripts/progress-chart.sh`, `scripts/test-progress-chart.sh`, `agents/documentation.md`, `README.md`.
    `README.md`: the "What it contains" row of the script; drop **Not built** from the reading rules
-   (main session lines, per session, turns, agent runs, waits, the limits) and from all of "Busy time summary".
-   Tests: 10 to 29, 31, 33, 34.
+   (main session lines, per session, turns, the joined turn, agent runs, waits, the limits) and from all of "Busy time summary".
+   The script joins a `turn_start` to the open turn by `prompt_id`, as "Turns" in Part C says.
+   Tests: 10 to 29, 31, 33, 34, 36, 37.
 4. **Docs.**
    For the documentation agent.
    Check that the README, the template and the agent match the code.
    Archive this file to `docs/history/`.
 
 Parallel: none.
-Step 2 edits the files of step 1.
+Steps 1b and 2 edit the files of step 1.
 Step 3 reads what step 1 writes, depends on the result of step 2 for its README text, and shares `README.md`.
 
 ## Risks
@@ -401,8 +429,11 @@ Step 3 reads what step 1 writes, depends on the result of step 2 for its README 
   `status`, `agent_id` and `stop_hook_active` are as the hooks docs give them.
   Case 32 checks the first two once.
 - **A prompt sent during a turn.**
-  If Claude Code fires `UserPromptSubmit` for it, the earlier turn has no end.
+  If Claude Code fires `UserPromptSubmit` for it with a new `prompt_id`, the earlier turn has no end.
   It then counts to its last logged line, and the summary says "Approximate figures".
+- **A hand-back with no `prompt_id`.**
+  A Claude Code that gives no `prompt_id`, or lines logged before step 1b, cannot be joined.
+  Such a turn splits in two, and the summary says "Approximate figures".
 - **The figures are estimates.**
   The README lists what the hooks cannot show.
 
