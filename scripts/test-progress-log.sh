@@ -32,6 +32,17 @@ for s in completed pending deleted; do
   run "$(tu 2 ',"status":"in_progress"')"; run "$(tu 2 ",\"status\":\"$s\"")"; adds "$sp"
   ok "clear $s" "$(last 'has("stamped_task_id")')" false
 done
+# Two updates in one message run their hooks at once: the next task keeps its stamp.
+t2() { tu "$@" | sed 's/"s1"/"s2"/' | bash "$S"; }
+lost=0
+for i in $(seq 20); do
+  t2 11 ',"status":"in_progress"'
+  t2 11 ',"status":"completed"' & t2 12 ',"status":"in_progress"' & wait
+  [ "$(cat "$D/progress/s2.state" 2>/dev/null)" = 12 ] || lost=$((lost + 1))
+done
+ok parallel-updates "$lost" 0
+mkdir "$D/progress/s2.lock"; t2 13 ',"status":"in_progress"'
+ok stale-lock "$(cat "$D/progress/s2.state"):$(ls -d "$D/progress/s2.lock" 2>/dev/null)" 13:
 n=$(wc -l < "$log"); run "$(tu 9 ',"status":"completed"' | sed 's/true/false/')"; ok failed-call "$(wc -l < "$log")" "$n"
 run "$(tu 5 ',"status":"in_progress"')"
 run '{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"TaskUpdate","tool_input":{"status":"in_progress"},"tool_response":{"success":true}}'
