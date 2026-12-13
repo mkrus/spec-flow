@@ -19,12 +19,17 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Fixed rows** above the list:
   - They do not scroll with the list. **Not built**
   - The order is the note, then an error line over a good view, then the `Sessions` control.
-  - They are capped at 40% of the panel's height, and scroll inside that cap. **Not built**
-  - The waiting toggle is one of the fixed rows: it does not scroll, and it counts toward the cap. **Not built**
+    With the waiting toggle showing, it comes first, as "Waiting toggle" says. **Not built**
+  - Together they take at most 40% of the panel's height. **Not built**
+    With no toggle, they scroll inside the 40%. **Not built**
+    With the toggle, it never scrolls, and the others scroll in what it leaves of the 40%. **Not built**
 - **Stage box**, one per stage task, in the order the tasks were created, which is the run's step order:
   - It shows, left to right: a status mark, the subject, the time, and a chevron if the box can fold.
   - With the waiting toggle on, the box may add a waiting figure, as "Waiting figure" says. **Not built**
   - The time slot shows the box's work time, as "Waiting time" says. **Not built**
+  - A box with a waiting figure has a two-line time column. **Not built**
+    The work time is first, in the time slot's own style.
+    So its subject is narrower, and the box may be taller.
   - The time slot shows the word `skipped` for a skipped box.
   - The round shows as `round N` on its own line under the subject, in every state.
   - A subject wraps to a second line, then is cut.
@@ -54,12 +59,23 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - It is off by default, so the waiting time is hidden. **Not built**
   - It shows whenever stage boxes show, also when the log has no wait lines. **Not built**
   - It does not show when no box shows, as with a message, the picker or an error line alone. **Not built**
-  - Its state shows as a shape or a word, never only as a color. **Not built**
-  - The UI design step sets its look, its place, its order among the other fixed rows, and the place of the waiting figure in the box.
-    It also sets the exact words of its accessibility label, which the spec records after the owner chooses a design.
+  - It is a switch with the text `Waiting time`, in sentence case and in `muted`. **Not built**
+  - The text and the switch sit together, right aligned in the row. **Not built**
+  - The row has no frame and no fill at rest. **Not built**
+  - Its state shows by the knob side and the fill of the switch, never only as a color, and with no `On` or `Off` word. **Not built**
+    Off: the knob at the left, on an empty track.
+    On: the knob at the right, on an `accent` fill.
+  - The whole row is the target. **Not built**
+    It takes the `hover` fill on hover, the `selected` fill when pressed, and the panel's focus ring on keyboard focus.
+  - It is the first fixed row, in its own row at every size, never sharing the `Sessions` row. **Not built**
+    It never scrolls, and its height counts toward the 40% of "Fixed rows".
   - The state is kept in memory only, so a reload sets it back to hidden. **Not built**
   - It changes only the waiting figure of a box, never the box's main time. **Not built**
 - **Waiting figure**: with the toggle on, a stage box with counted waits adds a second figure for its waiting time. **Not built**
+  - It sits in the box's time column, under the work time. **Not built**
+  - It is the word `waiting` and the time, as `waiting 2h 25m`. **Not built**
+    The word is in `muted`, and the time is in `foreground`, bold.
+  - At large text and in a narrow panel, a subject can cut mid-word, an accepted cost. **Not built**
   - The figure uses the time format of "Times". **Not built**
   - A pending or skipped box has no time, so it has no waiting figure. **Not built**
   - A box shows no waiting figure when its waiting time, before rounding, is less than 1 second, or when it is blank. **Not built**
@@ -166,10 +182,11 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The waiting time follows the work time after a comma, in the label's spelled-out form, with the word `waiting` before it. **Not built**
     Example: `49 minutes, waiting 2 hours 25 minutes`.
   - With the toggle off, the label holds no waiting time. **Not built**
-  - The waiting toggle has an `accessibility_label` that names its state. **Not built**
+  - The waiting toggle's `accessibility_label` is `Waiting time, on` when the figures show, and `Waiting time, off` when they are hidden. **Not built**
+    It keeps these words even if the kit's switch also announces its state.
   - The label of a cut line holds the full text. **Not built**
   - Each foldable header, earlier-run line, picker row, `Sessions` and `Close` is a tab stop, and Enter or Space acts on it. **Not built**
-  - The waiting toggle is a tab stop too, and Enter or Space acts on it. **Not built**
+  - The waiting toggle is a tab stop too, and Enter or Space changes it. **Not built**
   - Pending, active and skipped boxes and agent rows are not tab stops. **Not built**
   - A focused control has a 2 px ring in `foreground`, 2 px outside the control. **Not built**
   - A mark and a chevron keep their 100% size (14 px and 12 px) when the text is larger. **Not built**
@@ -479,10 +496,12 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   In Claude's own task list a task can lose `stage`, but the log never shows it, so the panel keeps that box.
   Only the `deleted` status removes a box, and the rules on a lost `stage` and a null key stay as tolerance.
 - A missing `session_end` does not prove a session is live.
+- A panel so short that the toggle fills the 40% leaves no room for the note, the error line and `Sessions`. **Not built**
 - A permission prompt writes no wait line, so its time counts as work. **Not built**
 - One wait can count in two boxes, so their waiting times may add up to more than the wall time. **Not built**
 - An agent that crashes leaves no `subagent_stop`, so its open span looks like a running agent.
   An open wait on its side then ticks with no end in a live session. **Not built**
+  The panel gives no hint of it.
 - `readTextFile` reads one file, and the `herdr` module has no call that lists a folder.
 - `terminals()` is typed `Record<string, any>`, so its `foreground.pid` field is untyped; space-patrol reads it in `agents.js`.
 - It was never checked whether a remote terminal's `foreground.pid` is a pid on the remote machine, since no remote machine was at hand.
@@ -525,9 +544,12 @@ The rule's text is above.
   The run's line keeps its wall-time total. **Not built**
 - Scroll the list with the toggle on: the toggle stays put, and the fixed rows with it still stop at 40% of the panel's height. **Not built**
 - Tab to the toggle and press Enter or Space: it changes.
-  Its label names the new state, in the words of the chosen design. **Not built**
+  Its label reads `Waiting time, on` or `Waiting time, off`. **Not built**
 - Run `herdr-app do spec-flow.demo36`: the toggle and the waiting figures can be tried. **Not built**
-- Check the toggle's state in grayscale: it reads from a shape or a word. **Not built**
+- Check the toggle's state in grayscale: it reads from the knob side, and no word shows. **Not built**
+- Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring. **Not built**
+- Look at the toggle at 150% text and 260 px: it keeps its own row, above the `Sessions` row. **Not built**
+- Turn the toggle on in a box with a waiting time: `waiting 2h 25m` shows under the work time, with `waiting` in `muted` and the time bold in `foreground`. **Not built**
 - Log a `wait_start` with `wait` of `AskUserQuestion`, `ExitPlanMode` and `Elicitation`, each with a `wait_end`: each counts. **Not built**
 - Log a `wait_start` with no `wait_end`: the next line of its side ends it. **Not built**
 - Log a `wait_end` with no open wait on its side, and a line that is not JSON inside a wait: neither changes the box, and the wait goes on. **Not built**
@@ -646,6 +668,8 @@ The rule's text is above.
 - Scroll the list: the fixed rows stay put. **Not built**
 - Show the note, an error line over a good view and `Sessions`: they stand in that order.
 - Fill the fixed rows past 40% of the panel's height: they stop at the cap and scroll inside it. **Not built**
+- Turn the toggle on in a box with a waiting time: its time column has two lines, and its subject is narrower. **Not built**
+- Show the toggle with the other fixed rows past what is left of the 40%: the toggle stays in view and the others scroll. **Not built**
 - Read the note: its text is as given.
 - Look at the note: no fill, a 1 px `border` edge and an 8 px radius.
 - Narrow the panel or enlarge the text: the note wraps to more lines. **Not built**
