@@ -12,7 +12,8 @@ The picture shows demo data.
 
 - **Stage boxes.**
   Each stage task of the run is one box, in the order the tasks were made.
-  A box shows a status mark, the subject, the elapsed time and the review round.
+  A box shows a status mark, the subject, the work time and the review round.
+  The work time leaves out the waits on the owner.
   A status is a shape, never only a color:
   a hollow ring is pending, a triangle is in progress, a check is done, a dash is skipped,
   and a square means the log has no end for that step.

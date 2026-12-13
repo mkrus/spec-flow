@@ -1,7 +1,7 @@
 # Spec Flow
 
 A side panel that follows the active Herdr tab and shows where its spec-flow run is.
-It reads spec-flow's progress log: one box per stage task, with status, review round and elapsed time.
+It reads spec-flow's progress log: one box per stage task, with status, review round and work time.
 The active box lists its agents with their run time.
 It reads the progress log, Claude Code's session files and the project's profile, and looks up the agent's process.
 It writes nothing.
@@ -26,7 +26,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Stage box**, one per stage task, in the order the tasks were created, which is the run's step order:
   - It shows, left to right: a status mark, the subject, the time, and a chevron if the box can fold.
   - With the waiting toggle on, the box may add a waiting figure, as "Waiting figure" says. **Not built**
-  - The time slot shows the box's work time, as "Waiting time" says. **Not built**
+  - The time slot shows the box's work time, as "Waiting time" says.
   - A box with a waiting figure has a two-line time column. **Not built**
     The work time is first, in the time slot's own style.
     So its subject is narrower, and the box may be taller.
@@ -49,11 +49,11 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A done box's subject is regular in `foreground`.
   - A pending or skipped box's subject is regular in `muted`.
   - A box with no end recorded uses the style of its status before the span opened: regular `foreground` with closed spans, else regular `muted`.
-- **Open span**: a ticking time while the session is live.
+- **Open span**: a ticking work time while the session is live.
   - Otherwise the line `no end recorded` shows under the subject, with no clock.
-  - With closed spans, the time slot shows their time.
+  - With closed spans, the time slot shows their work time.
   - With none, the slot stays empty.
-  - The ticking work time stops during an open wait, as "Waiting time" says. **Not built**
+  - The ticking work time stops during an open wait, as "Waiting time" says.
   - With a round too, the line `round N` comes first, then `no end recorded`.
 - **Waiting toggle**: a control at the top of the panel that shows or hides the waiting time of the stage boxes. **Not built**
   - It is off by default, so the waiting time is hidden. **Not built**
@@ -283,42 +283,42 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The picker row and the label use the cleaned subject. **Not built**
   - Skipped means completed with "skipped" in the subject, any case.
   - A pending box, a skipped box, and a completed box that never went `in_progress` show no time.
-  - Elapsed is the sum of the task's `in_progress` spans, so a reopened review counts both spans and not the gap.
+  - A box's time is the sum of the work time of the task's `in_progress` spans, so a reopened review counts both spans and not the gap.
   - A span starts at a `task_update` that sets `in_progress`, unless the task is already `in_progress`.
   - It ends at the next `task_update` that sets another status, `deleted` included, as the contract treats it.
-  - An open span's time is the mod's own time against the log's `ts`, and never shows below zero.
-- **Waiting time**: the panel builds it from the `wait_start` and `wait_end` lines of the session. **Not built**
-  - A wait starts at a `wait_start`, and ends at the next line of the same side, as `~/Code/spec-flow/README.md`, "Progress log", says. **Not built**
+  - An open span's work time runs to the mod's own time against the log's `ts`, less the open waits, and never shows below zero.
+- **Waiting time**: the panel builds it from the `wait_start` and `wait_end` lines of the session.
+  - A wait starts at a `wait_start`, and ends at the next line of the same side, as `~/Code/spec-flow/README.md`, "Progress log", says.
     The side is the main session or one agent, as the contract's paragraph on a "main session line" says, in the same "Progress log".
     The ending line is the `wait_end` when there is one, else the next line of that side, whatever its event.
-  - A `wait_end` with no open wait on its side is ignored. **Not built**
-  - A line that is not JSON is ignored, as "Task state" says, so it has no side and cannot end a wait. **Not built**
+  - A `wait_end` with no open wait on its side is ignored.
+  - A line that is not JSON is ignored, as "Task state" says, so it has no side and cannot end a wait.
     A line on the wait's side that "Task state" says the panel cannot place still ends the wait, such as a `task_update` for an unseen task.
     An unknown event is on a side only by the contract's definition.
     It is on an agent's side only when it carries that agent's id in `in_agent_id`, and it is never a main-session line.
-  - Every logged wait counts: `AskUserQuestion`, `ExitPlanMode` and `Elicitation`. **Not built**
+  - Every logged wait counts: `AskUserQuestion`, `ExitPlanMode` and `Elicitation`.
     Any `wait_start` is a wait, also when its `wait` value is missing or unknown.
-  - A permission prompt is not in the log, so its time counts as work. **Not built**
-  - A wait counts in each stage box whose `in_progress` span it overlaps, cut to that span. **Not built**
+  - A permission prompt is not in the log, so its time counts as work.
+  - A wait counts in each stage box whose `in_progress` span it overlaps, cut to that span.
     So one wait can count in two boxes at once, when two boxes are in progress together.
   - A box's waiting time is the union of the waits counted in it, each cut to its span. **Not built**
     Waits on different sides can overlap, such as a main-session question and an agent's `Elicitation`.
     Overlapping waits count once in a box.
     So the waiting time never exceeds the span, and the work time never goes below zero.
-  - A stage box's main time is its work time, with the toggle on or off: its elapsed time less its waiting time. **Not built**
+  - A stage box's main time is its work time, with the toggle on or off: its elapsed time less its waiting time.
   - Both figures are computed from the raw values, then each is rounded down. **Not built**
     So they may not add up to the elapsed time.
-  - A wait with no later line on its side is open. **Not built**
+  - A wait with no later line on its side is open.
   - In a live run an open wait runs to the mod's own time. **Not built**
     This is in place of the contract's "lasts as long as its turn or agent run counts".
     The box's work time stops while the wait is open, and the waiting figure ticks.
     An open wait never counts below zero, as an open span does not.
-  - In a run that is not live an open wait adds nothing. **Not built**
+  - In a run that is not live an open wait adds nothing.
     A session that is not live has no live run, and an earlier run of a live session is not live either.
     So an unreadable `ts` on its start line blanks nothing, as for a span that never closes.
     A wait also counts nothing inside a span that never closes, as that span adds no time.
     The box keeps the time and the waits of its closed spans.
-  - An open wait counts only in its own run, the run its `wait_start` line is in, and only while that run is the live run. **Not built**
+  - An open wait counts only in its own run, the run its `wait_start` line is in, and only while that run is the live run.
     The live run is the last run of a live session.
     Once a later run starts, the open wait adds nothing anywhere.
     A run-start line has no extra effect on a wait.
@@ -328,29 +328,23 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     The earlier run is not live, so the rule above holds there: it keeps its closed spans and blanks nothing.
     The later run, live or not, gets nothing from it.
     An open wait that starts before the first run counts in no run.
-  - A wait whose ending `ts` is earlier than its starting `ts` counts as 0 seconds. **Not built**
-  - An unreadable `ts` on the line that starts a wait, or on the line that ends it, blanks the box's times. **Not built**
+  - A wait whose ending `ts` is earlier than its starting `ts` counts as 0 seconds.
+  - An unreadable `ts` on the line that starts a wait, or on the line that ends it, blanks the box's times.
     This holds whatever the event of the line.
     In a live run an open wait has no ending line, so its start line alone decides which boxes blank.
     It blanks the waiting figure and the work time of each stage box whose `in_progress` span is open at either line, by file order.
     This follows the general rule of "Task state" on an unreadable `ts`.
-  - With no span open at either line, such a `ts` blanks nothing. **Not built**
-  - In a run that is not live, such a `ts` inside a span that never closes blanks nothing for that span, by the rule above. **Not built**
-  - A wait with an unreadable `ts` on its start or end line covers a span that opens and closes wholly between the two lines, by file order. **Not built**
+  - With no span open at either line, such a `ts` blanks nothing.
+  - In a run that is not live, such a `ts` inside a span that never closes blanks nothing for that span, by the rule above.
+  - A wait with an unreadable `ts` on its start or end line covers a span that opens and closes wholly between the two lines, by file order.
     The whole span counts as waiting time and adds no work time.
     The box is not blanked.
-  - In a live run, a wait is still open and its start line has an unreadable `ts`. **Not built**
+  - In a live run, a wait is still open and its start line has an unreadable `ts`.
     A span that opens after that line is covered by the wait, by file order.
     This holds whether the span is still open or has closed.
     A span still open counts as waiting time so far, and adds no work time.
     A span that closed counts wholly as waiting time, and adds no work time.
     The box is not blanked.
-  - Some lines describe today's code, and the coding agent changes each when the rules above land. **Not built**
-    - The intro's "elapsed time" conflicts with the work-time rule.
-    - "With closed spans, the time slot shows their time" under "Open span" conflicts with it too.
-    - So does the "Elapsed" bullet of "Stage box rules".
-    - "a ticking time while the session is live" under "Open span" conflicts with the work time stopping during an open wait.
-    - So does "An open span's time is the mod's own time against the log's `ts`" in "Stage box rules".
 - **Agent rows**:
   - A span starts at `subagent_start` and ends at `subagent_stop`; the events join by `agent_id`.
   - An agent with no `subagent_start`, or an `agent_call` with no `agent_id`, is a row of its own, with no start.
@@ -510,7 +504,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   Only the `deleted` status removes a box, and the rules on a lost `stage` and a null key stay as tolerance.
 - A missing `session_end` does not prove a session is live.
 - A panel so short that the toggle fills the 40% leaves no room for the note, the error line and `Sessions`. **Not built**
-- A permission prompt writes no wait line, so its time counts as work. **Not built**
+- A permission prompt writes no wait line, so its time counts as work.
 - One wait can count in two boxes, so their waiting times may add up to more than the wall time. **Not built**
 - An agent that crashes leaves no `subagent_stop`, so its open span looks like a running agent.
   An open wait on its side then ticks with no end while its own run is the live run. **Not built**
@@ -544,11 +538,11 @@ The rule's text is above.
 - Log an update for an unseen task, and a `task_create` with no `task_id`: the panel does not change.
 - Log a `metadata` with a null key: that key goes and the others stay.
 - Complete and reopen a review task: its time is the sum of both spans.
-  With waits in the log, it is the work time of both spans. **Not built**
+  With waits in the log, it is the work time of both spans.
 - Log a second `in_progress` on an `in_progress` task: no new span starts.
 - Log an agent with an `agent_call` stamp, then a resumed start with no stamp: the resumed span adds its time to the call's box, and no row shows in "Other agents".
 - Log `deleted` on an open task: its span ends there.
-- Open a log with a wait inside a span, the toggle off: the box's time is its spans less the wait, and no waiting figure shows. **Not built**
+- Open a log with a wait inside a span, the toggle off: the box's time is its spans less the wait, and no waiting figure shows.
 - Turn the toggle on: the box adds the waiting figure, and its main time stays the same. **Not built**
 - Reload the panel: the toggle is off again. **Not built**
 - Open a log with no wait lines: the toggle shows, and no box has a waiting figure. **Not built**
@@ -564,35 +558,35 @@ The rule's text is above.
 - Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring. **Not built**
 - Look at the toggle at 150% text and 260 px: it keeps its own row, above the `Sessions` row. **Not built**
 - Turn the toggle on in a box with a waiting time: `waiting 2h 25m` shows under the work time, with `waiting` in `muted` and the time bold in `foreground`. **Not built**
-- Log a `wait_start` with `wait` of `AskUserQuestion`, `ExitPlanMode` and `Elicitation`, each with a `wait_end`: each counts. **Not built**
-- Log a `wait_start` with no `wait_end`: the next line of its side ends it. **Not built**
-- Log a `wait_end` with no open wait on its side, and a line that is not JSON inside a wait: neither changes the box, and the wait goes on. **Not built**
-- Log a `session_start` or `session_end` inside a wait: it does not end the wait. **Not built**
-- Log a wait inside an agent, with `in_agent_id`: the next line of that agent ends it, not a main session line. **Not built**
-- Log a wait that starts before a box's span and ends inside it, or the reverse: only the part inside the span counts. **Not built**
-- Log one wait while two boxes are in progress: it counts in both boxes. **Not built**
+- Log a `wait_start` with `wait` of `AskUserQuestion`, `ExitPlanMode` and `Elicitation`, each with a `wait_end`: each counts.
+- Log a `wait_start` with no `wait_end`: the next line of its side ends it.
+- Log a `wait_end` with no open wait on its side, and a line that is not JSON inside a wait: neither changes the box, and the wait goes on.
+- Log a `session_start` or `session_end` inside a wait: it does not end the wait.
+- Log a wait inside an agent, with `in_agent_id`: the next line of that agent ends it, not a main session line.
+- Log a wait that starts before a box's span and ends inside it, or the reverse: only the part inside the span counts.
+- Log one wait while two boxes are in progress: it counts in both boxes.
 - Log a main-session wait and an agent wait that overlap in a box: the waiting figure counts the union once, and the work time is not below zero. **Not built**
 - Open a live session with a wait that has no later line: the box's work time stops and the waiting figure ticks. **Not built**
-- Open the same log in a session that is not live: the open wait adds nothing. **Not built**
-- Open a dead session with a box that has a closed span and an open span, and a closed wait inside the open span: the box shows only the closed span's work time and waits. **Not built**
-- Log a wait whose ending `ts` is earlier than its starting `ts`: it counts as 0 seconds. **Not built**
-- Log a `task_update` for an unseen task inside a wait: it ends the wait. **Not built**
-- Log an event the panel does not know, with no `in_agent_id`, inside a main-session wait: it does not end the wait. **Not built**
-- Open a dead session with a wait that never ends and an unreadable `ts` on its start line: no box is blanked, and the closed spans keep their times. **Not built**
-- Log two `wait_start` lines in a row on one side: the second line ends the first wait. **Not built**
-- Open a live session with a wait still open, its start line's `ts` unreadable, and a box span that opens after that line and is still open: the span so far counts as waiting time, adds no work time, and the box is not blanked. **Not built**
-- Open a live session with a wait still open, its start line's `ts` unreadable, and a box span that opens and closes after that line: the whole span counts as waiting time, adds no work time, and the box is not blanked. **Not built**
+- Open the same log in a session that is not live: the open wait adds nothing.
+- Open a dead session with a box that has a closed span and an open span, and a closed wait inside the open span: the box shows only the closed span's work time and waits.
+- Log a wait whose ending `ts` is earlier than its starting `ts`: it counts as 0 seconds.
+- Log a `task_update` for an unseen task inside a wait: it ends the wait.
+- Log an event the panel does not know, with no `in_agent_id`, inside a main-session wait: it does not end the wait.
+- Open a dead session with a wait that never ends and an unreadable `ts` on its start line: no box is blanked, and the closed spans keep their times.
+- Log two `wait_start` lines in a row on one side: the second line ends the first wait.
+- Open a live session with a wait still open, its start line's `ts` unreadable, and a box span that opens after that line and is still open: the span so far counts as waiting time, adds no work time, and the box is not blanked.
+- Open a live session with a wait still open, its start line's `ts` unreadable, and a box span that opens and closes after that line: the whole span counts as waiting time, adds no work time, and the box is not blanked.
 - Log an agent's open wait in the live last run: the box's work time stops and the figure ticks. **Not built**
-- Log an agent's open wait in a run that a later run follows: neither run gets anything from it, and the earlier run keeps the work time of its closed spans. **Not built**
-- Log the same wait with an unreadable `ts` on its start line: nothing blanks in either run. **Not built**
-- Log an open wait that starts before the first run: it counts in no run. **Not built**
-- Log a `wait_start` with a missing or unknown `wait` value: it counts as a wait. **Not built**
+- Log an agent's open wait in a run that a later run follows: neither run gets anything from it, and the earlier run keeps the work time of its closed spans.
+- Log the same wait with an unreadable `ts` on its start line: nothing blanks in either run.
+- Log an open wait that starts before the first run: it counts in no run.
+- Log a `wait_start` with a missing or unknown `wait` value: it counts as a wait.
 - Log an unreadable `ts` on a `wait_start` or `wait_end` while a box's span is open: that box's waiting figure and work time are blank. **Not built**
-- Open a dead session with a box that has a closed span and an open span, and a wait line with an unreadable `ts` inside the open span: the closed span's work time and waits still show. **Not built**
-- Log a wait with an unreadable `ts` on its end line, and a span that opens and closes wholly between its two lines: the whole span counts as waiting time, adds no work time, and the box is not blanked. **Not built**
-- Log an unreadable `ts` on a `turn_end` that ends a wait: the boxes open at the wait's start or at that line are blank. **Not built**
-- Close a box's span between a wait's start and its ending line, with the ending line's `ts` unreadable: that box is blank too. **Not built**
-- Log such a line while no span is open at either line: no box changes. **Not built**
+- Open a dead session with a box that has a closed span and an open span, and a wait line with an unreadable `ts` inside the open span: the closed span's work time and waits still show.
+- Log a wait with an unreadable `ts` on its end line, and a span that opens and closes wholly between its two lines: the whole span counts as waiting time, adds no work time, and the box is not blanked.
+- Log an unreadable `ts` on a `turn_end` that ends a wait: the boxes open at the wait's start or at that line are blank.
+- Close a box's span between a wait's start and its ending line, with the ending line's `ts` unreadable: that box is blank too.
+- Log such a line while no span is open at either line: no box changes.
 - Log waits whose raw total, before rounding, is less than 1 second in a box, the toggle on: it shows no waiting figure. **Not built**
 - Look at a pending and a skipped box with the toggle on: neither has a waiting figure. **Not built**
 - Look at an agent row and an earlier-run total with waits in the log: they match the log with no waits. **Not built**

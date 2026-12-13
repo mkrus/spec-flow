@@ -118,7 +118,7 @@ export default class SpecFlow extends View {
   ticks() {
     const view = this.view;
     if (view?.kind !== "sessions") return false;
-    return clockShown(view.items, this.chosen.get(view.key), this.picking, (id, b) => this.open.has(`${view.key}|${id}|${b.id}`));
+    return clockShown(view.items, this.chosen.get(view.key), this.picking, (id, b) => this.open.has(`${view.key}|${id}|${b.id}`), Date.now());
   }
 
   fold(key, want, cx) {

@@ -31,6 +31,8 @@ function writer(now, session, project) {
       add(ago, "agent_call", { agent_id: agent, agent_type: type, description, stamped_task_id: stamp }),
     start: (ago, agent, type, stamp) => add(ago, "subagent_start", { agent_id: agent, agent_type: type, stamped_task_id: stamp }),
     stop: (ago, agent, type, stamp) => add(ago, "subagent_stop", { agent_id: agent, agent_type: type, stamped_task_id: stamp }),
+    wait: (ago, kind, agent) => add(ago, "wait_start", { wait: kind, in_agent_id: agent }),
+    waitEnd: (ago, agent) => add(ago, "wait_end", { in_agent_id: agent }),
     raw: (text) => lines.push(text),
   };
 }
@@ -459,6 +461,43 @@ function resumed(now) {
   return w.lines;
 }
 
+// A live session with waits: a closed wait, two that overlap, one inside another, one that counts in two boxes, and an open one.
+// An earlier run has a closed wait too.
+function waits(now) {
+  const w = writer(now, "waits-main", `${ROOT}/waits`);
+  w.create(5 * HOUR, "e1", "Write the spec", "spec");
+  w.create(5 * HOUR, "e2", "Build step 1: the parser", "build");
+  w.update(5 * HOUR - MIN, "e1", "in_progress");
+  w.wait(4.8 * HOUR, "AskUserQuestion");
+  w.waitEnd(4.5 * HOUR);
+  w.update(4.2 * HOUR, "e1", "completed");
+  w.update(4.2 * HOUR - MIN, "e2", "in_progress");
+  w.update(3.9 * HOUR, "e2", "completed");
+
+  [["c1", "Clarify the request", "clarify"], ["c2", "Write the spec", "spec"], ["c3", "Build step 1: the importer", "build"],
+    ["c4", "Build step 2: the exporter", "build"], ["c5", "Document the change", "docs"]]
+    .forEach(([id, subject, stage]) => w.create(2 * HOUR, id, subject, stage));
+  w.update(110 * MIN, "c1", "in_progress");
+  w.wait(100 * MIN, "AskUserQuestion");
+  w.waitEnd(90 * MIN);
+  w.update(80 * MIN, "c1", "completed");
+  w.update(79 * MIN, "c2", "in_progress");
+  w.update(79 * MIN, "c3", "in_progress");
+  w.call(78 * MIN, "w1", "spec-flow:coding", "Build the importer", "c3");
+  w.start(78 * MIN, "w1", "spec-flow:coding", "c3");
+  w.wait(70 * MIN, "ExitPlanMode");
+  w.wait(62 * MIN, "Elicitation", "w1");
+  w.waitEnd(55 * MIN);
+  w.waitEnd(50 * MIN, "w1");
+  w.wait(48 * MIN, "AskUserQuestion");
+  w.wait(47 * MIN, "Elicitation", "w1");
+  w.waitEnd(46 * MIN, "w1");
+  w.waitEnd(45.5 * MIN);
+  w.update(45 * MIN, "c2", "completed");
+  w.wait(12 * MIN, "AskUserQuestion");
+  return w.lines;
+}
+
 // One stage task: a picker row of that session.
 // `how` is "started" (the task is in progress), "none" (no task went in progress) or "done" (a later task started and finished).
 function mini(now, name, ago, subject, how = "started") {
@@ -569,6 +608,10 @@ const WORLDS = {
     files: [file("resume-main", `${ROOT}/resume`, MIN, resumed(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/resume`, focused: true, probe: "resume-main" }],
   }),
+  waits: (now) => ({
+    files: [file("waits-main", `${ROOT}/waits`, MIN, waits(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/waits`, focused: true, probe: "waits-main" }],
+  }),
   relay: (now) => ({
     files: [file("relay-main", `${ROOT}/relay`, MIN, runs(now, false))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/relay`, focused: true, probe: "relay-main" }],
@@ -638,6 +681,7 @@ const SCENARIOS = [
   { name: "newer of two folder-matched logs", world: "many", choose: "lantern-new" },
   { name: "round separators in a subject", world: "separators" },
   { name: "resumed agents, with and without a stamp", world: "resumed", unfold: true },
+  { name: "waits in a log, for the waiting toggle", world: "waits" },
 ];
 
 export const COUNT = SCENARIOS.length;

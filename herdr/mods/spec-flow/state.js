@@ -83,9 +83,9 @@ export function decide({ candidates, shown, model, exists, on }) {
 }
 
 // True while the shown session has a clock on screen. The picker has none.
-// `isOpen(itemId, box)` says whether a done box is open.
-export function clockShown(items, chosenId, picking, isOpen) {
+// `isOpen(itemId, box)` says whether a done box is open. `now` is the clock in ms.
+export function clockShown(items, chosenId, picking, isOpen, now) {
   const a = arrange(items, chosenId, picking);
   if (a.picker || a.shown?.view.kind !== "log") return false;
-  return ticking(a.shown.view.model.last, (b) => isOpen(a.shown.id, b));
+  return ticking(a.shown.view.model.last, (b) => isOpen(a.shown.id, b), now);
 }
