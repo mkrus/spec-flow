@@ -109,6 +109,24 @@ function unionLength(parts) {
   return sum;
 }
 
+// Overlapping spans become one, so a moment counts once.
+// A merged span takes the widest range of line indexes, and is open when any part is.
+function mergeSpans(spans) {
+  const merged = [];
+  for (const s of spans.sort((a, b) => a.start - b.start)) {
+    const last = merged.at(-1);
+    if (last && s.start < last.end) {
+      last.end = Math.max(last.end, s.end);
+      last.startIndex = Math.min(last.startIndex, s.startIndex);
+      last.endIndex = last.endIndex === null || s.endIndex === null ? null : Math.max(last.endIndex, s.endIndex);
+      last.open = Boolean(last.open || s.open);
+    } else {
+      merged.push(s);
+    }
+  }
+  return merged;
+}
+
 const BLANK = { work: null, waiting: null, ticks: false, covered: false };
 
 // A box's times, or null for a pending or skipped box.
@@ -119,10 +137,11 @@ const BLANK = { work: null, waiting: null, ticks: false, covered: false };
 // `ticks` is true for a live open span with a readable start that no open wait covers.
 export function boxTimes(box, nowMs) {
   if (box.status === "pending" || box.skipped) return null;
-  const spans = box.spans.map((s) => ({ ...s }));
-  if (box.open && box.live) spans.push({ start: box.open.start, end: nowMs, startIndex: box.open.startIndex, endIndex: null, open: true });
-  if (spans.length === 0) return BLANK;
-  if (spans.some((s) => s.start === null || s.end === null || !Number.isFinite(s.end))) return BLANK;
+  const all = box.spans.map((s) => ({ ...s }));
+  if (box.open && box.live) all.push({ start: box.open.start, end: nowMs, startIndex: box.open.startIndex, endIndex: null, open: true });
+  if (all.length === 0) return BLANK;
+  if (all.some((s) => s.start === null || s.end === null || !Number.isFinite(s.end))) return BLANK;
+  const spans = mergeSpans(all);
   const parts = spans.map(() => []);
   const whole = spans.map(() => false);
   let covered = false;
