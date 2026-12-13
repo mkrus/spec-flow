@@ -54,9 +54,11 @@ export const stageCount = (n) => (Number.isInteger(n) && n >= 0 ? unit(n, "stage
 
 const present = (v) => v !== undefined && v !== null && v !== "";
 
-// Screen reader text, in the order text, state, round, time; a blank part is left out.
-export function label({ text, state, round, time }) {
-  return [text, state, present(round) ? `round ${round}` : "", spoken(time)].filter(present).join(", ");
+// Screen reader text, in the order text, state, round, time, waiting time; a blank part is left out.
+// `wait` is the waiting time in ms, or null when the box shows no waiting figure.
+export function label({ text, state, round, time, wait = null }) {
+  const waiting = isTime(wait) ? `waiting ${spoken(wait)}` : "";
+  return [text, state, present(round) ? `round ${round}` : "", spoken(time), waiting].filter(present).join(", ");
 }
 
 // "Earlier run, started 11:20, 4 stages, 18 minutes 40 seconds".

@@ -8,6 +8,7 @@ const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
 const idOf = (v) => ((typeof v === "string" && v !== "") || typeof v === "number" ? String(v) : null);
 const textOf = (v) => (typeof v === "string" && v !== "" ? v : null);
 const duration = (from, to) => Math.max(0, to - from);
+const MAIN_EVENTS = new Set(["turn_start", "turn_end", "task_create", "task_update", "agent_call", "wait_start", "wait_end"]);
 
 // The line's `ts` as milliseconds, or null when it is missing or `Date.parse` cannot read it.
 export function readTs(line) {
@@ -77,9 +78,94 @@ function spanTotal({ spans, open, live }, nowMs) {
   return any ? sum : null;
 }
 
-// A box's time. Null for a pending or skipped box.
-export function elapsed(box, nowMs) {
-  return box.status === "pending" || box.skipped ? null : spanTotal(box, nowMs);
+// The side of a log line: "main", "a:<id>" for one agent, or null for a line on no side.
+// An `in_agent_id` puts any line on that agent's side.
+// An `agent_call` is a main line even though it carries an `agent_id`.
+export function sideOf(line) {
+  const inAgent = idOf(line.in_agent_id);
+  if (inAgent !== null) return `a:${inAgent}`;
+  if (MAIN_EVENTS.has(line.event)) return "main";
+  if (line.event !== "subagent_start" && line.event !== "subagent_stop") return null;
+  const id = idOf(line.agent_id);
+  return id === null ? null : `a:${id}`;
+}
+
+// A span is open at line `i` when it started before `i` and has not closed before it.
+const openAt = (span, i) => span.startIndex < i && (span.endIndex === null || i <= span.endIndex);
+
+const cut = (span, from, to) => {
+  const lo = Math.max(span.start, from);
+  const hi = Math.min(span.end, to);
+  return hi > lo ? [lo, hi] : null;
+};
+
+function unionLength(parts) {
+  let sum = 0;
+  let end = -Infinity;
+  for (const [lo, hi] of parts.sort((a, b) => a[0] - b[0])) {
+    sum += Math.max(0, hi - Math.max(lo, end));
+    end = Math.max(end, hi);
+  }
+  return sum;
+}
+
+const BLANK = { work: null, waiting: null, ticks: false, covered: false };
+
+// A box's times, or null for a pending or skipped box.
+// `work` is the time of its spans less its waiting time, `waiting` is the union of the waits cut to its spans.
+// Both are null when a `ts` that a counted span or wait needs is blank, or when the box has no span to count.
+// A live open span counts against `nowMs`; any open span of a run that is not live adds nothing.
+// `covered` is true when an open wait covers the live open span.
+// `ticks` is true for a live open span with a readable start that no open wait covers.
+export function boxTimes(box, nowMs) {
+  if (box.status === "pending" || box.skipped) return null;
+  const spans = box.spans.map((s) => ({ ...s }));
+  if (box.open && box.live) spans.push({ start: box.open.start, end: nowMs, startIndex: box.open.startIndex, endIndex: null, open: true });
+  if (spans.length === 0) return BLANK;
+  if (spans.some((s) => s.start === null || s.end === null || !Number.isFinite(s.end))) return BLANK;
+  const parts = spans.map(() => []);
+  const whole = spans.map(() => false);
+  let covered = false;
+  for (const w of box.waits ?? []) {
+    if (w.startMs === null || w.endMs === null) {
+      for (const [i, s] of spans.entries()) {
+        if (openAt(s, w.startIndex) || openAt(s, w.endIndex)) return BLANK;
+        if (s.startIndex > w.startIndex && s.endIndex !== null && s.endIndex < w.endIndex) whole[i] = true;
+      }
+    } else if (w.endMs > w.startMs) {
+      for (const [i, s] of spans.entries()) {
+        const c = cut(s, w.startMs, w.endMs);
+        if (c) parts[i].push(c);
+      }
+    }
+  }
+  for (const o of box.openWaits ?? []) {
+    if (o.startMs === null) {
+      for (const [i, s] of spans.entries()) {
+        if (openAt(s, o.startIndex)) return BLANK;
+        if (s.startIndex > o.startIndex) {
+          whole[i] = true;
+          if (s.open) covered = true;
+        }
+      }
+    } else {
+      for (const [i, s] of spans.entries()) {
+        const c = cut(s, o.startMs, nowMs);
+        if (!c) continue;
+        parts[i].push(c);
+        if (s.open) covered = true;
+      }
+    }
+  }
+  let work = 0;
+  let waiting = 0;
+  for (const [i, s] of spans.entries()) {
+    const span = duration(s.start, s.end);
+    const wait = whole[i] ? span : Math.min(span, unionLength(parts[i]));
+    waiting += wait;
+    work += span - wait;
+  }
+  return { work, waiting, ticks: Boolean(box.open && box.live) && !covered, covered };
 }
 
 // An agent's time. Null for a row with no start.
@@ -87,9 +173,9 @@ export function agentElapsed(row, nowMs) {
   return row.hasStart ? spanTotal(row, nowMs) : null;
 }
 
-function endSpan(task, ts) {
+function endSpan(task, ts, index) {
   if (!task.open) return;
-  task.spans.push({ start: task.open.start, end: ts });
+  task.spans.push({ start: task.open.start, end: ts, startIndex: task.open.startIndex, endIndex: index });
   task.open = null;
 }
 
@@ -101,10 +187,10 @@ function setStatus(task, status, ts, index) {
     task.open = null;
     return;
   }
-  endSpan(task, ts);
+  endSpan(task, ts, index);
   task.status = status;
   if (status === "in_progress") {
-    task.open = { start: ts };
+    task.open = { start: ts, startIndex: index };
     task.starts.push({ index, ts });
   } else if (status === "completed") {
     task.dones.push({ index, ts });
@@ -133,6 +219,8 @@ export function buildModel(input, live = false) {
   const runs = [];
   const agents = new Map();
   const rows = [];
+  const waits = [];
+  const openWaits = new Map();
   let current = null;
 
   const startStage = (task, ts) => {
@@ -150,7 +238,7 @@ export function buildModel(input, live = false) {
       task.stage = true;
       startStage(task, ts);
       if (task.status === "in_progress" && !task.open) {
-        task.open = { start: ts };
+        task.open = { start: ts, startIndex: index };
         task.starts.push({ index, ts });
       }
     } else if (!has && task.stage) {
@@ -172,6 +260,15 @@ export function buildModel(input, live = false) {
 
   lines.forEach((line, index) => {
     const ts = readTs(line);
+    const side = sideOf(line);
+    if (side !== null) {
+      const wait = openWaits.get(side);
+      if (wait) {
+        waits.push({ startMs: wait.startMs, endMs: ts, startIndex: wait.startIndex, endIndex: index });
+        openWaits.delete(side);
+      }
+      if (line.event === "wait_start") openWaits.set(side, { startMs: ts, startIndex: index, run: current });
+    }
     switch (line.event) {
       case "task_create": {
         const id = idOf(line.task_id);
@@ -241,8 +338,10 @@ export function buildModel(input, live = false) {
         status: t.status,
         skipped: t.status === "completed" && /skipped/i.test(t.subject),
         spans: t.spans.slice(),
-        open: t.open ? { start: t.open.start } : null,
+        open: t.open ? { start: t.open.start, startIndex: t.open.startIndex } : null,
         live: runLive,
+        waits,
+        openWaits: runLive ? [...openWaits.values()].filter((w) => w.run === run).map((w) => ({ startMs: w.startMs, startIndex: w.startIndex })) : [],
         agents: [],
       };
     });

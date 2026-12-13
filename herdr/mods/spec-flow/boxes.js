@@ -10,6 +10,17 @@ const SUBJECT_LINES = 2;
 
 export const chevron = (open, t) => div().flex_none().child(svg(`mods/spec-flow/chevron-${open ? "down" : "right"}.svg`).size(12).flex_none().text_color(t.foreground));
 
+// The time slot. With a waiting figure it has two lines: the work time, then `waiting` and its time.
+function timeColumn(text, t) {
+  const slot = div().flex_none().whitespace_nowrap().text_size(12).text_color(t.muted).child(text.tag);
+  if (!text.wait) return slot;
+  return v_flex().flex_none().items_end()
+    .child(slot)
+    .child(h_flex().flex_none().gap(4).whitespace_nowrap().text_size(12)
+      .child(div().text_color(t.muted).child("waiting"))
+      .child(div().text_color(t.foreground).font_semibold().child(text.wait)));
+}
+
 // The header: mark, subject over its round and the end line, then the time or `skipped`, then a chevron if the box folds.
 // gpui-kit has no line clamp, so the subject is clipped at two line heights, with no ellipsis.
 function header(box, status, text, t, chevronOpen) {
@@ -21,7 +32,7 @@ function header(box, status, text, t, chevronOpen) {
         .when(bold, (el) => el.font_bold()).child(box.subject))
       .when(text.round, (el) => el.child(div().text_size(12).text_color(t.muted).child(`round ${text.round}`)))
       .when(text.end, (el) => el.child(div().text_size(12).text_color(t.muted).child(text.end))))
-    .when(text.tag, (el) => el.child(div().flex_none().text_size(12).text_color(t.muted).child(text.tag)))
+    .when(text.tag, (el) => el.child(timeColumn(text, t)))
     .when(chevronOpen !== null, (el) => el.child(chevron(chevronOpen, t)));
 }
 
@@ -35,9 +46,10 @@ export function foldTrigger(id, label, head, t, toggle) {
 // One stage box. Only a done box with agents folds: an accordion item, whose header is a tab stop.
 // An active box has a 1 px `accent` edge, and any other box the plain `border`.
 // `open` is whether the folding box shows its agents; `toggle(want, cx)` runs on a click or key, with the state the header asks for.
-export function stageBox(box, t, cx, now, open, toggle) {
+// `showWaits` is the waiting toggle.
+export function stageBox(box, t, cx, now, open, toggle, showWaits) {
   const status = statusOf(box);
-  const text = boxText(box, status, now);
+  const text = boxText(box, status, now, showWaits);
   const folds = foldable(box, status);
   const head = header(box, status, text, t, folds ? open : null);
   const rows = box.agents.length > 0 ? agentList(box.agents, now, t, cx, box.id) : null;

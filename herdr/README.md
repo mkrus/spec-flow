@@ -12,12 +12,17 @@ The picture shows demo data.
 
 - **Stage boxes.**
   Each stage task of the run is one box, in the order the tasks were made.
-  A box shows a status mark, the subject, the elapsed time and the review round.
+  A box shows a status mark, the subject, the work time and the review round.
+  The work time leaves out the waits on the owner.
   A status is a shape, never only a color:
   a hollow ring is pending, a triangle is in progress, a check is done, a dash is skipped,
   and a square means the log has no end for that step.
   An open span ticks while the session is live.
   In a session that is not live, the box says `no end recorded` and shows only the time of its closed spans.
+- **Waiting time.**
+  A switch at the top of the panel, off at the start, shows a second figure in each stage box that has waits.
+  The box then reads, for example, `49m 12s` over `waiting 2h 25m`.
+  The switch is not stored, so a reload sets it off.
 - **Agents.**
   A box that is in progress lists its agents: the agent type, what it was asked to do and how long it ran.
   A running agent in a live session ticks and says `running`.

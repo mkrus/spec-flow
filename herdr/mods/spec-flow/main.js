@@ -17,6 +17,7 @@ import { earlierRuns } from "./runs-text.js";
 import { OVER_TEXT, pickerHeading, pickerRow, sessionsControl } from "./picker.js";
 import { arrange, clockShown, viewKey } from "./state.js";
 import { errorStrip, note } from "./strip.js";
+import { waitToggle } from "./wait-toggle.js";
 
 const FIXED_CAP = "40%";
 const CLOCK_MS = 5000;
@@ -25,10 +26,16 @@ const OLD_VIEW_TEXT = "Could not read the log. This view may be old. Trying agai
 const NO_VIEW_TEXT = "Could not read the log. Trying again.";
 
 // The note, the error line and the sessions row stay above the list, capped, and scroll inside the cap.
-const fixedRows = (...rows) => {
+// The waiting toggle, when it shows, is pinned above them and counts toward the cap.
+const fixedRows = (toggle, ...rows) => {
   const here = rows.filter(Boolean);
-  if (here.length === 0) return null;
-  return div().id("fixed").flex_none().max_h(FIXED_CAP).overflow_y_scroll().child(v_flex().p(8).pb(0).gap(6).children(here));
+  if (!toggle) {
+    if (here.length === 0) return null;
+    return div().id("fixed").flex_none().max_h(FIXED_CAP).overflow_y_scroll().child(v_flex().p(8).pb(0).gap(6).children(here));
+  }
+  return v_flex().id("fixed").flex_none().max_h(FIXED_CAP)
+    .child(div().flex_none().px(8).pt(4).child(toggle))
+    .when(here.length > 0, (el) => el.child(div().id("fixed-rest").min_h(0).overflow_y_scroll().child(v_flex().px(8).pt(6).gap(6).children(here))));
 };
 
 // The children of the scroll area are a spacer, then the boxes, so `scroll_to_item(i + 1)` reaches box i.
@@ -46,6 +53,8 @@ export default class SpecFlow extends View {
     this.view = null;
     this.failed = false;
     this.chosen = new Map();
+    // The waiting toggle; off until clicked, and never stored.
+    this.waits = false;
     this.picking = false;
     this.demo = null;
     // A box is open only for this load of the mod; a demo scenario may start with its done boxes open.
@@ -118,7 +127,7 @@ export default class SpecFlow extends View {
   ticks() {
     const view = this.view;
     if (view?.kind !== "sessions") return false;
-    return clockShown(view.items, this.chosen.get(view.key), this.picking, (id, b) => this.open.has(`${view.key}|${id}|${b.id}`));
+    return clockShown(view.items, this.chosen.get(view.key), this.picking, (id, b) => this.open.has(`${view.key}|${id}|${b.id}`), Date.now(), this.waits);
   }
 
   fold(key, want, cx) {
@@ -256,7 +265,7 @@ export default class SpecFlow extends View {
       const runKey = `${key}|${id}|${run.id}`;
       return earlierRun(run, t, cx, at, {
         width: this.runsWidth, zoom, open: this.openRuns.has(runKey), toggle: (want, cx) => this.foldRun(runKey, want, cx),
-        boxOpen: (b) => this.open.has(mine(b)), foldBox: (b, want, cx) => this.fold(mine(b), want, cx),
+        boxOpen: (b) => this.open.has(mine(b)), foldBox: (b, want, cx) => this.fold(mine(b), want, cx), showWaits: this.waits,
       });
     });
     return group && div().id("earlier-runs").w_full().on_size_change((size, cx) => this.setRunsWidth(size.width, cx)).child(group);
@@ -286,7 +295,7 @@ export default class SpecFlow extends View {
       if (!view) body = message("loading", cx);
       else if (view.kind === "message") {
         body = message(view.text, cx);
-        fixed = fixedRows(view.note ? note(cx, t) : null, old);
+        fixed = fixedRows(null, view.note ? note(cx, t) : null, old);
       } else if (view.kind === "error") body = list(this.scroll, this.onSize, errorStrip(NO_VIEW_TEXT, t));
       else {
         const items = view.items;
@@ -295,7 +304,9 @@ export default class SpecFlow extends View {
         const close = a.close ? (_e, cx) => this.setPicking(false, cx) : null;
         const open = (_e, cx) => this.setPicking(true, cx);
         const bar = a.picker ? pickerHeading(t, close) : a.control ? sessionsControl(items.length, t, open) : null;
-        fixed = fixedRows(!a.picker && shown?.note ? note(cx, t) : null, old, bar);
+        const toggle = !a.picker && shown?.kind === "log" && shown.model.last.boxes.length > 0
+          ? waitToggle(this.waits, t, (want, cx) => { this.waits = want; cx.notify(); }) : null;
+        fixed = fixedRows(toggle, !a.picker && shown?.note ? note(cx, t) : null, old, bar);
         if (a.picker) {
           const at = Date.now();
           body = list(this.scroll, this.onSize, ...items.map((i) => pickerRow(i, i.id === a.shown?.id, at, t, (_e, cx) => this.choose(i.id, cx))));
@@ -304,7 +315,7 @@ export default class SpecFlow extends View {
           const at = Date.now();
           const last = shown.model.last;
           const mine = (b) => `${view.key}|${a.shown.id}|${b.id}`;
-          body = list(this.scroll, this.onSize, ...last.boxes.map((b) => stageBox(b, t, cx, at, this.open.has(mine(b)), (want, cx) => this.fold(mine(b), want, cx))),
+          body = list(this.scroll, this.onSize, ...last.boxes.map((b) => stageBox(b, t, cx, at, this.open.has(mine(b)), (want, cx) => this.fold(mine(b), want, cx), this.waits)),
             otherAgents(last.others, at, t, cx, "last"), this.earlier(shown.model, mine, view.key, a.shown.id, at, t, cx));
         }
       }
