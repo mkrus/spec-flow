@@ -12,6 +12,8 @@ The picture shows demo data.
 
 - **Stage boxes.**
   Each stage task of the run is one box, in the order the tasks were made.
+  The tasks that share one `metadata.step` show as one box, which is in progress until all its tasks are done. **Not built**
+  A late task of a step joins that box. **Not built**
   A box shows a status mark, the subject, the work time and the review round.
   The work time leaves out the waits on the owner.
   A status is a shape, never only a color:
