@@ -1,8 +1,8 @@
 # Spec Flow
 
 A side panel that follows the active Herdr tab and shows where its spec-flow run is.
-It reads spec-flow's progress log: one box per stage task, with status, review round and work time.
-A box may join the tasks of one step, as "Step boxes" says. **Not built**
+It reads spec-flow's progress log: one box per step, or per stage task with no step, with status, review round and work time.
+The tasks of one step share a box, as "Step boxes" says.
 The active box lists its agents with their run time.
 It reads the progress log, Claude Code's session files and the project's profile, and looks up the agent's process.
 It writes nothing.
@@ -24,8 +24,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Together they take at most 40% of the panel's height.
     With no toggle, they scroll inside the 40%.
     With the toggle, it never scrolls, and the others scroll in what it leaves of the 40%.
-- **Stage box**, one per stage task, in the order the tasks were created, which is the run's step order.
-  Tasks that share a `step` show as one box, as "Step box" says. **Not built**
+- **Stage box**, one per step, or per stage task with no `step`, in the order the tasks were created, which is the run's step order.
+  Tasks that share a `step` show as one box, as "Step box" says.
   - It shows, left to right: a status mark, the subject, the time, and a chevron if the box can fold.
   - With the waiting toggle on, the box may add a waiting figure, as "Waiting figure" says.
   - The time slot shows the box's work time, as "Waiting time" says.
@@ -36,17 +36,16 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The round shows as `round N` on its own line under the subject, in every state.
   - A subject wraps to a second line, then is cut.
   - A past review round has no box of its own, since the contract keeps one task per review stage.
-- **Step box**: the stage tasks of one run that share one `metadata.step` show as one stage box. **Not built**
-  - For a task with a `step`, this replaces "one per stage task" in "Stage box", in the opening lines of this file, and in `README.md`, "Features". **Not built**
-  - A task with no `step` keeps its own box. **Not built**
-  - The box has the look, marks, time slot, waiting figure, round line and chevron of a stage box. **Not built**
-  - Its status, subject, round, time, place and agents follow "Step boxes" under "How it behaves". **Not built**
-  - Its agents show as one list, ordered by start time, with no heading for a task. **Not built**
-  - A step of one task follows the "Step boxes" rules like any step. **Not built**
+- **Step box**: the stage tasks of one run that share one `metadata.step` show as one stage box.
+  - A task with no `step` keeps its own box.
+  - The box has the look, marks, time slot, waiting figure, round line and chevron of a stage box.
+  - Its status, subject, round, time, place and agents follow "Step boxes" under "How it behaves".
+  - Its agents show as one list, ordered by start time, with no heading for a task.
+  - A step of one task follows the "Step boxes" rules like any step.
     In the common case it looks as it does today.
     It differs when the task is set back to `pending` after it ran: the box stays in progress, not pending.
     It also differs for a stamp to that task while it is pending but has run: the agent shows in the box.
-    It also differs when it has no `review` task: it shows no round line, even when its subject or `metadata.round` has a round. **Not built**
+    It also differs when it has no `review` task: it shows no round line, even when its subject or `metadata.round` has a round.
 - **Marks**, one shape for each state, with a color role:
   - A status is a shape, never only a color.
   - Pending: a hollow ring, `idle`.
@@ -296,18 +295,18 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - If the subject is only `round N`, the subject stays as logged and no round line shows.
   - The picker row and the label use the cleaned subject. **Not built**
   - Skipped means completed with "skipped" in the subject, any case.
-    For a step box, a task is skipped by this test, and the box is skipped by "Step boxes". **Not built**
+    For a step box, a task is skipped by this test, and the box is skipped by "Step boxes".
   - A pending box, a skipped box, and a completed box that never went `in_progress` show no time.
-    A step box shows no time when none of its tasks went `in_progress`. **Not built**
+    A step box shows no time when none of its tasks went `in_progress`.
   - A box's time is the sum of the work time of the task's `in_progress` spans, so a reopened review counts both spans and not the gap.
-    For a step box it is the union of the spans of all its tasks, as "Step boxes" says. **Not built**
+    For a step box it is the union of the spans of all its tasks, as "Step boxes" says.
   - A span starts at a `task_update` that sets `in_progress`, unless the task is already `in_progress`.
   - It ends at the next `task_update` that sets another status, `deleted` included, as the contract treats it.
   - These rules read one task.
-    A step box applies them to each of its tasks, and "Step boxes" joins the results. **Not built**
+    A step box applies them to each of its tasks, and "Step boxes" joins the results.
   - An open span's work time runs to the mod's own time against the log's `ts`, less the open waits, and never shows below zero.
-- **Step boxes**: the rules that join the tasks of one step. **Not built**
-  - The tasks join only within one run. **Not built**
+- **Step boxes**: the rules that join the tasks of one step.
+  - The tasks join only within one run.
     A run is the one in which the task became a stage task, as "Runs" says, except for the late join below.
     A plan reuses step values in each milestone, so the same `step` value in two runs gives one box in each run.
     A new milestone's `build` task with a reused `step` opens a new run, as "Late join" says.
@@ -335,58 +334,57 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
       - The agent rows and the open waits of the dropped run move with the task to the run it joined. **Not built**
         So the result equals a `step` in the `task_create` line. **Not built**
     - **Its own run is no longer the latest**: a `step` that arrives later moves nothing, and the task stays where it is. **Not built**
-    - **Deleted tasks and tasks without a stage**: they are left out of every step rule below, as "Runs" treats them. **Not built**
+    - **Deleted tasks and tasks without a stage**: they are left out of every step rule below, as "Runs" treats them.
       They count in the status, time, subject, round, place, id and agents of no box.
-  - A task's step is the latest `step` value its `metadata` has, so a `task_update` that sets `step` moves the task to that step's box. **Not built**
+  - A task's step is the latest `step` value its `metadata` has, so a `task_update` that sets `step` moves the task to that step's box.
     - A `task_update` line with a null `step` deletes it, as "Task state" says of a null key.
-      The task then has no `step` and gets its own box. **Not built**
+      The task then has no `step` and gets its own box.
     - The real hook never writes that line, since it drops a null or empty `step`.
       So in a real log a cleared `step` leaves no trace, and the task keeps its last logged `step` and its box.
-  - A task with no `step` is a box of its own, as in "Stage box rules". **Not built**
+  - A task with no `step` is a box of its own, as in "Stage box rules".
     It keeps today's status test, which reads its own status.
     Set back to `pending` after it ran, it shows pending.
-    Only a step box stays in progress after a task is set back. **Not built**
-  - **Place**: the box stands where its first-created task stands in the creation order. **Not built**
-    The other boxes keep their order. **Not built**
+    Only a step box stays in progress after a task is set back.
+  - **Place**: the box stands where its first-created task stands in the creation order.
+    The other boxes keep their order.
   - **Subject**: the latest subject of the step's `build` task, else the latest subject of the task of the step created first.
-    With more than one `build` task, it is the first-created one. **Not built**
-    The round text is cleaned from it as "Stage box rules" says. **Not built**
+    With more than one `build` task, it is the first-created one.
+    The round text is cleaned from it as "Stage box rules" says.
   - **Round**: the round of the step's `review` task, from `metadata.round` or else its subject, as "Stage box rules" says.
-    With more than one `review` task, it is the latest-created one. **Not built**
-    A step with no `review` task shows no round line. **Not built**
+    With more than one `review` task, it is the latest-created one.
+    A step with no `review` task shows no round line.
   - **Status**: skipped, completed and done count as in "Stage box rules".
-    - Skipped: every task of the step is skipped. **Not built**
-    - Completed: every task is completed or skipped, and not every task is skipped. **Not built**
+    - Skipped: every task of the step is skipped.
+    - Completed: every task is completed or skipped, and not every task is skipped.
       This holds also when no task ever went `in_progress`.
-    - In progress: not completed, and any task of the step has been `in_progress`. **Not built**
+    - In progress: not completed, and any task of the step has been `in_progress`.
       It stays in progress between two tasks, so the mark does not flip.
-    - Pending: otherwise. No task has been `in_progress`, and not every task is done. **Not built**
+    - Pending: otherwise. No task has been `in_progress`, and not every task is done.
     - A task counts as started once it has been `in_progress`.
-      It still counts after it is set back to `pending`. **Not built**
+      It still counts after it is set back to `pending`.
     - A task is skipped as "Stage box rules" says: completed, with "skipped" in its subject.
-    - A step box takes its status from all its tasks, in place of the status of one task. **Not built**
+    - A step box takes its status from all its tasks, in place of the status of one task.
   - **Time**: the box's elapsed time is the union of the `in_progress` spans of all its tasks.
-    A moment in two spans counts once, and a gap between two tasks counts nothing. **Not built**
-    - The work time is that elapsed time less the box's waiting time, as "Waiting time" says. **Not built**
-    - The waiting time is the union of the counted waits, each cut to the union of the spans. **Not built**
-    - The clock ticks only while a task of the step has an open span, and stops in a gap. **Not built**
-    - A box whose task has an unreadable `ts` on a counted span blanks its time, by the rule of "Task state". **Not built**
-    - A pending box, and a box where no task has started, show no time. **Not built**
+    A moment in two spans counts once, and a gap between two tasks counts nothing.
+    - The work time is that elapsed time less the box's waiting time, as "Waiting time" says.
+    - The waiting time is the union of the counted waits, each cut to the union of the spans.
+    - The clock ticks only while a task of the step has an open span, and stops in a gap.
+    - A box whose task has an unreadable `ts` on a counted span blanks its time, by the rule of "Task state".
+    - A pending box, and a box where no task has started, show no time.
   - **No end recorded**: in a session that is not live, a box in progress shows the mark and line of "Marks" and "Open span".
     This holds also when no span of its tasks is open, such as some tasks done and the rest pending.
-    Its time is the union of the closed spans of all its tasks. **Not built**
-  - **Label**: the box's label holds, in order, the cleaned subject, the state, the round and the time, as "Accessibility" says. **Not built**
+    Its time is the union of the closed spans of all its tasks.
+  - **Label**: the box's label holds, in order, the cleaned subject, the state, the round and the time, as "Accessibility" says.
   - **Id**: the box's id is the id of the step's first-created task.
-    It keys the fold state and the element ids. **Not built**
-    When a task changes step and the id changes, the fold state may reset. This is accepted. **Not built**
-  - **Agents**: an agent's spans in the tasks of the step go to the box, as "Agent rows" says. **Not built**
+    It keys the fold state and the element ids.
+    When a task changes step and the id changes, the fold state may reset. This is accepted.
+  - **Agents**: an agent's spans in the tasks of the step go to the box, as "Agent rows" says.
     - One agent shows one row in the box.
-      Its time is the sum of its spans in the box. **Not built**
-    - The row sorts by the agent's first start in the box, as "Agent rows" says of a resumed agent. **Not built**
-    - A box that is neither pending nor skipped takes a span stamped to any of its tasks, whatever that task's own status. **Not built**
+      Its time is the sum of its spans in the box.
+    - The row sorts by the agent's first start in the box, as "Agent rows" says of a resumed agent.
+    - A box that is neither pending nor skipped takes a span stamped to any of its tasks, whatever that task's own status.
     - A span stamped to a task of a pending or skipped box goes in "Other agents", as today.
-    - This changes the test of `place` in `log.js`, which reads the stamped task's own status. **Not built**
-  - **Earlier runs**: the stage count of an earlier-run line counts boxes, not tasks, and leaves out deleted tasks. **Not built**
+  - **Earlier runs**: the stage count of an earlier-run line counts boxes, not tasks, and leaves out deleted tasks.
   - **Following**: this follows from the Status rule, so it adds no new rule.
     A box turns active when it first becomes in progress.
     It stays active between its tasks, so a later task does not turn it active again.
@@ -480,7 +478,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The contract's four wrong cases get no correction.
   - An agent with no stamp goes to its run's "Other agents".
   - So does one whose stamp names no box, a pending box or a skipped box in its run.
-    A step box refines this, as "Step boxes", "Agents" says. **Not built**
+    A step box refines this, as "Step boxes", "Agents" says.
 - **Live**: a session is live while a Herdr agent runs it, on the agent's machine.
   - Of several folder-matched logs, the newest by last-write time is live, while the matched agent is open.
   - The log's `session_end` line does not decide it, since the contract says a missing one proves nothing.
@@ -615,7 +613,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - A permission prompt writes no wait line, so its time counts as work.
 - Steps match within a run.
   If the coordinator creates the next milestone's `build` task before every task of the last milestone is done, "Runs" keeps both in one run.
-  A reused `step` value then joins their tasks into one box. **Not built**
+  A reused `step` value then joins their tasks into one box.
 - When only the late task moves, because another task joined its new run, an agent stamped to the moved task stays in the new run.
   It shows in that run's "Other agents", since its stamp names no box there. **Not built**
 - A late task can move back to the run before while another task still holds the run it opened.
@@ -712,47 +710,47 @@ The rule's text is above.
 - Log a build, a review and a report task with one `step`: one box shows, at the build task's place. **Not built**
 - Complete a build, then create a review task with a `stage` and the same `step` in its `task_create`: it joins the build's box and run, and opens no new run. **Not built**
 - Create the review task with a `stage` and no `step`, then a `task_update` that sets the same `step`, with no other task joining the new run in between: the result is the same box, and no new run shows. **Not built**
-- Log a hand-made `task_update` line with a null `step`: the task has its own box. **Not built**
+- Log a hand-made `task_update` line with a null `step`: the task has its own box.
 - Create a review task with a `stage`, so it opens a new run, and create another stage task in that run.
   Then set the review task's `step` to match the earlier run: only the review task moves to that run and its box, and the other task stays in the new run. **Not built**
 - Create a review task with a `stage`, so it opens a run, then another run starts after it, then set the review task's `step` to match the first run: the task stays where it is. **Not built**
 - Set a `step` that matches only an older run: the task stays in its own run and box. **Not built**
 - Create a stage task with no matching `step`, after every earlier task is completed: a new run starts, as today. **Not built**
-- Delete a task of a step, or remove its `stage`: it counts in no status, time, subject, round, place, id or agent of the box. **Not built**
-- Set a joined task back to `pending` after it ran: the box still counts it as started. **Not built**
-- Set a task with no `step` back to `pending` after it ran: its box shows pending. **Not built**
+- Delete a task of a step, or remove its `stage`: it counts in no status, time, subject, round, place, id or agent of the box.
+- Set a joined task back to `pending` after it ran: the box still counts it as started.
+- Set a task with no `step` back to `pending` after it ran: its box shows pending.
 - Delete every stage task of the newest run.
   Then create a `review` task with a `step` that matches the run before it: no match, so a new run opens. **Not built**
 - Move a late task back to the run before, with an agent and an open wait logged in the run it opened.
   The agent row and the open wait count in the run it joined, as with a `step` in the `task_create` line. **Not built**
 - After a move-back drops a run, create a later late task with a `step` that matches the earlier run: it matches that run. **Not built**
 - Move a late task back while another task joined its new run, with an agent stamped to the moved task: the agent stays in the new run's "Other agents". **Not built**
-- Log an agent that worked twice in one step box: one row, sorted by its first start in the box. **Not built**
-- Log two tasks with no `step`: each keeps its own box. **Not built**
-- Log a `task_update` that sets a new `step` on a task: it moves to that step's box. **Not built**
+- Log an agent that worked twice in one step box: one row, sorted by its first start in the box.
+- Log two tasks with no `step`: each keeps its own box.
+- Log a `task_update` that sets a new `step` on a task: it moves to that step's box.
 - End the last run with step `s1` done, then start a `build` task with step `s1`: a new run starts, with its own `s1` box. **Not built**
 - Do the same with a `review` task with step `s1`: it joins the last run's `s1` box. **Not built**
 - Create a `verify` task, and then a `report` task, each after the last run ended, with a `step` that matches a task of that run: each joins that run's box. **Not built**
 - Create a `build` task that opens a new run with its stage only, then set a `step` that matches the run before in a later `task_update`: it stays in its own run. **Not built**
 - Join a stage task to an open run by "Runs", then set a `step` that matches the run before: the task stays. **Not built**
-- Start the build task of a step, finish it, and leave the review pending: the box stays in progress, and its clock stops in the gap. **Not built**
+- Start the build task of a step, finish it, and leave the review pending: the box stays in progress, and its clock stops in the gap.
 - Finish every task of a step, one of them skipped: the box is completed.
-  Skip every task: the box is skipped. **Not built**
-- Run two tasks of a step over the same minute: the box counts that minute once. **Not built**
-- Log waits across two tasks of one step: the waiting figure is their union, cut to the spans. **Not built**
-- Look at a step box: the subject is the latest build subject, or the first-created task's subject with no build task. **Not built**
-  The round line is the review task's round. **Not built**
-- Open a dead session with an open span in one task of a step: the box shows `no end recorded` and the time of its closed spans. **Not built**
-- Open a dead session with a step whose build is done and review pending: the box shows the square and `no end recorded`, and the build's time. **Not built**
+  Skip every task: the box is skipped.
+- Run two tasks of a step over the same minute: the box counts that minute once.
+- Log waits across two tasks of one step: the waiting figure is their union, cut to the spans.
+- Look at a step box: the subject is the latest build subject, or the first-created task's subject with no build task.
+  The round line is the review task's round.
+- Open a dead session with an open span in one task of a step: the box shows `no end recorded` and the time of its closed spans.
+- Open a dead session with a step whose build is done and review pending: the box shows the square and `no end recorded`, and the build's time.
 - Log a step with every task skipped: the box is skipped.
-  Log one done task among skipped ones: the box is completed. **Not built**
-- Log a step with two `build` tasks and two `review` tasks: the subject is the first build's, the round is the later review's. **Not built**
-- Log an agent stamped to a skipped task of an in-progress or completed step: its row is in that box. Stamp it to a task of an all-skipped or pending box: "Other agents". **Not built**
+  Log one done task among skipped ones: the box is completed.
+- Log a step with two `build` tasks and two `review` tasks: the subject is the first build's, the round is the later review's.
+- Log an agent stamped to a skipped task of an in-progress or completed step: its row is in that box. Stamp it to a task of an all-skipped or pending box: "Other agents".
 - Open a candidate whose latest `in_progress` task is a review of a joined step: the picker row shows that review task's subject.
-- Log an agent in the build task and again in the review task of one step: one row in the box, with the sum of both. **Not built**
-- Log an agent stamped to a pending task of an in-progress or completed step: its row is in that box, not in "Other agents". **Not built**
-- Check an earlier-run line with a joined step: the stage count counts boxes. **Not built**
-- Check a joined box's label: subject, state, round and time, in that order. **Not built**
+- Log an agent in the build task and again in the review task of one step: one row in the box, with the sum of both.
+- Log an agent stamped to a pending task of an in-progress or completed step: its row is in that box, not in "Other agents".
+- Check an earlier-run line with a joined step: the stage count counts boxes.
+- Check a joined box's label: subject, state, round and time, in that order.
 - Rename a review to a new round: the box shows the new round, from `metadata.round` or else the subject.
 - Give a subject `Round 2`, `round 2:` or only `round 2`: the first two lose it, and the third stays as logged with no round line.
 - Complete a task with `SKIPPED` in its subject: it shows as skipped.

@@ -11,8 +11,8 @@ The picture shows demo data.
 ## Features
 
 - **Stage boxes.**
-  Each stage task of the run is one box, in the order the tasks were made.
-  The tasks that share one `metadata.step` show as one box, which is in progress until all its tasks are done. **Not built**
+  Each stage task of the run with no `metadata.step` is one box, in the order the tasks were made.
+  The tasks that share one `metadata.step` show as one box, which is in progress until all its tasks are done.
   A late task of a step joins that box. **Not built**
   A box shows a status mark, the subject, the work time and the review round.
   The work time leaves out the waits on the owner.

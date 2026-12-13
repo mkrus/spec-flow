@@ -230,6 +230,49 @@ function roundOf(task, split) {
   return fromMetadata ?? split.round;
 }
 
+const stepOf = (task) => idOf(task.metadata.step);
+const isSkipped = (task) => task.status === "completed" && /skipped/i.test(task.subject);
+const openOf = (task) => (task.open ? { start: task.open.start, startIndex: task.open.startIndex } : null);
+
+// A task with no step is a box of its own, and its status is the task's.
+function taskFields(task) {
+  const split = splitRound(task.subject);
+  return {
+    id: task.id,
+    subject: split.text,
+    round: roundOf(task, split),
+    status: task.status,
+    skipped: isSkipped(task),
+    spans: task.spans.slice(),
+    open: openOf(task),
+  };
+}
+
+// The tasks of one step, in creation order, are one box.
+// The box is in progress from the first task that started until every task is done.
+// Its open span is the earliest one, and a blank start comes first.
+function stepFields(group) {
+  const build = group.find((t) => t.metadata.stage === "build") ?? group[0];
+  const review = [...group].reverse().find((t) => t.metadata.stage === "review");
+  const allDone = group.every((t) => t.status === "completed");
+  const skipped = allDone && group.every(isSkipped);
+  const started = group.some((t) => t.starts.length > 0);
+  const opens = group.map(openOf).filter(Boolean);
+  const earliest = (a, b) => {
+    if (a.start === null || b.start === null) return a.start === null ? a : b;
+    return b.start < a.start ? b : a;
+  };
+  return {
+    id: group[0].id,
+    subject: splitRound(build.subject).text,
+    round: review ? roundOf(review, splitRound(review.subject)) : null,
+    status: allDone ? "completed" : started ? "in_progress" : "pending",
+    skipped,
+    spans: group.flatMap((t) => t.spans),
+    open: opens.length > 0 ? opens.reduce(earliest) : null,
+  };
+}
+
 // `live` is true while a Herdr agent runs the session.
 // A run that a later run follows is finished, so it is never live.
 export function buildModel(input, live = false) {
@@ -348,24 +391,31 @@ export function buildModel(input, live = false) {
   const result = listed.map((run) => {
     const runLive = Boolean(live) && run.id === runs.length - 1;
     const tasksOfRun = boxesOf(run);
-    const boxes = tasksOfRun.map((t) => {
-      const split = splitRound(t.subject);
-      return {
-        id: t.id,
-        subject: split.text,
-        round: roundOf(t, split),
-        status: t.status,
-        skipped: t.status === "completed" && /skipped/i.test(t.subject),
-        spans: t.spans.slice(),
-        open: t.open ? { start: t.open.start, startIndex: t.open.startIndex } : null,
+    const groups = new Map();
+    for (const t of tasksOfRun) {
+      const step = stepOf(t);
+      const key = step === null ? `task:${t.id}` : `step:${step}`;
+      if (!groups.has(key)) groups.set(key, { step, tasks: [] });
+      groups.get(key).tasks.push(t);
+    }
+    const openWaitsOfRun = runLive ? [...openWaits.values()].filter((w) => w.run === run).map((w) => ({ startMs: w.startMs, startIndex: w.startIndex })) : [];
+    const byTask = new Map();
+    const boxes = [...groups.values()].map(({ step, tasks: group }) => {
+      const box = {
+        ...(step === null ? taskFields(group[0]) : stepFields(group)),
         live: runLive,
         waits,
-        openWaits: runLive ? [...openWaits.values()].filter((w) => w.run === run).map((w) => ({ startMs: w.startMs, startIndex: w.startIndex })) : [],
+        openWaits: openWaitsOfRun.slice(),
         agents: [],
       };
+      for (const t of group) byTask.set(t.id, box);
+      return box;
     });
     const others = [];
-    const place = (stamp) => boxes.find((b) => b.id === stamp && b.status !== "pending" && !b.skipped) ?? null;
+    const place = (stamp) => {
+      const b = byTask.get(stamp);
+      return b && b.status !== "pending" && !b.skipped ? b : null;
+    };
     const mine = [];
     // Claude Code's own helpers log a stop with no start and no type.
     for (const r of rows.filter((x) => x.run === run && !(x.onlyStops && x.type === null))) {
