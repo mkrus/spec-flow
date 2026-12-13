@@ -109,6 +109,7 @@ function orchard(now) {
   w.start(14 * MIN, "a11", type, "t5");
   w.stop(13 * MIN, "a11", type, "t5");
   w.start(3 * MIN, "a11", type, "t5");
+  w.stop(2 * MIN, "a12", undefined, "t5"); // a helper's stop: no row
   return w.lines;
 }
 

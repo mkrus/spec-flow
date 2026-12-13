@@ -163,7 +163,7 @@ export function buildModel(input, live = false) {
     const row = {
       order: index, run: current, type: null, description: null,
       hasStart: false, startMs: null, startSeen: false, startStamp: null, callStamp: null,
-      spans: [], open: null,
+      spans: [], open: null, onlyStops: true,
     };
     rows.push(row);
     if (id !== null) agents.set(id, row);
@@ -204,6 +204,7 @@ export function buildModel(input, live = false) {
         if (id === null && line.event !== "agent_call") break;
         const row = (id !== null && agents.get(id)) || rowFor(id, index);
         row.type ??= textOf(line.agent_type);
+        if (line.event !== "subagent_stop") row.onlyStops = false;
         if (line.event === "agent_call") {
           row.description ??= textOf(line.description);
           row.callStamp ??= idOf(line.stamped_task_id);
@@ -248,7 +249,8 @@ export function buildModel(input, live = false) {
     const others = [];
     const place = (stamp) => boxes.find((b) => b.id === stamp && b.status !== "pending" && !b.skipped) ?? null;
     const mine = [];
-    for (const r of rows.filter((x) => x.run === run)) {
+    // Claude Code's own helpers log a stop with no start and no type.
+    for (const r of rows.filter((x) => x.run === run && !(x.onlyStops && x.type === null))) {
       const make = (target, spans, open, startMs, hasStart) => ({
         target, type: r.type, description: r.description, hasStart, startMs, spans, open, live: runLive, order: r.order,
         state: !hasStart ? "no-start" : !open ? "stopped" : runLive ? "running" : "no-end",

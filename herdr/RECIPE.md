@@ -245,6 +245,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Agent rows**:
   - A span starts at `subagent_start` and ends at `subagent_stop`; the events join by `agent_id`.
   - An agent with no `subagent_start`, or an `agent_call` with no `agent_id`, is a row of its own, with no start.
+  - An agent with only `subagent_stop` lines, none with an `agent_type`, shows no row.
+    Claude Code sends such stops, with no start, for its own helpers after a turn ends.
   - An agent whose `subagent_start` has a missing or unreadable `ts` counts as having no start.
   - Its `stamped_task_id` still places it in the box its log line names.
   - An agent with an unreadable `subagent_stop` `ts` is still stopped, not running, and its time is blank.
@@ -462,6 +464,8 @@ The rule's text is above.
 - Open a dead session with an open span whose start `ts` is unreadable, and a closed span: the closed spans' time still shows.
 - Log an unreadable `ts` on a repeated `in_progress` that starts no span: the box's time still shows.
 - Log an `agent_call` with no `agent_id`, or an agent with no start: a row with `no start recorded` and no time.
+- Log a `subagent_stop` with no `agent_type` for an agent with no other line: no row shows.
+  Give that stop an `agent_type`: a row with `no start recorded` shows.
 - Log an agent with no `description`: its row has the type and time only.
 - Log agents with start times out of file order: rows follow the start `ts`, no-start rows last, in a box and in "Other agents".
 - Give a long `agent_type`, `description` and subject: the type is cut at one line, the other two at two lines.
