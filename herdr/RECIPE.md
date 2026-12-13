@@ -552,13 +552,13 @@ The rule's text is above.
 - Open an earlier run and its boxes, with waits in the log, the toggle on and then off.
   Its boxes show the work time and the waiting figure as the current run's do.
   The run's line keeps its wall-time total.
-- Scroll the list with the toggle on: the toggle stays put, and the fixed rows with it still stop at 40% of the panel's height. **Not built**
+- Scroll the list with the toggle on: the toggle stays put, and the fixed rows with it still stop at 40% of the panel's height.
 - Tab to the toggle and press Enter or Space: it changes.
-  Its label reads `Waiting time, on` or `Waiting time, off`. **Not built**
+  Its label reads `Waiting time, on` or `Waiting time, off`.
 - Run `herdr-app do spec-flow.demo36`: the toggle and the waiting figures can be tried.
 - Check the toggle's state in grayscale: it reads from the knob side, and no word shows.
-- Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring. **Not built**
-- Look at the toggle at 150% text and 260 px: it keeps its own row, above the `Sessions` row. **Not built**
+- Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring.
+- Look at the toggle at 150% text and 260 px: it keeps its own row, above the `Sessions` row.
 - Turn the toggle on in a box with a waiting time: `waiting 2h 25m` shows under the work time, with `waiting` in `muted` and the time bold in `foreground`.
 - Log a `wait_start` with `wait` of `AskUserQuestion`, `ExitPlanMode` and `Elicitation`, each with a `wait_end`: each counts.
 - Log a `wait_start` with no `wait_end`: the next line of its side ends it.
@@ -682,11 +682,11 @@ The rule's text is above.
 - Read its label: `Sessions, N candidates, choose another`. **Not built**
 - Open the picker: the heading row replaces `Sessions`.
 - Open the picker with an error line and the switch off: no note shows, and the error line stays above the heading row.
-- Scroll the list: the fixed rows stay put. **Not built**
+- Scroll the list: the fixed rows stay put.
 - Show the note, an error line over a good view and `Sessions`: they stand in that order.
 - Fill the fixed rows past 40% of the panel's height: they stop at the cap and scroll inside it.
 - Turn the toggle on in a box with a waiting time: its time column has two lines, and its subject is narrower.
-- Show the toggle with the other fixed rows past what is left of the 40%: the toggle stays in view and the others scroll. **Not built**
+- Show the toggle with the other fixed rows past what is left of the 40%: the toggle stays in view and the others scroll.
 - Read the note: its text is as given.
 - Look at the note: no fill, a 1 px `border` edge and an 8 px radius.
 - Narrow the panel or enlarge the text: the note wraps to more lines. **Not built**
