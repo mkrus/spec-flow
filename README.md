@@ -162,6 +162,10 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   It keeps that task per session, in a state file named by the session id.
   The file is in the plugin data folder next to the log, never in a project.
   It is tiny and, like the log, never pruned.
+  Parallel tool calls in one message run their hooks at once, so the hook changes the state file under a lock.
+  It forgets a task only while the file still names that task.
+  The lock is a folder next to the state file.
+  A lock that a killed hook left behind is taken over after about a second.
 - The hook puts the remembered task's id in `stamped_task_id`, on `agent_call`, `subagent_start` and `subagent_stop`.
   `task_id` is only for `task_create` and `task_update`.
   Every agent in a review stage carries the review task's stamp, the fix agent between rounds included.

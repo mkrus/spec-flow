@@ -56,7 +56,7 @@ out=$(printf '%s' "$input" | jq -r --arg stamp "$stamp" '
     else empty end) as $ev
   | (if $ev.event == "task_update" and $ev.task_id != null then
       if $ev.status == "in_progress" then "set:" + $ev.task_id
-      elif $ev.status != null and $ev.task_id == $stamp then "clear"
+      elif $ev.status != null and $ev.task_id == $stamp then "clear:" + $ev.task_id
       else "none" end
     else "none" end) as $act
   | (if ($ev.event | IN("agent_call", "subagent_start", "subagent_stop")) and $stamp != ""
@@ -70,9 +70,16 @@ out=$(printf '%s' "$input" | jq -r --arg stamp "$stamp" '
 ctl=${out%%$'\n'*}
 printf '%s\n' "${out#*$'\n'}" >> "$dir/$sid.jsonl" || exit 0
 act=${ctl#*$'\t'}
+[ "$act" = none ] && exit 0
+# Parallel tool calls run their hooks at once, so the state file changes under a lock.
+# A lock left by a killed hook is taken over after about a second.
+lock="$dir/$sid.lock"
+for _ in $(seq 50); do mkdir "$lock" && break; sleep 0.02; done
+trap 'rmdir "$lock"' EXIT
 case "$act" in
   set:*)
     printf '%s\n' "${act#set:}" > "$dir/$sid.state.$$" && mv "$dir/$sid.state.$$" "$dir/$sid.state" ;;
-  clear) rm -f "$dir/$sid.state" ;;
+  clear:*)
+    IFS= read -r now < "$dir/$sid.state" && [ "$now" = "${act#clear:}" ] && rm -f "$dir/$sid.state" ;;
 esac
 exit 0
