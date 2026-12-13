@@ -46,6 +46,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     In the common case it looks as it does today.
     It differs when the task is set back to `pending` after it ran: the box stays in progress, not pending.
     It also differs for a stamp to that task while it is pending but has run: the agent shows in the box.
+    It also differs when it has no `review` task: it shows no round line, even when its subject or `metadata.round` has a round. **Not built**
 - **Marks**, one shape for each state, with a color role:
   - A status is a shape, never only a color.
   - Pending: a hollow ring, `idle`.
@@ -311,22 +312,28 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     A plan reuses step values in each milestone, so the same `step` value in two runs gives one box in each run.
     A new milestone's `build` task with a reused `step` opens a new run, as "Late join" says.
   - **Late join**: a task with a `step` may join the latest run and its box, and so open no new run. **Not built**
-    Only a task whose stage is `review`, `verify` or `report` can late-join.
-    A `build` task, or a task with any other stage, always follows "Runs".
-    A task moves to another run only while its own run is the latest run.
-    It is matched against the run just before its own.
-    With no run of its own yet, that is the latest run.
-    A match is a task of that run that is not deleted, still has `stage`, and has the same `step` value.
+    Only a task whose stage is `review`, `verify` or `report` can late-join. **Not built**
+    A `build` task, or a task with any other stage, always follows "Runs". **Not built**
+    A task moves to another run only while its own run is the latest run. **Not built**
+    It is matched against the run just before its own. **Not built**
+    With no run of its own yet, that is the latest run. **Not built**
+    The latest run is the newest run made.
+    A run emptied by a deletion, or by its tasks losing `stage`, stays the latest run, though it is no longer listed. **Not built**
+    A late task then finds no match there, and follows "Runs", which opens a new run. **Not built**
+    A run that a move-back drops is removed and no longer counts as a run. **Not built**
+    After a drop, the run before it is the latest run again. **Not built**
+    A match is a task of that run that is not deleted, still has `stage`, and has the same `step` value. **Not built**
     - **The `step` in the `task_create` line**: the task joins the matching run and box, and opens no new run. **Not built**
       - A `step` that matches only an earlier run, not the latest, does not move the task. **Not built**
       - Another new stage task follows "Runs", as today. **Not built**
     - **The `step` in a later `task_update`**: this applies only to a task that opened its own run with its stage, and whose stage may late-join. **Not built**
       - A task that joined an open run by "Runs" stays where it is when it later gets a `step` that matches the run before. **Not built**
       - If its own run is still the latest, and the `step` matches a task of the run just before it, the task moves into that run and box. **Not built**
-      - Only that task moves.
+      - Only that task moves. **Not built**
         Any other task of its own run stays in that run. **Not built**
-      - With no other stage task left in its own run, that run is not listed, as "Runs" says. **Not built**
-      - The result then equals a `step` in the `task_create` line only when no other task joined the new run in between.
+      - With no other stage task left in its own run, that run is dropped and not listed, as "Runs" says. **Not built**
+      - The agent rows and the open waits of the dropped run move with the task to the run it joined. **Not built**
+        So the result equals a `step` in the `task_create` line. **Not built**
     - **Its own run is no longer the latest**: a `step` that arrives later moves nothing, and the task stays where it is. **Not built**
     - **Deleted tasks and tasks without a stage**: they are left out of every step rule below, as "Runs" treats them. **Not built**
       They count in the status, time, subject, round, place, id and agents of no box.
@@ -336,7 +343,10 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     - The real hook never writes that line, since it drops a null or empty `step`.
       So in a real log a cleared `step` leaves no trace, and the task keeps its last logged `step` and its box.
   - A task with no `step` is a box of its own, as in "Stage box rules". **Not built**
-  - **Place**: the box stands where its first-created task stands in the creation order.
+    It keeps today's status test, which reads its own status.
+    Set back to `pending` after it ran, it shows pending.
+    Only a step box stays in progress after a task is set back. **Not built**
+  - **Place**: the box stands where its first-created task stands in the creation order. **Not built**
     The other boxes keep their order. **Not built**
   - **Subject**: the latest subject of the step's `build` task, else the latest subject of the task of the step created first.
     With more than one `build` task, it is the first-created one. **Not built**
@@ -354,7 +364,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     - A task counts as started once it has been `in_progress`.
       It still counts after it is set back to `pending`. **Not built**
     - A task is skipped as "Stage box rules" says: completed, with "skipped" in its subject.
-    - This replaces the one-task test of `statusOf`, which reads the task's own status. **Not built**
+    - A step box takes its status from all its tasks, in place of the status of one task. **Not built**
   - **Time**: the box's elapsed time is the union of the `in_progress` spans of all its tasks.
     A moment in two spans counts once, and a gap between two tasks counts nothing. **Not built**
     - The work time is that elapsed time less the box's waiting time, as "Waiting time" says. **Not built**
@@ -381,7 +391,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     A box turns active when it first becomes in progress.
     It stays active between its tasks, so a later task does not turn it active again.
   - **Picker**: the row's subject stays the subject of the task most recently set to `in_progress`, as "Candidates" says.
-    It is the task's own subject, not the box's. **Not built**
+    It is the task's own subject, not the box's.
 - **Waiting time**: the panel builds it from the `wait_start` and `wait_end` lines of the session.
   - A wait starts at a `wait_start`, and ends at the next line of the same side, as `~/Code/spec-flow/README.md`, "Progress log", says.
     The side is the main session or one agent, as the contract's paragraph on a "main session line" says, in the same "Progress log".
@@ -603,6 +613,15 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - A missing `session_end` does not prove a session is live.
 - A panel so short that the toggle fills the 40% leaves no room for the note, the error line and `Sessions`.
 - A permission prompt writes no wait line, so its time counts as work.
+- Steps match within a run.
+  If the coordinator creates the next milestone's `build` task before every task of the last milestone is done, "Runs" keeps both in one run.
+  A reused `step` value then joins their tasks into one box. **Not built**
+- When only the late task moves, because another task joined its new run, an agent stamped to the moved task stays in the new run.
+  It shows in that run's "Other agents", since its stamp names no box there. **Not built**
+- A late task can move back to the run before while another task still holds the run it opened.
+  It then lands in a run that is not the newest, so the run is not live.
+  An open task there shows the square and `no end recorded`, and its clock stops.
+  The real flow sets `step` at once, so this is rare. **Not built**
 - One wait can count in two boxes, so their waiting times may add up to more than the wall time.
 - An agent that crashes leaves no `subagent_stop`, so its open span looks like a running agent.
   An open wait on its side then ticks with no end while its own run is the live run.
@@ -701,6 +720,13 @@ The rule's text is above.
 - Create a stage task with no matching `step`, after every earlier task is completed: a new run starts, as today. **Not built**
 - Delete a task of a step, or remove its `stage`: it counts in no status, time, subject, round, place, id or agent of the box. **Not built**
 - Set a joined task back to `pending` after it ran: the box still counts it as started. **Not built**
+- Set a task with no `step` back to `pending` after it ran: its box shows pending. **Not built**
+- Delete every stage task of the newest run.
+  Then create a `review` task with a `step` that matches the run before it: no match, so a new run opens. **Not built**
+- Move a late task back to the run before, with an agent and an open wait logged in the run it opened.
+  The agent row and the open wait count in the run it joined, as with a `step` in the `task_create` line. **Not built**
+- After a move-back drops a run, create a later late task with a `step` that matches the earlier run: it matches that run. **Not built**
+- Move a late task back while another task joined its new run, with an agent stamped to the moved task: the agent stays in the new run's "Other agents". **Not built**
 - Log an agent that worked twice in one step box: one row, sorted by its first start in the box. **Not built**
 - Log two tasks with no `step`: each keeps its own box. **Not built**
 - Log a `task_update` that sets a new `step` on a task: it moves to that step's box. **Not built**
@@ -722,7 +748,7 @@ The rule's text is above.
   Log one done task among skipped ones: the box is completed. **Not built**
 - Log a step with two `build` tasks and two `review` tasks: the subject is the first build's, the round is the later review's. **Not built**
 - Log an agent stamped to a skipped task of an in-progress or completed step: its row is in that box. Stamp it to a task of an all-skipped or pending box: "Other agents". **Not built**
-- Open a candidate whose latest `in_progress` task is a review of a joined step: the picker row shows that review task's subject. **Not built**
+- Open a candidate whose latest `in_progress` task is a review of a joined step: the picker row shows that review task's subject.
 - Log an agent in the build task and again in the review task of one step: one row in the box, with the sum of both. **Not built**
 - Log an agent stamped to a pending task of an in-progress or completed step: its row is in that box, not in "Other agents". **Not built**
 - Check an earlier-run line with a joined step: the stage count counts boxes. **Not built**
