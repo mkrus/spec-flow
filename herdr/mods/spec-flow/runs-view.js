@@ -31,10 +31,10 @@ function face(line, two, t, open) {
 
 // One earlier run: a line that opens its stage boxes and its "Other agents".
 // `boxOpen(box)` says whether a done box is open; `foldBox` and `toggle` run on a click or key, with the state the header asks for.
-export function earlierRun(run, t, cx, now, { width, zoom, open, toggle, boxOpen, foldBox }) {
+export function earlierRun(run, t, cx, now, { width, zoom, open, toggle, boxOpen, foldBox, showWaits }) {
   const line = runLine(run, now);
   const head = face(line, twoLines(width, zoom, line), t, open);
-  const boxes = run.boxes.map((b) => stageBox(b, t, cx, now, boxOpen(b), (want, cx) => foldBox(b, want, cx)));
+  const boxes = run.boxes.map((b) => stageBox(b, t, cx, now, boxOpen(b), (want, cx) => foldBox(b, want, cx), showWaits));
   const others = otherAgents(run.others, now, t, cx, `run${run.id}`);
   const rows = v_flex().gap(6).px(8).pb(8).children(boxes).when(others, (el) => el.child(others));
   return v_flex().id(`run-${run.id}`).rounded(8).border(1).border_color(t.border).bg(t.surface).overflow_hidden()

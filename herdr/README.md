@@ -19,6 +19,10 @@ The picture shows demo data.
   and a square means the log has no end for that step.
   An open span ticks while the session is live.
   In a session that is not live, the box says `no end recorded` and shows only the time of its closed spans.
+- **Waiting time.**
+  A switch at the top of the panel, off at the start, shows a second figure in each stage box that has waits.
+  The box then reads, for example, `49m 12s` over `waiting 2h 25m`.
+  The switch is not stored, so a reload sets it off.
 - **Agents.**
   A box that is in progress lists its agents: the agent type, what it was asked to do and how long it ran.
   A running agent in a live session ticks and says `running`.

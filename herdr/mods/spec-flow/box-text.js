@@ -24,14 +24,19 @@ export function subjectStyle(box, status, t) {
 // `end` is the line `no end recorded` under the subject, or "". `label` is the screen-reader text.
 // `tag` and `label` hold the box's work time: its spans less its waits.
 // A live box counts its open span against `now`; any other box counts its closed spans.
-export function boxText(box, status, now) {
-  const ms = boxTimes(box, now)?.work ?? null;
+// `wait` is the waiting figure's time, or "" when it does not show.
+// It shows with `showWaits` for a box with both times readable and a waiting time of at least 1 second.
+export function boxText(box, status, now, showWaits) {
+  const times = boxTimes(box, now);
+  const ms = times?.work ?? null;
+  const waiting = showWaits && ms !== null && times.waiting !== null && times.waiting >= 1000 ? times.waiting : null;
   const round = box.round === null || box.round === undefined || box.round === "" ? null : String(box.round);
   return {
     round,
     tag: status === "skipped" ? "skipped" : elapsed(ms),
+    wait: waiting === null ? "" : elapsed(waiting),
     end: status === "noEnd" ? STATE_WORDS.noEnd : "",
-    label: label({ text: box.subject, state: STATE_WORDS[status], round, time: ms }),
+    label: label({ text: box.subject, state: STATE_WORDS[status], round, time: ms, wait: waiting }),
   };
 }
 
@@ -52,10 +57,12 @@ export function agentText(row, now) {
   return { type: row.type ?? "", description: row.description ?? null, time: elapsed(ms), word, label: label({ text, state: word, round: null, time: ms }) };
 }
 
-// True while a clock on screen ticks: a live active box that no open wait covers, or a running agent whose row shows.
+const ticksNow = (times, showWaits) => times?.ticks === true || (showWaits === true && times?.covered === true);
+
+// True while a clock on screen ticks: a live active box that no open wait covers, or one whose waiting figure may tick, or a running agent whose row shows.
 // `isOpen(box)` says whether a done box is open. Its agents show only then.
-export function ticking(run, isOpen, now) {
+export function ticking(run, isOpen, now, showWaits) {
   const running = (rows) => rows.some((r) => r.state === "running");
   const shows = (b) => b.status === "in_progress" || (b.status === "completed" && isOpen(b));
-  return run.boxes.some((b) => (b.status === "in_progress" && boxTimes(b, now)?.ticks === true) || (shows(b) && running(b.agents))) || running(run.others);
+  return run.boxes.some((b) => (b.status === "in_progress" && ticksNow(boxTimes(b, now), showWaits)) || (shows(b) && running(b.agents))) || running(run.others);
 }
