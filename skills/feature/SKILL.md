@@ -115,6 +115,7 @@ Create no new task.
    - **A branch:** when the line says "none".
      Do not push.
      Give the owner the branch, its commits, the decisions and the plan's steps.
+   If the plan has a "Progress" note, say in the hand-over that the build first makes the tasks that note lists, with their `metadata`.
    Never merge before the owner approves.
    Then merge as the "Merge" line in the profile's "Git" says.
    Leave the merge to the owner if that line is missing or says that the owner merges.
