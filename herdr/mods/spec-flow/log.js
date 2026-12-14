@@ -3,6 +3,7 @@
 
 const STATUSES = new Set(["pending", "in_progress", "completed", "deleted"]);
 const SEPARATORS = "-–:,·";
+const LATE = new Set(["review", "verify", "report"]);
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const idOf = (v) => ((typeof v === "string" && v !== "") || typeof v === "number" ? String(v) : null);
@@ -285,13 +286,39 @@ export function buildModel(input, live = false) {
   const openWaits = new Map();
   let current = null;
 
+  const stageTasksOf = (run, except) =>
+    [...tasks.values()].filter((o) => o !== except && o.stage && !o.deleted && o.run === run);
+  const matches = (run, task) => stageTasksOf(run, task).some((o) => stepOf(o) !== null && stepOf(o) === stepOf(task));
+  const mayLateJoin = (task) => LATE.has(task.metadata.stage) && stepOf(task) !== null;
+
   const startStage = (task, ts) => {
+    if (current && mayLateJoin(task) && matches(current, task)) {
+      task.run = current;
+      return;
+    }
     const earlier = [...tasks.values()].filter((o) => o !== task && o.stage && !o.deleted);
     if (!current || earlier.every((o) => o.status === "completed")) {
       current = { id: runs.length, startMs: ts };
       runs.push(current);
+      task.opened = true;
     }
     task.run = current;
+  };
+
+  // A late task that opened the newest run moves to the run before it when its step matches there.
+  // An emptied own run is dropped, and its agent rows and open waits go with the task.
+  const moveBack = (task) => {
+    if (!task.stage || !task.opened || !mayLateJoin(task) || task.run !== runs.at(-1) || runs.length < 2) return;
+    const prev = runs.at(-2);
+    if (!matches(prev, task)) return;
+    const own = task.run;
+    task.run = prev;
+    task.opened = false;
+    if (stageTasksOf(own, task).length > 0) return;
+    runs.pop();
+    current = prev;
+    for (const r of rows) if (r.run === own) r.run = prev;
+    for (const w of openWaits.values()) if (w.run === own) w.run = prev;
   };
 
   const checkStage = (task, ts, index) => {
@@ -305,6 +332,7 @@ export function buildModel(input, live = false) {
       }
     } else if (!has && task.stage) {
       task.stage = false;
+      task.opened = false;
       task.open = null;
     }
   };
@@ -337,7 +365,7 @@ export function buildModel(input, live = false) {
         if (id === null || tasks.has(id)) break;
         const task = {
           id, order: index, subject: textOf(line.subject) ?? "", metadata: Object.create(null), status: "pending",
-          deleted: false, stage: false, run: null, spans: [], open: null, starts: [], dones: [], lastIn: -1,
+          deleted: false, stage: false, opened: false, run: null, spans: [], open: null, starts: [], dones: [], lastIn: -1,
         };
         if (isObject(line.metadata)) mergeMetadata(task.metadata, line.metadata);
         tasks.set(id, task);
@@ -350,6 +378,7 @@ export function buildModel(input, live = false) {
         if (typeof line.subject === "string") task.subject = line.subject;
         if (isObject(line.metadata)) mergeMetadata(task.metadata, line.metadata);
         checkStage(task, ts, index);
+        if (isObject(line.metadata) && "step" in line.metadata) moveBack(task);
         if (STATUSES.has(line.status)) {
           setStatus(task, line.status, ts, index);
           if (line.status === "deleted") task.deleted = true;

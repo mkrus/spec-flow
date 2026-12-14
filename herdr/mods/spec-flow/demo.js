@@ -582,6 +582,65 @@ function stepsNew(now) {
   return w.lines;
 }
 
+// A live session with a late review, verify and report task that join the box of their step.
+// The second run is a new milestone that reuses s1 and s2.
+// Its review opens a third run, then moves back to the second run while a docs task keeps the third run open.
+function late(now) {
+  const w = writer(now, "late-main", `${ROOT}/late`);
+  const coding = "spec-flow:coding";
+  const review = "spec-flow:review";
+  const docs = "spec-flow:documentation";
+  w.create(330 * MIN, "a1", "Build step 1: the parser", "build", null, { step: "s1" });
+  w.create(330 * MIN, "a2", "Build step 2: the lexer", "build", null, { step: "s2" });
+  w.update(325 * MIN, "a1", "in_progress");
+  w.call(324 * MIN, "k1", coding, "Build the parser", "a1");
+  w.start(324 * MIN, "k1", coding, "a1");
+  w.stop(305 * MIN, "k1", coding, "a1");
+  w.update(300 * MIN, "a1", "completed");
+  w.update(299 * MIN, "a2", "in_progress");
+  w.call(298 * MIN, "k2", coding, "Build the lexer", "a2");
+  w.start(298 * MIN, "k2", coding, "a2");
+  w.stop(275 * MIN, "k2", coding, "a2");
+  w.update(270 * MIN, "a2", "completed");
+  w.create(265 * MIN, "r1", "Review step 1", "review", 1, { step: "s1" });
+  w.update(264 * MIN, "r1", "in_progress");
+  w.call(263 * MIN, "k3", review, "Check the parser", "r1");
+  w.start(263 * MIN, "k3", review, "r1");
+  w.stop(252 * MIN, "k3", review, "r1");
+  w.update(250 * MIN, "r1", "completed");
+  w.create(245 * MIN, "v2", "Verify step 2", "verify");
+  w.update(244 * MIN, "v2", undefined, { metadata: { step: "s2" } });
+  w.update(243 * MIN, "v2", "in_progress");
+  w.update(235 * MIN, "v2", "completed");
+  w.create(230 * MIN, "p1", "Report step 1", "report");
+  w.update(229 * MIN, "p1", undefined, { metadata: { step: "s1" } });
+  w.update(228 * MIN, "p1", "in_progress");
+  w.call(227 * MIN, "k4", docs, "Report the parser", "p1");
+  w.start(227 * MIN, "k4", docs, "p1");
+  w.stop(222 * MIN, "k4", docs, "p1");
+  w.update(220 * MIN, "p1", "completed");
+  w.create(200 * MIN, "b3", "Build step 1: the importer", "build", null, { step: "s1" });
+  w.create(200 * MIN, "b4", "Build step 2: the exporter", "build", null, { step: "s2" });
+  w.update(199 * MIN, "b3", "in_progress");
+  w.call(198 * MIN, "k5", coding, "Build the importer", "b3");
+  w.start(198 * MIN, "k5", coding, "b3");
+  w.stop(172 * MIN, "k5", coding, "b3");
+  w.update(170 * MIN, "b3", "completed");
+  w.update(169 * MIN, "b4", "in_progress");
+  w.call(168 * MIN, "k6", coding, "Build the exporter", "b4");
+  w.start(168 * MIN, "k6", coding, "b4");
+  w.stop(142 * MIN, "k6", coding, "b4");
+  w.update(140 * MIN, "b4", "completed");
+  w.create(135 * MIN, "rr", "Review step 1", "review");
+  w.create(134 * MIN, "d", "Update the notes", "docs");
+  w.update(133 * MIN, "rr", "in_progress");
+  w.call(132 * MIN, "k7", review, "Check the importer", "rr");
+  w.start(132 * MIN, "k7", review, "rr");
+  w.update(120 * MIN, "rr", undefined, { metadata: { step: "s1" } });
+  w.update(30 * MIN, "d", "in_progress");
+  return w.lines;
+}
+
 // One stage task: a picker row of that session.
 // `how` is "started" (the task is in progress), "none" (no task went in progress) or "done" (a later task started and finished).
 function mini(now, name, ago, subject, how = "started") {
@@ -712,6 +771,10 @@ const WORLDS = {
     files: [file("cellar-new", `${ROOT}/cellar`, 20 * MIN, stepsNew(now)), file("cellar-old", `${ROOT}/cellar`, 5 * HOUR, stepsOld(now))],
     targets: [{ key: "demo-a", pid: null, cwd: `${ROOT}/cellar`, focused: true }],
   }),
+  late: (now) => ({
+    files: [file("late-main", `${ROOT}/late`, MIN, late(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/late`, focused: true, probe: "late-main" }],
+  }),
   ages: (now) => ({
     files: [
       file("alder-main", `${ROOT}/alder`, 30000, mini(now, "alder", HOUR, "Build step 4: a subject that is much too long to fit on one line of a picker row")),
@@ -776,6 +839,7 @@ const SCENARIOS = [
   { name: "waits in a log, for the waiting toggle", world: "waits" },
   { name: "tasks of one step in one box", world: "steps", unfold: true },
   { name: "tasks of one step, no end recorded", world: "stepsDead", choose: "cellar-old" },
+  { name: "late tasks join the box of their step", world: "late", unfold: true, openRuns: true },
 ];
 
 export const COUNT = SCENARIOS.length;
