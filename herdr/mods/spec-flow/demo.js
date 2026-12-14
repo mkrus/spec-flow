@@ -641,6 +641,81 @@ function late(now) {
   return w.lines;
 }
 
+// A live session whose agents are resumed after a new run opened, so one agent has spans in several runs.
+// Each agent's description names its case.
+// Run 2 opens when run 1 is done, and a late review opens a run 3 that moves back into run 2.
+function resumedRuns(now) {
+  const w = writer(now, "again-main", `${ROOT}/again`);
+  const coding = "spec-flow:coding";
+  const review = "spec-flow:review";
+  const docs = "spec-flow:documentation";
+  w.call(300 * MIN, "c5", review, "Call before any stage task, stop in run 1");
+  w.create(290 * MIN, "a1", "Build step 1: the parser", "build", null, { step: "s1" });
+  w.create(290 * MIN, "a2", "Build step 2: the lexer", "build", null, { step: "s2" });
+  w.create(290 * MIN, "a3", "Build step 3: the exporter (skipped)", "build", null, { step: "s3" });
+  w.create(290 * MIN, "t1", "Draft the notes");
+  w.create(290 * MIN, "g1", "Build step 3: the loader");
+  w.update(285 * MIN, "a1", "in_progress");
+  w.call(284 * MIN, "m5", coding, "Open span in run 1", "a1");
+  w.start(284 * MIN, "m5", coding, "a1");
+  w.call(283 * MIN, "m3", coding, "Resumed in run 2, rows in both runs", "a1");
+  w.start(283 * MIN, "m3", coding, "a1");
+  w.stop(270 * MIN, "m3", coding, "a1");
+  w.call(282 * MIN, "m1", coding, "Stamp names a task with no stage", "t1");
+  w.start(282 * MIN, "m1", coding, "t1");
+  w.stop(275 * MIN, "m1", coding, "t1");
+  w.call(281 * MIN, "m2", coding, "Stamp names a task that gets its stage in run 2", "g1");
+  w.start(281 * MIN, "m2", coding, "g1");
+  w.stop(276 * MIN, "m2", coding, "g1");
+  w.call(280 * MIN, "m4", coding, "No stamp, spans in two runs");
+  w.start(280 * MIN, "m4", coding);
+  w.stop(277 * MIN, "m4", coding);
+  w.stop(279 * MIN, "m7", docs);
+  w.stop(279 * MIN, "m8");
+  w.call(278 * MIN, "c4", coding, "Call only, no stamp, stop in run 2");
+  w.stop(270 * MIN, "c5", review);
+  w.update(260 * MIN, "a1", "completed");
+  w.update(259 * MIN, "a2", "in_progress");
+  w.update(240 * MIN, "a2", "completed");
+  w.update(240 * MIN, "a3", "completed");
+
+  w.create(230 * MIN, "b1", "Build step 1: the importer", "build", null, { step: "s1" });
+  w.create(230 * MIN, "b2", "Build step 2: the exporter", "build", null, { step: "s2" });
+  w.update(228 * MIN, "b1", "in_progress");
+  w.start(226 * MIN, "m3", coding, "b1");
+  w.stop(215 * MIN, "m3", coding, "b1");
+  w.start(225 * MIN, "m4", coding);
+  w.stop(220 * MIN, "m4", coding);
+  w.stop(224 * MIN, "c4", coding);
+  w.call(223 * MIN, "m6", coding, "Run 2 stamp names a skipped box of run 1", "a3");
+  w.start(223 * MIN, "m6", coding, "a3");
+  w.stop(218 * MIN, "m6", coding, "a3");
+  w.call(222 * MIN, "c1", coding, "Call only, no stamp");
+  w.call(221 * MIN, "c2", coding, "Call only, stamp names a task of run 1", "a2");
+  w.call(220 * MIN, "c3", coding, "Call only, stamp names a skipped box of run 1", "a3");
+  w.update(214 * MIN, "g1", undefined, { metadata: { stage: "build", step: "s3" } });
+  w.update(213 * MIN, "g1", "in_progress");
+  w.call(212 * MIN, "bl", coding, "First start has a bad time, then another box", "b1");
+  w.start(BAD, "bl", coding, "b1");
+  w.stop(BAD, "bl", coding, "b1");
+  w.update(211 * MIN, "b2", "in_progress");
+  w.start(210 * MIN, "bl", coding, "b2");
+  w.stop(205 * MIN, "bl", coding, "b2");
+  w.update(207 * MIN, "b1", "completed");
+  w.update(196 * MIN, "g1", "completed");
+  w.update(195 * MIN, "b2", "completed");
+
+  w.create(185 * MIN, "rv", "Review step 1", "review");
+  w.update(184 * MIN, "rv", "in_progress");
+  w.call(183 * MIN, "u1", review, "Unstamped span in a run that moves back");
+  w.start(183 * MIN, "u1", review);
+  w.stop(178 * MIN, "u1", review);
+  w.call(182 * MIN, "u2", review, "Unstamped call in a run that moves back");
+  w.update(175 * MIN, "rv", undefined, { metadata: { step: "s1" } });
+  w.update(170 * MIN, "rv", "completed");
+  return w.lines;
+}
+
 // One stage task: a picker row of that session.
 // `how` is "started" (the task is in progress), "none" (no task went in progress) or "done" (a later task started and finished).
 function mini(now, name, ago, subject, how = "started") {
@@ -775,6 +850,10 @@ const WORLDS = {
     files: [file("late-main", `${ROOT}/late`, MIN, late(now))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/late`, focused: true, probe: "late-main" }],
   }),
+  resumedRuns: (now) => ({
+    files: [file("again-main", `${ROOT}/again`, MIN, resumedRuns(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/again`, focused: true, probe: "again-main" }],
+  }),
   ages: (now) => ({
     files: [
       file("alder-main", `${ROOT}/alder`, 30000, mini(now, "alder", HOUR, "Build step 4: a subject that is much too long to fit on one line of a picker row")),
@@ -840,6 +919,7 @@ const SCENARIOS = [
   { name: "tasks of one step in one box", world: "steps", unfold: true },
   { name: "tasks of one step, no end recorded", world: "stepsDead", choose: "cellar-old" },
   { name: "late tasks join the box of their step", world: "late", unfold: true, openRuns: true },
+  { name: "resumed agents across runs", world: "resumedRuns", unfold: true, openRuns: true },
 ];
 
 export const COUNT = SCENARIOS.length;

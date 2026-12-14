@@ -582,6 +582,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     The session is live, so the open wait's figure ticks.
   - Scenarios 37 and 38 show the tasks of one step in one box, in a live and a dead session.
   - Scenario 39 shows late review, verify and report tasks that join the box of their step, and a review that moves back while another task holds its new run.
+  - Scenario 40 shows agents resumed after a new run opened, with one agent for each case of "Agent rows", "Run by stamp".
+    Its late review opens a run that moves back and is dropped.
 - The layout: a block is appended to the `children` of the stack `sidebar-right-tabs`.
   - The block is `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }`.
   - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`.
@@ -719,6 +721,11 @@ The rule's text is above.
 - Tab to the toggle and press Enter or Space: it changes.
   Its label reads `Waiting time, on` or `Waiting time, off`.
 - Run `herdr-app do spec-flow.demo36`: the toggle and the waiting figures can be tried.
+- Run `herdr-app do spec-flow.demo40`: each agent of the session shows in the place that "Agent rows", "Run by stamp" gives it. **Not built**
+  Its description names its case.
+  Run 1 has a skipped box.
+  Run 2 has the boxes that its agents are stamped to.
+  The late review's run is dropped, so only two runs show.
 - Check the toggle's state in grayscale: it reads from the knob side, and no word shows.
 - Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring.
 - Look at the toggle at 150% text and 260 px: it keeps its own row, above the `Sessions` row.
