@@ -28,7 +28,7 @@ The picture shows demo data.
 - **Agents.**
   A box that is in progress lists its agents: the agent type, what it was asked to do and how long it ran.
   A running agent in a live session ticks and says `running`.
-  An agent that Claude resumes shows one row in each box where it worked, with only that box's time.
+  An agent that Claude resumes shows one row in each box where it worked, in any run, with only that box's time.
   An agent with no stage box goes under `Other agents`.
 - **Folding.**
   A done box folds to its header.
