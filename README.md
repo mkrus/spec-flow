@@ -320,6 +320,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   When the coordinator runs the loop for a build step, it then sends one `TaskUpdate` that sets that task's `metadata.step`.
   The note says so, and the skill does not change.
   The coordinator reads the milestone file when it builds.
+  The `feature` skill's hand-over says that the build first makes the tasks of that note, with their `metadata`.
   The stage values of a build are `build`, `review`, `verify` and `report`.
   A new build report uses `report`, not `hand-over`.
 - The `feature` and `repeated-code-review-and-fix` skills change for the stage tasks.
