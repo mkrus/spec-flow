@@ -3,6 +3,7 @@
 
 const STATUSES = new Set(["pending", "in_progress", "completed", "deleted"]);
 const SEPARATORS = "-–:,·";
+const LATE = new Set(["review", "verify", "report"]);
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const idOf = (v) => ((typeof v === "string" && v !== "") || typeof v === "number" ? String(v) : null);
@@ -109,6 +110,24 @@ function unionLength(parts) {
   return sum;
 }
 
+// Overlapping spans become one, so a moment counts once.
+// A merged span takes the widest range of line indexes, and is open when any part is.
+function mergeSpans(spans) {
+  const merged = [];
+  for (const s of spans.sort((a, b) => a.start - b.start)) {
+    const last = merged.at(-1);
+    if (last && s.start < last.end) {
+      last.end = Math.max(last.end, s.end);
+      last.startIndex = Math.min(last.startIndex, s.startIndex);
+      last.endIndex = last.endIndex === null || s.endIndex === null ? null : Math.max(last.endIndex, s.endIndex);
+      last.open = Boolean(last.open || s.open);
+    } else {
+      merged.push(s);
+    }
+  }
+  return merged;
+}
+
 const BLANK = { work: null, waiting: null, ticks: false, covered: false };
 
 // A box's times, or null for a pending or skipped box.
@@ -119,10 +138,11 @@ const BLANK = { work: null, waiting: null, ticks: false, covered: false };
 // `ticks` is true for a live open span with a readable start that no open wait covers.
 export function boxTimes(box, nowMs) {
   if (box.status === "pending" || box.skipped) return null;
-  const spans = box.spans.map((s) => ({ ...s }));
-  if (box.open && box.live) spans.push({ start: box.open.start, end: nowMs, startIndex: box.open.startIndex, endIndex: null, open: true });
-  if (spans.length === 0) return BLANK;
-  if (spans.some((s) => s.start === null || s.end === null || !Number.isFinite(s.end))) return BLANK;
+  const all = box.spans.map((s) => ({ ...s }));
+  if (box.open && box.live) all.push({ start: box.open.start, end: nowMs, startIndex: box.open.startIndex, endIndex: null, open: true });
+  if (all.length === 0) return BLANK;
+  if (all.some((s) => s.start === null || s.end === null || !Number.isFinite(s.end))) return BLANK;
+  const spans = mergeSpans(all);
   const parts = spans.map(() => []);
   const whole = spans.map(() => false);
   let covered = false;
@@ -211,6 +231,49 @@ function roundOf(task, split) {
   return fromMetadata ?? split.round;
 }
 
+const stepOf = (task) => idOf(task.metadata.step);
+const isSkipped = (task) => task.status === "completed" && /skipped/i.test(task.subject);
+const openOf = (task) => (task.open ? { start: task.open.start, startIndex: task.open.startIndex } : null);
+
+// A task with no step is a box of its own, and its status is the task's.
+function taskFields(task) {
+  const split = splitRound(task.subject);
+  return {
+    id: task.id,
+    subject: split.text,
+    round: roundOf(task, split),
+    status: task.status,
+    skipped: isSkipped(task),
+    spans: task.spans.slice(),
+    open: openOf(task),
+  };
+}
+
+// The tasks of one step, in creation order, are one box.
+// The box is in progress from the first task that started until every task is done.
+// Its open span is the earliest one, and a blank start comes first.
+function stepFields(group) {
+  const build = group.find((t) => t.metadata.stage === "build") ?? group[0];
+  const review = [...group].reverse().find((t) => t.metadata.stage === "review");
+  const allDone = group.every((t) => t.status === "completed");
+  const skipped = allDone && group.every(isSkipped);
+  const started = group.some((t) => t.starts.length > 0);
+  const opens = group.map(openOf).filter(Boolean);
+  const earliest = (a, b) => {
+    if (a.start === null || b.start === null) return a.start === null ? a : b;
+    return b.start < a.start ? b : a;
+  };
+  return {
+    id: group[0].id,
+    subject: splitRound(build.subject).text,
+    round: review ? roundOf(review, splitRound(review.subject)) : null,
+    status: allDone ? "completed" : started ? "in_progress" : "pending",
+    skipped,
+    spans: group.flatMap((t) => t.spans),
+    open: opens.length > 0 ? opens.reduce(earliest) : null,
+  };
+}
+
 // `live` is true while a Herdr agent runs the session.
 // A run that a later run follows is finished, so it is never live.
 export function buildModel(input, live = false) {
@@ -223,13 +286,39 @@ export function buildModel(input, live = false) {
   const openWaits = new Map();
   let current = null;
 
+  const stageTasksOf = (run, except) =>
+    [...tasks.values()].filter((o) => o !== except && o.stage && !o.deleted && o.run === run);
+  const matches = (run, task) => stageTasksOf(run, task).some((o) => stepOf(o) !== null && stepOf(o) === stepOf(task));
+  const mayLateJoin = (task) => LATE.has(task.metadata.stage) && stepOf(task) !== null;
+
   const startStage = (task, ts) => {
+    if (current && mayLateJoin(task) && matches(current, task)) {
+      task.run = current;
+      return;
+    }
     const earlier = [...tasks.values()].filter((o) => o !== task && o.stage && !o.deleted);
     if (!current || earlier.every((o) => o.status === "completed")) {
       current = { id: runs.length, startMs: ts };
       runs.push(current);
+      task.opened = true;
     }
     task.run = current;
+  };
+
+  // A late task that opened the newest run moves to the run before it when its step matches there.
+  // An emptied own run is dropped, and its agent rows and open waits go with the task.
+  const moveBack = (task) => {
+    if (!task.stage || !task.opened || !mayLateJoin(task) || task.run !== runs.at(-1) || runs.length < 2) return;
+    const prev = runs.at(-2);
+    if (!matches(prev, task)) return;
+    const own = task.run;
+    task.run = prev;
+    task.opened = false;
+    if (stageTasksOf(own, task).length > 0) return;
+    runs.pop();
+    current = prev;
+    for (const r of rows) if (r.run === own) r.run = prev;
+    for (const w of openWaits.values()) if (w.run === own) w.run = prev;
   };
 
   const checkStage = (task, ts, index) => {
@@ -243,6 +332,7 @@ export function buildModel(input, live = false) {
       }
     } else if (!has && task.stage) {
       task.stage = false;
+      task.opened = false;
       task.open = null;
     }
   };
@@ -275,7 +365,7 @@ export function buildModel(input, live = false) {
         if (id === null || tasks.has(id)) break;
         const task = {
           id, order: index, subject: textOf(line.subject) ?? "", metadata: Object.create(null), status: "pending",
-          deleted: false, stage: false, run: null, spans: [], open: null, starts: [], dones: [], lastIn: -1,
+          deleted: false, stage: false, opened: false, run: null, spans: [], open: null, starts: [], dones: [], lastIn: -1,
         };
         if (isObject(line.metadata)) mergeMetadata(task.metadata, line.metadata);
         tasks.set(id, task);
@@ -288,6 +378,7 @@ export function buildModel(input, live = false) {
         if (typeof line.subject === "string") task.subject = line.subject;
         if (isObject(line.metadata)) mergeMetadata(task.metadata, line.metadata);
         checkStage(task, ts, index);
+        if (isObject(line.metadata) && "step" in line.metadata) moveBack(task);
         if (STATUSES.has(line.status)) {
           setStatus(task, line.status, ts, index);
           if (line.status === "deleted") task.deleted = true;
@@ -329,24 +420,31 @@ export function buildModel(input, live = false) {
   const result = listed.map((run) => {
     const runLive = Boolean(live) && run.id === runs.length - 1;
     const tasksOfRun = boxesOf(run);
-    const boxes = tasksOfRun.map((t) => {
-      const split = splitRound(t.subject);
-      return {
-        id: t.id,
-        subject: split.text,
-        round: roundOf(t, split),
-        status: t.status,
-        skipped: t.status === "completed" && /skipped/i.test(t.subject),
-        spans: t.spans.slice(),
-        open: t.open ? { start: t.open.start, startIndex: t.open.startIndex } : null,
+    const groups = new Map();
+    for (const t of tasksOfRun) {
+      const step = stepOf(t);
+      const key = step === null ? `task:${t.id}` : `step:${step}`;
+      if (!groups.has(key)) groups.set(key, { step, tasks: [] });
+      groups.get(key).tasks.push(t);
+    }
+    const openWaitsOfRun = runLive ? [...openWaits.values()].filter((w) => w.run === run).map((w) => ({ startMs: w.startMs, startIndex: w.startIndex })) : [];
+    const byTask = new Map();
+    const boxes = [...groups.values()].map(({ step, tasks: group }) => {
+      const box = {
+        ...(step === null ? taskFields(group[0]) : stepFields(group)),
         live: runLive,
         waits,
-        openWaits: runLive ? [...openWaits.values()].filter((w) => w.run === run).map((w) => ({ startMs: w.startMs, startIndex: w.startIndex })) : [],
+        openWaits: openWaitsOfRun.slice(),
         agents: [],
       };
+      for (const t of group) byTask.set(t.id, box);
+      return box;
     });
     const others = [];
-    const place = (stamp) => boxes.find((b) => b.id === stamp && b.status !== "pending" && !b.skipped) ?? null;
+    const place = (stamp) => {
+      const b = byTask.get(stamp);
+      return b && b.status !== "pending" && !b.skipped ? b : null;
+    };
     const mine = [];
     // Claude Code's own helpers log a stop with no start and no type.
     for (const r of rows.filter((x) => x.run === run && !(x.onlyStops && x.type === null))) {

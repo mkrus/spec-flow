@@ -24,8 +24,8 @@ function writer(now, session, project) {
   };
   return {
     lines,
-    create: (ago, id, subject, stage, round) =>
-      add(ago, "task_create", { task_id: id, subject, metadata: stage ? { stage, ...(round ? { round } : {}) } : undefined }),
+    create: (ago, id, subject, stage, round, extra = {}) =>
+      add(ago, "task_create", { task_id: id, subject, metadata: stage ? { stage, ...(round ? { round } : {}), ...extra } : undefined }),
     update: (ago, id, status, rest = {}) => add(ago, "task_update", { task_id: id, status, ...rest }),
     call: (ago, agent, type, description, stamp) =>
       add(ago, "agent_call", { agent_id: agent, agent_type: type, description, stamped_task_id: stamp }),
@@ -499,6 +499,148 @@ function waits(now) {
   return w.lines;
 }
 
+// A live session whose build steps have review and report tasks made later, so one box holds a step's tasks.
+// s1 is done, s2 is between its build and review, s3 is skipped, s4 was set back to pending, and two tasks have no step.
+function steps(now) {
+  const w = writer(now, "steps-main", `${ROOT}/steps`);
+  const type = "spec-flow:coding";
+  w.create(3 * HOUR, "c1", "Write the spec", "spec");
+  for (const [id, subject, step] of [["b1", "Build step 1: the parser", "s1"], ["b2", "Build step 2: the lexer", "s2"],
+    ["b3", "Build step 3: the exporter (skipped)", "s3"], ["b4", "Build step 4: the loader", "s4"]]) {
+    w.create(3 * HOUR, id, subject, "build", null, { step });
+  }
+  w.create(3 * HOUR, "d1", "Document the change", "docs");
+  w.create(3 * HOUR, "d2", "Tidy the notes", "docs");
+  w.create(3 * HOUR, "r1", "Review step 1", "review", 2, { step: "s1" });
+  w.create(3 * HOUR, "r2", "Review step 2", "review", 1, { step: "s2" });
+  w.create(3 * HOUR, "p2", "Report step 2", "report", null, { step: "s2" });
+  w.create(3 * HOUR, "r3", "Review step 3 (skipped)", "review", null, { step: "s3" });
+  w.create(3 * HOUR, "r4", "Review step 4", "review", null, { step: "s4" });
+  w.update(170 * MIN, "c1", "in_progress");
+  w.update(160 * MIN, "c1", "completed");
+  w.update(150 * MIN, "b1", "in_progress");
+  w.update(120 * MIN, "b1", "completed");
+  w.update(125 * MIN, "r1", "in_progress");
+  w.update(100 * MIN, "r1", "completed");
+  w.call(149 * MIN, "k1", type, "Build the parser, then check it in review", "b1");
+  w.start(149 * MIN, "k1", type, "b1");
+  w.stop(130 * MIN, "k1", type, "b1");
+  w.start(124 * MIN, "k1", type, "r1");
+  w.stop(110 * MIN, "k1", type, "r1");
+  w.update(95 * MIN, "b3", "completed");
+  w.update(95 * MIN, "r3", "completed");
+  w.update(94 * MIN, "b2", "in_progress");
+  w.update(60 * MIN, "b2", "completed");
+  w.update(50 * MIN, "r2", "in_progress");
+  w.call(93 * MIN, "k2", type, "Build the lexer", "b2");
+  w.start(93 * MIN, "k2", type, "b2");
+  w.stop(70 * MIN, "k2", type, "b2");
+  w.call(49 * MIN, "k3", "spec-flow:review", "Check the lexer", "r2");
+  w.start(49 * MIN, "k3", "spec-flow:review", "r2");
+  w.call(45 * MIN, "k4", "spec-flow:documentation", "Draft the report early", "p2");
+  w.start(45 * MIN, "k4", "spec-flow:documentation", "p2");
+  w.stop(40 * MIN, "k4", "spec-flow:documentation", "p2");
+  w.update(90 * MIN, "b4", "in_progress");
+  w.update(80 * MIN, "b4", "pending");
+  w.update(70 * MIN, "d1", "in_progress");
+  w.update(65 * MIN, "d1", "pending");
+  w.call(20 * MIN, "k5", "spec-flow:documentation", "Tidy the notes", "d2");
+  w.start(20 * MIN, "k5", "spec-flow:documentation", "d2");
+  w.stop(18 * MIN, "k5", "spec-flow:documentation", "d2");
+  return w.lines;
+}
+
+// A session that is not live: s1 has an open span in its review, s2 has its build done and its review pending.
+function stepsOld(now) {
+  const w = writer(now, "cellar-old", `${ROOT}/cellar`);
+  const type = "spec-flow:coding";
+  w.create(5 * HOUR, "x0", "Write the spec", "spec");
+  w.create(5 * HOUR, "x1", "Build step 1: the cache", "build", null, { step: "s1" });
+  w.create(5 * HOUR, "x2", "Build step 2: the index", "build", null, { step: "s2" });
+  w.create(5 * HOUR, "x3", "Review step 1", "review", 1, { step: "s1" });
+  w.create(5 * HOUR, "x4", "Review step 2", "review", null, { step: "s2" });
+  w.update(290 * MIN, "x0", "in_progress");
+  w.update(280 * MIN, "x0", "completed");
+  w.update(270 * MIN, "x1", "in_progress");
+  w.update(240 * MIN, "x1", "completed");
+  w.update(235 * MIN, "x3", "in_progress");
+  w.update(230 * MIN, "x2", "in_progress");
+  w.update(200 * MIN, "x2", "completed");
+  w.call(234 * MIN, "y1", "spec-flow:review", "Check the cache", "x3");
+  w.start(234 * MIN, "y1", "spec-flow:review", "x3");
+  w.call(229 * MIN, "y2", type, "Build the index", "x2");
+  w.start(229 * MIN, "y2", type, "x2");
+  w.stop(205 * MIN, "y2", type, "x2");
+  return w.lines;
+}
+
+// A newer session of the same folder: it makes the older one not live.
+function stepsNew(now) {
+  const w = writer(now, "cellar-new", `${ROOT}/cellar`);
+  w.create(30 * MIN, "n1", "Write the spec", "spec");
+  w.update(25 * MIN, "n1", "in_progress");
+  return w.lines;
+}
+
+// A live session with a late review, verify and report task that join the box of their step.
+// The second run is a new milestone that reuses s1 and s2.
+// Its review opens a third run, then moves back to the second run while a docs task keeps the third run open.
+function late(now) {
+  const w = writer(now, "late-main", `${ROOT}/late`);
+  const coding = "spec-flow:coding";
+  const review = "spec-flow:review";
+  const docs = "spec-flow:documentation";
+  w.create(330 * MIN, "a1", "Build step 1: the parser", "build", null, { step: "s1" });
+  w.create(330 * MIN, "a2", "Build step 2: the lexer", "build", null, { step: "s2" });
+  w.update(325 * MIN, "a1", "in_progress");
+  w.call(324 * MIN, "k1", coding, "Build the parser", "a1");
+  w.start(324 * MIN, "k1", coding, "a1");
+  w.stop(305 * MIN, "k1", coding, "a1");
+  w.update(300 * MIN, "a1", "completed");
+  w.update(299 * MIN, "a2", "in_progress");
+  w.call(298 * MIN, "k2", coding, "Build the lexer", "a2");
+  w.start(298 * MIN, "k2", coding, "a2");
+  w.stop(275 * MIN, "k2", coding, "a2");
+  w.update(270 * MIN, "a2", "completed");
+  w.create(265 * MIN, "r1", "Review step 1", "review", 1, { step: "s1" });
+  w.update(264 * MIN, "r1", "in_progress");
+  w.call(263 * MIN, "k3", review, "Check the parser", "r1");
+  w.start(263 * MIN, "k3", review, "r1");
+  w.stop(252 * MIN, "k3", review, "r1");
+  w.update(250 * MIN, "r1", "completed");
+  w.create(245 * MIN, "v2", "Verify step 2", "verify");
+  w.update(244 * MIN, "v2", undefined, { metadata: { step: "s2" } });
+  w.update(243 * MIN, "v2", "in_progress");
+  w.update(235 * MIN, "v2", "completed");
+  w.create(230 * MIN, "p1", "Report step 1", "report");
+  w.update(229 * MIN, "p1", undefined, { metadata: { step: "s1" } });
+  w.update(228 * MIN, "p1", "in_progress");
+  w.call(227 * MIN, "k4", docs, "Report the parser", "p1");
+  w.start(227 * MIN, "k4", docs, "p1");
+  w.stop(222 * MIN, "k4", docs, "p1");
+  w.update(220 * MIN, "p1", "completed");
+  w.create(200 * MIN, "b3", "Build step 1: the importer", "build", null, { step: "s1" });
+  w.create(200 * MIN, "b4", "Build step 2: the exporter", "build", null, { step: "s2" });
+  w.update(199 * MIN, "b3", "in_progress");
+  w.call(198 * MIN, "k5", coding, "Build the importer", "b3");
+  w.start(198 * MIN, "k5", coding, "b3");
+  w.stop(172 * MIN, "k5", coding, "b3");
+  w.update(170 * MIN, "b3", "completed");
+  w.update(169 * MIN, "b4", "in_progress");
+  w.call(168 * MIN, "k6", coding, "Build the exporter", "b4");
+  w.start(168 * MIN, "k6", coding, "b4");
+  w.stop(142 * MIN, "k6", coding, "b4");
+  w.update(140 * MIN, "b4", "completed");
+  w.create(135 * MIN, "rr", "Review step 1", "review");
+  w.create(134 * MIN, "d", "Update the notes", "docs");
+  w.update(133 * MIN, "rr", "in_progress");
+  w.call(132 * MIN, "k7", review, "Check the importer", "rr");
+  w.start(132 * MIN, "k7", review, "rr");
+  w.update(120 * MIN, "rr", undefined, { metadata: { step: "s1" } });
+  w.update(30 * MIN, "d", "in_progress");
+  return w.lines;
+}
+
 // One stage task: a picker row of that session.
 // `how` is "started" (the task is in progress), "none" (no task went in progress) or "done" (a later task started and finished).
 function mini(now, name, ago, subject, how = "started") {
@@ -621,6 +763,18 @@ const WORLDS = {
     files: [file("relay-main", `${ROOT}/relay`, MIN, runs(now, true))],
     targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/relay`, focused: true, probe: "relay-main" }],
   }),
+  steps: (now) => ({
+    files: [file("steps-main", `${ROOT}/steps`, MIN, steps(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/steps`, focused: true, probe: "steps-main" }],
+  }),
+  stepsDead: (now) => ({
+    files: [file("cellar-new", `${ROOT}/cellar`, 20 * MIN, stepsNew(now)), file("cellar-old", `${ROOT}/cellar`, 5 * HOUR, stepsOld(now))],
+    targets: [{ key: "demo-a", pid: null, cwd: `${ROOT}/cellar`, focused: true }],
+  }),
+  late: (now) => ({
+    files: [file("late-main", `${ROOT}/late`, MIN, late(now))],
+    targets: [{ key: "demo-a", pid: "9001", cwd: `${ROOT}/late`, focused: true, probe: "late-main" }],
+  }),
   ages: (now) => ({
     files: [
       file("alder-main", `${ROOT}/alder`, 30000, mini(now, "alder", HOUR, "Build step 4: a subject that is much too long to fit on one line of a picker row")),
@@ -683,6 +837,9 @@ const SCENARIOS = [
   { name: "round separators in a subject", world: "separators" },
   { name: "resumed agents, with and without a stamp", world: "resumed", unfold: true },
   { name: "waits in a log, for the waiting toggle", world: "waits" },
+  { name: "tasks of one step in one box", world: "steps", unfold: true },
+  { name: "tasks of one step, no end recorded", world: "stepsDead", choose: "cellar-old" },
+  { name: "late tasks join the box of their step", world: "late", unfold: true, openRuns: true },
 ];
 
 export const COUNT = SCENARIOS.length;
