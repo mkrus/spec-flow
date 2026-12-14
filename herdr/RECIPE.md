@@ -331,7 +331,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
       - Only that task moves.
         Any other task of its own run stays in that run.
       - With no other stage task left in its own run, that run is dropped and not listed, as "Runs" says.
-      - The agent rows and the open waits of the dropped run move with the task to the run it joined.
+      - The open waits of the dropped run move with the task to the run it joined.
+        Of the spans and calls with no usable stamp, only those placed in the dropped run move, as "Agent rows", "Run by stamp" says.
+        A span stamped to a task follows that task, so an agent stamped to the moved task shows in the box of the run it joined.
         So the result equals a `step` in the `task_create` line.
     - **Its own run is no longer the latest**: a `step` that arrives later moves nothing, and the task stays where it is.
     - **Deleted tasks and tasks without a stage**: they are left out of every step rule below, as "Runs" treats them.
@@ -383,7 +385,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
       Its time is the sum of its spans in the box.
     - The row sorts by the agent's first start in the box, as "Agent rows" says of a resumed agent.
     - A box that is neither pending nor skipped takes a span stamped to any of its tasks, whatever that task's own status.
-    - A span stamped to a task of a pending or skipped box goes in "Other agents", as today.
+    - A span stamped to a task of a pending or skipped box goes in "Other agents" of that task's run, as "Agent rows", "Run by stamp" says.
   - **Earlier runs**: the stage count of an earlier-run line counts boxes, not tasks, and leaves out deleted tasks.
   - **Following**: this follows from the Status rule, so it adds no new rule.
     A box turns active when it first becomes in progress.
@@ -468,17 +470,42 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A row whose first span in that box has an unreadable start shows `no start recorded`, with no time and no clock.
     It is like an agent with no readable first start.
   - A `subagent_start` inside an open span, and a `subagent_stop` with no open span, add no span.
-  - An agent whose first `subagent_start` has no readable `ts` stays one row with no start, in the box of that start, and its later spans add no row.
   - Rows in a box, and in "Other agents", show in the order of the `ts` of the agent's first `subagent_start` in that box,
     then file order, with rows with no start last.
-  - An agent belongs to the run current at its first line, by file order.
-  - One logged before the first stage task is not shown.
   - The box of a span comes from its `subagent_start`'s `stamped_task_id`, else the agent's `agent_call`'s, as logged.
     That holds for a resumed start too, so a resumed span with no stamp stays in the call's box.
   - The contract's four wrong cases get no correction.
-  - An agent with no stamp goes to its run's "Other agents".
-  - So does one whose stamp names no box, a pending box or a skipped box in its run.
-    A step box refines this, as "Step boxes", "Agents" says.
+  - **Run by stamp**: the lines below place an agent's spans by the task its stamp names.
+    - Each span goes to the run of the task its stamp names, the first span included.
+      The stamp is the one above: the `subagent_start`'s `stamped_task_id`, else the agent's `agent_call`'s.
+    - The task's run is the run it is in after the whole log is read, with late joins and move-backs applied.
+    - A span whose stamp names no task with a run goes to "Other agents" of the run current at its `subagent_start` line.
+      The cases are no stamp, a deleted task, a task that never got `stage` or lost it, and a stamp that names no task.
+      It does not show when no run was current at that line.
+      A move-back may drop that run, as "Step boxes", "Late join" says.
+      The span then goes to "Other agents" of the run the moved task joined, as the dropped run's open waits do.
+    - An agent with only `subagent_stop` lines has no start and no call.
+      Its first `subagent_stop` line decides its run, by the rule above.
+      A `subagent_stop` with no open span adds no span, so it shows one row with no start and no time, when it has an `agent_type`.
+    - An agent with an `agent_call` and no `subagent_start` has no span.
+      Its row goes to the run of the task the call's stamp names, like a span.
+      With no usable stamp, it goes to "Other agents" of the run current at its first `agent_call` line.
+      A stamp is unusable in the cases listed in the bullet above.
+      It does not show when no run was current at that line.
+      A stamp that names a task of a pending or skipped box puts the row in "Other agents" of that task's run, like a span.
+      A move-back may drop the run current at its first `agent_call` line.
+      The row then goes to "Other agents" of the run the moved task joined, as for a span.
+      This holds also when the agent has `subagent_stop` lines, so its first stop does not decide.
+    - A span stamped to a task whose box is pending or skipped goes to "Other agents" of that task's run.
+    - An agent may have rows in several runs, and in "Other agents" of several runs.
+    - A row's time is the sum of its spans in that box, or in that run's "Other agents", only.
+    - A row sorts by the agent's first start in that box or group, as the order line above says.
+    - An agent whose first start in a box or group has no readable `ts` stays one row with no start there.
+      Its later spans there add no row.
+      A span in another box or group gets that group's own row.
+    - A row in a run that a later run follows never ticks.
+      While its agent runs in a live session, the row says `no end recorded` and counts only its closed spans.
+      This is as today, since a run that a later run follows is never live.
 - **Live**: a session is live while a Herdr agent runs it, on the agent's machine.
   - Of several folder-matched logs, the newest by last-write time is live, while the matched agent is open.
   - The log's `session_end` line does not decide it, since the contract says a missing one proves nothing.
@@ -539,6 +566,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     The session is live, so the open wait's figure ticks.
   - Scenarios 37 and 38 show the tasks of one step in one box, in a live and a dead session.
   - Scenario 39 shows late review, verify and report tasks that join the box of their step, and a review that moves back while another task holds its new run.
+  - Scenario 40 shows agents resumed after a new run opened, with one agent for each case of "Agent rows", "Run by stamp".
+    Its late review opens a run that moves back and is dropped.
 - The layout: a block is appended to the `children` of the stack `sidebar-right-tabs`.
   - The block is `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }`.
   - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`.
@@ -618,8 +647,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - Steps match within a run.
   If the coordinator creates the next milestone's `build` task before every task of the last milestone is done, "Runs" keeps both in one run.
   A reused `step` value then joins their tasks into one box.
-- When only the late task moves, because another task joined its new run, an agent stamped to the moved task stays in the new run.
-  It shows in that run's "Other agents", since its stamp names no box there.
+- A coordinator may resume an agent for a later step after a new run opened.
+  Its spans then show in the boxes of the runs its stamps name, so one agent may have rows in several runs.
 - A late task can move back to the run before while another task still holds the run it opened.
   It then lands in a run that is not the newest, so the run is not live.
   An open task there shows the square and `no end recorded`, and its clock stops.
@@ -673,6 +702,11 @@ The rule's text is above.
 - Tab to the toggle and press Enter or Space: it changes.
   Its label reads `Waiting time, on` or `Waiting time, off`.
 - Run `herdr-app do spec-flow.demo36`: the toggle and the waiting figures can be tried.
+- Run `herdr-app do spec-flow.demo40`: each agent of the session shows in the place that "Agent rows", "Run by stamp" gives it.
+  Its description names its case.
+  Run 1 has a skipped box.
+  Run 2 has the boxes that its agents are stamped to.
+  The late review's run is dropped, so only two runs show.
 - Check the toggle's state in grayscale: it reads from the knob side, and no word shows.
 - Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring.
 - Look at the toggle at 150% text and 260 px: it keeps its own row, above the `Sessions` row.
@@ -728,7 +762,6 @@ The rule's text is above.
 - Move a late task back to the run before, with an agent and an open wait logged in the run it opened.
   The agent row and the open wait count in the run it joined, as with a `step` in the `task_create` line.
 - After a move-back drops a run, create a later late task with a `step` that matches the earlier run: it matches that run.
-- Move a late task back while another task joined its new run, with an agent stamped to the moved task: the agent stays in the new run's "Other agents".
 - Log an agent that worked twice in one step box: one row, sorted by its first start in the box.
 - Log two tasks with no `step`: each keeps its own box.
 - Log a `task_update` that sets a new `step` on a task: it moves to that step's box.
@@ -753,6 +786,27 @@ The rule's text is above.
 - Open a candidate whose latest `in_progress` task is a review of a joined step: the picker row shows that review task's subject.
 - Log an agent in the build task and again in the review task of one step: one row in the box, with the sum of both.
 - Log an agent stamped to a pending task of an in-progress or completed step: its row is in that box, not in "Other agents".
+- Log run 1 with its stage tasks, all completed.
+  Log a task T1 of step 1 with no `stage`, and start an agent stamped to T1.
+  Then give the build tasks, T2 of step 2 among them, their `stage`: a new run 2 opens.
+  T1 never gets a `stage`.
+  Resume the agent, stamped to T2: the step 2 box of run 2 shows the agent with the resumed span's time, and run 1 does not show that span.
+  The first span names T1, which has no run, so it is in "Other agents" of the run current at its start line.
+- Log the same agent, but T1 also gets a `stage` in run 2, in the step 1 box: the first span goes to the step 1 box of run 2, as the task's run decides, and not to run 1.
+- Log an agent with spans stamped to tasks of two runs: one row in a box of each run, and each row's time is only its spans there.
+  The row of the earlier run, if open, shows `no end recorded` and counts its closed spans.
+- Log an agent with only `subagent_stop` lines, one with an `agent_type`: it shows one row with no start and no time, in "Other agents" of the run current at its first stop.
+- Log an agent with an `agent_call` stamped to a task of run 1, no `subagent_start`, and the current run 2: its row, with no start, is in the box of that task in run 1, and not in run 2.
+- Log an agent with an `agent_call` with no stamp, no `subagent_start`, and a `subagent_stop` in a later run: its row is in "Other agents" of the run current at the `agent_call` line, not at the stop.
+- Log an agent with an `agent_call` with no usable stamp and no start, with no run current at the `agent_call` line, and a `subagent_stop` in a later run: it shows nowhere.
+- Log an agent with an `agent_call` with no stamp and no start in a run that a move-back then drops: its row is in "Other agents" of the run the moved task joined.
+- Log an agent with an `agent_call` stamped to a task of a pending or skipped box, and no start: its row is in "Other agents" of that task's run.
+- Log an agent with an `agent_call` with no stamp and no `subagent_start`: it shows one row with no start, in "Other agents" of the run current at the `agent_call` line.
+- Log an agent with spans that land in "Other agents" of two runs: one row in each group, each with its own spans only.
+- Log an agent whose stamp names a task that is deleted, never got `stage` or lost it, or does not exist: its span is in "Other agents" of the run current at its start line.
+- Log a span stamped to a pending or skipped box of an earlier run: it is in "Other agents" of that run, not of the run current at its start.
+- Move a late task back while another task joined its new run, with an agent stamped to the moved task: the agent is in the box of the run the task joined, and not in the new run's "Other agents".
+- Log an agent with no stamp in a run that a move-back then drops: its span is in "Other agents" of the run the moved task joined, and the dropped run is not listed.
 - Check an earlier-run line with a joined step: the stage count counts boxes.
 - Check a joined box's label: subject, state, round and time, in that order.
 - Rename a review to a new round: the box shows the new round, from `metadata.round` or else the subject.

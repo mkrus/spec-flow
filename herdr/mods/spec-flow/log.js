@@ -284,7 +284,14 @@ export function buildModel(input, live = false) {
   const rows = [];
   const waits = [];
   const openWaits = new Map();
+  const dropped = new Map();
   let current = null;
+
+  const resolve = (run) => {
+    let r = run;
+    while (r && dropped.has(r)) r = dropped.get(r);
+    return r;
+  };
 
   const stageTasksOf = (run, except) =>
     [...tasks.values()].filter((o) => o !== except && o.stage && !o.deleted && o.run === run);
@@ -306,7 +313,8 @@ export function buildModel(input, live = false) {
   };
 
   // A late task that opened the newest run moves to the run before it when its step matches there.
-  // An emptied own run is dropped, and its agent rows and open waits go with the task.
+  // An emptied own run is dropped, and its open waits go with the task.
+  // A span placed by the dropped run resolves to the run the task joined.
   const moveBack = (task) => {
     if (!task.stage || !task.opened || !mayLateJoin(task) || task.run !== runs.at(-1) || runs.length < 2) return;
     const prev = runs.at(-2);
@@ -317,7 +325,7 @@ export function buildModel(input, live = false) {
     if (stageTasksOf(own, task).length > 0) return;
     runs.pop();
     current = prev;
-    for (const r of rows) if (r.run === own) r.run = prev;
+    dropped.set(own, prev);
     for (const w of openWaits.values()) if (w.run === own) w.run = prev;
   };
 
@@ -339,8 +347,9 @@ export function buildModel(input, live = false) {
 
   const rowFor = (id, index) => {
     const row = {
-      order: index, run: current, type: null, description: null,
-      hasStart: false, startMs: null, startSeen: false, startStamp: null, callStamp: null,
+      order: index, type: null, description: null,
+      startSeen: false, callStamp: null,
+      callSeen: false, callRun: null, stopSeen: false, stopRun: null,
       spans: [], open: null, onlyStops: true,
     };
     rows.push(row);
@@ -394,19 +403,24 @@ export function buildModel(input, live = false) {
         row.type ??= textOf(line.agent_type);
         if (line.event !== "subagent_stop") row.onlyStops = false;
         if (line.event === "agent_call") {
+          if (!row.callSeen) {
+            row.callSeen = true;
+            row.callRun = current;
+          }
           row.description ??= textOf(line.description);
           row.callStamp ??= idOf(line.stamped_task_id);
         } else if (line.event === "subagent_start") {
-          if (!row.startSeen) {
-            row.startSeen = true;
-            row.startMs = ts;
-            row.hasStart = ts !== null;
-            row.startStamp = idOf(line.stamped_task_id);
+          row.startSeen = true;
+          row.open ??= { start: ts, stamp: idOf(line.stamped_task_id), run: current }; // a start inside an open span adds no span
+        } else {
+          if (!row.stopSeen) {
+            row.stopSeen = true;
+            row.stopRun = current;
           }
-          row.open ??= { start: ts, stamp: idOf(line.stamped_task_id) }; // a start inside an open span adds no span
-        } else if (row.open) {
-          row.spans.push({ start: row.open.start, end: ts, stamp: row.open.stamp });
-          row.open = null;
+          if (row.open) {
+            row.spans.push({ start: row.open.start, end: ts, stamp: row.open.stamp, run: row.open.run });
+            row.open = null;
+          }
         }
         break;
       }
@@ -415,6 +429,30 @@ export function buildModel(input, live = false) {
 
   const boxesOf = (run) =>
     [...tasks.values()].filter((t) => t.stage && !t.deleted && t.run === run).sort((a, b) => a.order - b.order);
+
+  // Each span, or a row's call when it has no start, goes to the run of the task its stamp names.
+  // Else it goes to the run current at its line.
+  const runOf = (stamp, fallback) => {
+    const t = tasks.get(stamp);
+    return t?.stage && !t.deleted && t.run ? t.run : resolve(fallback);
+  };
+  // Claude Code's own helpers log a stop with no start and no type.
+  const placed = rows
+    .filter((x) => !(x.onlyStops && x.type === null))
+    .map((row) => {
+      if (!row.startSeen) {
+        const fallback = row.callSeen ? row.callRun : row.stopRun;
+        return { row, items: [{ stamp: row.callStamp, run: runOf(row.callStamp, fallback) }] };
+      }
+      const spans = [...row.spans, ...(row.open ? [{ start: row.open.start, end: null, stamp: row.open.stamp, run: row.open.run, open: true }] : [])];
+      return {
+        row,
+        items: spans.map((it) => {
+          const stamp = it.stamp ?? row.callStamp;
+          return { start: it.start, end: it.end, open: it.open, stamp, run: runOf(stamp, it.run) };
+        }),
+      };
+    });
 
   const listed = runs.filter((r) => boxesOf(r).length > 0);
   const result = listed.map((run) => {
@@ -446,26 +484,28 @@ export function buildModel(input, live = false) {
       return b && b.status !== "pending" && !b.skipped ? b : null;
     };
     const mine = [];
-    // Claude Code's own helpers log a stop with no start and no type.
-    for (const r of rows.filter((x) => x.run === run && !(x.onlyStops && x.type === null))) {
+    for (const { row: r, items } of placed) {
       const make = (target, spans, open, startMs, hasStart) => ({
         target, type: r.type, description: r.description, hasStart, startMs, spans, open, live: runLive, order: r.order,
         state: !hasStart ? "no-start" : !open ? "stopped" : runLive ? "running" : "no-end",
       });
-      if (!r.hasStart) {
-        mine.push(make(place(r.startStamp ?? r.callStamp), [], null, null, false));
+      const here = items.filter((it) => it.run === run);
+      if (!r.startSeen) {
+        for (const it of here) mine.push(make(place(it.stamp), [], null, null, false));
         continue;
       }
       const groups = new Map();
-      const items = [...r.spans, ...(r.open ? [{ start: r.open.start, end: null, stamp: r.open.stamp, open: true }] : [])];
-      for (const it of items) {
-        const target = place(it.stamp ?? r.callStamp);
+      for (const it of here) {
+        const target = place(it.stamp);
         if (!groups.has(target)) groups.set(target, { spans: [], open: null, startMs: it.start });
         const g = groups.get(target);
         if (it.open) g.open = { start: it.start };
         else g.spans.push({ start: it.start, end: it.end });
       }
-      for (const [target, g] of groups) mine.push(make(target, g.spans, g.open, g.startMs, g.startMs !== null));
+      for (const [target, g] of groups) {
+        const timed = g.startMs !== null;
+        mine.push(make(target, timed ? g.spans : [], timed ? g.open : null, g.startMs, timed));
+      }
     }
     mine.sort((a, b) => {
       if (a.hasStart !== b.hasStart) return a.hasStart ? -1 : 1;
