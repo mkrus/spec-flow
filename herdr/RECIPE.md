@@ -333,7 +333,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
       - With no other stage task left in its own run, that run is dropped and not listed, as "Runs" says.
       - The agent rows and the open waits of the dropped run move with the task to the run it joined.
         So the result equals a `step` in the `task_create` line.
-      - Only the open waits and the spans with no usable stamp move, as "Agent rows", "Run by stamp" says. **Not built**
+      - The open waits of the dropped run move with the task to the run it joined. **Not built**
+        Of the spans and calls with no usable stamp, only those placed in the dropped run move, as "Agent rows", "Run by stamp" says. **Not built**
         A span stamped to a task follows that task, so an agent stamped to the moved task shows in the box of the run it joined. **Not built**
         This replaces the move of the dropped run's agent rows in the line above. **Not built**
     - **Its own run is no longer the latest**: a `step` that arrives later moves nothing, and the task stays where it is.
@@ -493,14 +494,22 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
       The stamp is the one above: the `subagent_start`'s `stamped_task_id`, else the agent's `agent_call`'s. **Not built**
     - The task's run is the run it is in after the whole log is read, with late joins and move-backs applied. **Not built**
     - A span whose stamp names no task with a run goes to "Other agents" of the run current at its `subagent_start` line. **Not built**
-      A span with no start uses the run current at the `agent_call` line. **Not built**
-      The cases are no stamp, a deleted task, a task that never got `stage`, and a stamp that names no task. **Not built**
+      The cases are no stamp, a deleted task, a task that never got `stage` or lost it, and a stamp that names no task. **Not built**
       It does not show when no run was current at that line. **Not built**
       A move-back may drop that run, as "Step boxes", "Late join" says. **Not built**
       The span then goes to "Other agents" of the run the moved task joined, as the dropped run's open waits do. **Not built**
     - An agent with only `subagent_stop` lines has no start and no call. **Not built**
       Its first `subagent_stop` line decides its run, by the rule above. **Not built**
       A `subagent_stop` with no open span adds no span, so it shows one row with no start and no time, when it has an `agent_type`. **Not built**
+    - An agent with an `agent_call` and no `subagent_start` has no span. **Not built**
+      Its row goes to the run of the task the call's stamp names, like a span. **Not built**
+      With no usable stamp, it goes to "Other agents" of the run current at its first `agent_call` line. **Not built**
+      A stamp is unusable in the cases listed in the bullet above. **Not built**
+      It does not show when no run was current at that line. **Not built**
+      A stamp that names a task of a pending or skipped box puts the row in "Other agents" of that task's run, like a span. **Not built**
+      A move-back may drop the run current at its first `agent_call` line. **Not built**
+      The row then goes to "Other agents" of the run the moved task joined, as for a span. **Not built**
+      This holds also when the agent has `subagent_stop` lines, so its first stop does not decide. **Not built**
     - A span stamped to a task whose box is pending or skipped goes to "Other agents" of that task's run. **Not built**
       This replaces the line above on a pending or skipped box. **Not built**
     - An agent may have rows in several runs, and in "Other agents" of several runs. **Not built**
@@ -800,9 +809,14 @@ The rule's text is above.
 - Log an agent with spans stamped to tasks of two runs: one row in a box of each run, and each row's time is only its spans there.
   The row of the earlier run, if open, shows `no end recorded` and counts its closed spans. **Not built**
 - Log an agent with only `subagent_stop` lines, one with an `agent_type`: it shows one row with no start and no time, in "Other agents" of the run current at its first stop. **Not built**
+- Log an agent with an `agent_call` stamped to a task of run 1, no `subagent_start`, and the current run 2: its row, with no start, is in the box of that task in run 1, and not in run 2. **Not built**
+- Log an agent with an `agent_call` with no stamp, no `subagent_start`, and a `subagent_stop` in a later run: its row is in "Other agents" of the run current at the `agent_call` line, not at the stop. **Not built**
+- Log an agent with an `agent_call` with no usable stamp and no start, with no run current at the `agent_call` line, and a `subagent_stop` in a later run: it shows nowhere. **Not built**
+- Log an agent with an `agent_call` with no stamp and no start in a run that a move-back then drops: its row is in "Other agents" of the run the moved task joined. **Not built**
+- Log an agent with an `agent_call` stamped to a task of a pending or skipped box, and no start: its row is in "Other agents" of that task's run. **Not built**
 - Log an agent with an `agent_call` with no stamp and no `subagent_start`: it shows one row with no start, in "Other agents" of the run current at the `agent_call` line. **Not built**
 - Log an agent with spans that land in "Other agents" of two runs: one row in each group, each with its own spans only. **Not built**
-- Log an agent whose stamp names a task that is deleted, never got `stage`, or does not exist: its span is in "Other agents" of the run current at its start line. **Not built**
+- Log an agent whose stamp names a task that is deleted, never got `stage` or lost it, or does not exist: its span is in "Other agents" of the run current at its start line. **Not built**
 - Log a span stamped to a pending or skipped box of an earlier run: it is in "Other agents" of that run, not of the run current at its start. **Not built**
 - Move a late task back while another task joined its new run, with an agent stamped to the moved task: the agent is in the box of the run the task joined, and not in the new run's "Other agents".
   This replaces the check above that puts the agent in the new run's "Other agents". **Not built**
