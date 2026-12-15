@@ -570,7 +570,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     Its late review opens a run that moves back and is dropped.
 - The layout: a block is appended to the `children` of the stack `sidebar-right-tabs`.
   - The block is `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }`.
-  - That stack is the only child of the `sidebar-right` column in `layouts/main-plus.json`.
+  - That stack is the only child of the `sidebar-right` column in `layouts/space-patrol.json`.
   - With space-patrol's setting "Right sidebar panels in tabs" on, a block added to the column itself joins the stack as a tab.
     With it off, every block of the column, the stack's too, is a separate row.
   - The owner merges this change into the layout by hand, and the mod never edits a layout.
