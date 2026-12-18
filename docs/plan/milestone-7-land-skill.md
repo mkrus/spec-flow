@@ -51,93 +51,78 @@ There is no issue, no decision record and no UI design, because the profile's "U
 
 Follow `skills/progress-log/SKILL.md` and `skills/progress-chart/SKILL.md`.
 The front matter has `name: land`, a one-sentence `description` that ends with "Run it as /spec-flow:land [branch].", and `disable-model-invocation: true`.
-The body has two rules and nine numbered stages, in the spec's order:
-target, input, preflight, feature worktree removal, merge, gate, push, cleanup, report.
-The two rules are "Main checkout" and "Failure".
 The argument is `$ARGUMENTS`.
 
-The body loads on each run of the skill only.
-The `description` loads in every project.
-So keep the description to one sentence, and write the body as short imperative steps, not a copy of the spec.
-Leave the rationale in the README.
+The rules are in the "Land skill" section of `README.md`.
+This part holds the "how": the commands per stage, and the facts that the spec does not give.
+The body has two rules and nine numbered stages, in the order of the spec's "Order" bullet.
+It states each rule in a short imperative line, and does not copy the spec's reasons.
+The `description` loads in every project, so keep it to one sentence.
 
 The body holds no project fact.
-Each command, branch and path comes from the profile, from `git worktree list`, or from `git loom status --agent`.
-
-The rules and stages, with the facts that the build must keep:
+Each command, branch and path comes from the profile, from `git worktree list`, or from git.
 
 Rule **Main checkout.**
 It is the first entry of `git worktree list`.
-Every git command and the Gate run there.
-The skill never switches it.
+Read the profile at `.claude/agent-profile.md` in that folder, not at `git rev-parse --show-toplevel`.
+The profile is untracked, so a linked worktree does not have it.
+`skills/progress-log/SKILL.md` uses `git rev-parse --show-toplevel`, and `land` must not copy that.
+Every git command and the Gate run from the main checkout.
+Two commands also name the feature worktree's path: `git worktree remove <path>` and `git -C <worktree> ls-files`.
+They run from the main checkout too.
+The skill never switches the main checkout.
 
 Rule **Failure.**
-Stop at the first failed step, report the exact state, and undo nothing.
-After any failure past the worktree removal, the report says that the worktree stays removed and that the branch and its commits stay.
+Follow the spec's "Failure" and "Report" bullets.
+
+Stages:
 
 1. **Target.**
    `git loom status` succeeding in the main checkout means git-loom.
-   Then read the last stdout line of `git loom status --agent` as JSON.
-   The target is `graph.integration_branch`, and the upstream is `graph.upstream.label`.
-   With plain git, the target is the profile's "Branches start from" branch without `origin/`, and the upstream is `@{upstream}`.
-   Both give the same upstream as `git config branch.<target>.remote` with `branch.<target>.merge`.
+   Then read the last stdout line of `git loom status --agent` as JSON, and take `graph.integration_branch`.
+   With plain git, take the profile's "Branches start from" branch without `origin/`.
+   The upstream, in both modes, is `git config branch.<target>.remote` and `git config branch.<target>.merge` without `refs/heads/`.
+   These agree with `graph.upstream.label` and `@{upstream}`, which the skill does not read.
+   A remote of `.` is a local branch, and counts as no upstream.
    A missing or unusable line makes the skill ask the owner.
 2. **Input.**
-   The argument is the branch name.
-   With no argument, list the local branches that have commits not on the target, and ask which one.
-   No such branch: report "nothing to land" and stop.
-   Session in the feature worktree: stop and ask the owner to run it from the main checkout.
-   An argument that names no local branch, or the target: stop and report.
-   Show the branch and its commit count before the merge.
+   List the candidates with `git for-each-ref refs/heads` and `git rev-list --count <target>..<branch>`.
+   Show the branch and its commit count before the merge, as `<branch>: <n> commits`.
 3. **Preflight.**
-   Check every fact before any change, and stop on the first failure:
-   - a "Gate" line exists, else ask;
-   - the target has an upstream, else ask for the remote and branch;
-   - the "Merge" line holds no command in backticks, else name the command and stop;
-   - the main checkout is on the target with no changes to tracked files;
-   - the feature branch has commits not on the target;
-   - the feature worktree, if any, has no uncommitted or untracked files; if it has, list them and stop;
-   - the feature worktree, if any, has no ignored files.
-     If it has, list their top-level paths, such as `.env` or `target/`, and ask the owner before any change.
-     List them with `git -C <worktree> ls-files -oi --exclude-standard --directory`.
-     The removal deletes them with no warning.
-     "Go ahead" lets the run continue.
+   Check the facts in the spec's "Preflight" bullet, in that order.
+   The upstream check uses the config values of stage 1.
+   For ignored files, list them with `git -C <worktree> ls-files -oi --exclude-standard --directory`.
+   It prints top-level paths, such as `.env` and `target/`.
 4. **Feature worktree.**
-   Run `git worktree remove <path>` with no force option, only when the branch has a worktree.
+   Run `git worktree remove <path>` with no force option.
 5. **Merge.**
    With git-loom, run `git loom merge <branch>`.
    Else run `git merge --no-ff --no-edit <branch>`.
-   Never run a raw `git merge` into loom's integration branch.
-   A conflict stops the run and leaves the merge in progress.
 6. **Gate.**
-   Run each command of the profile's "Gate" line in order, in the main checkout.
-   Any failure stops the run before the push, and the merge stays.
+   Run each command of the "Gate" line in order from the main checkout.
 7. **Push.**
-   Show the outgoing commits and mark those that are not the feature's.
-   The merge commit counts as the feature's.
-   Any other outgoing commit makes the skill ask, and the owner's "go ahead" lets the same run continue.
-   Read the remote from `git config branch.<target>.remote`.
-   Read the branch from `branch.<target>.merge`, without `refs/heads/`.
+   Run `git fetch <remote>`.
+   Show the outgoing commits with `git log <remote>/<upstream branch>..<target>`.
+   Mark those that are not the feature's.
+   Run `git push <remote> <target>:<upstream branch>`, with the remote and branch from stage 1.
    Do not split `origin/main` at the first `/`, because a remote name can hold a slash.
-   Then run `git push <remote> <target>:<upstream branch>`, never with a force option, also with git-loom.
-   A rejected push stops the run.
+   Never use `git loom push`.
+   It pushes feature branches and opens pull requests.
 8. **Cleanup.**
-   First check that `refs/heads/<branch>` exists locally.
-   If it does not, the branch is already gone and the ancestry check cannot run.
-   Skip the local delete, keep the remote branch under the shared check, and the report says both.
-   Else check after the push whether the local branch tip is an ancestor of the target.
-   If it is not, keep both the local and the remote branch, and the report says so.
-   If it is, run `git branch -D <branch>`.
-   Under the same check, find whether the remote branch exists with `git ls-remote --heads <remote> refs/heads/<branch>`.
-   Use the full `refs/heads/` name, because a short name also matches `refs/heads/x/<branch>`.
-   If it exists, run `git push <remote> --delete refs/heads/<branch>`, with no force option.
-   The full name cannot match a tag of the same name.
-   If it does not, the branch is gone or was never pushed, so skip the delete, and the report says so.
+   - Local branch: check that it exists with `git show-ref --verify --quiet refs/heads/<branch>`.
+     If it does not, skip the local delete and say so.
+     Else test `git merge-base --is-ancestor <branch> <target>`, after the push.
+   - Remote branch: run `git ls-remote --heads <remote> refs/heads/<branch>`.
+     The full name matters, because a short name also matches `refs/heads/x/<branch>`.
+     No output means the branch is gone or was never pushed, so skip the delete and say so.
+     Else read the tip from the output, run `git fetch <remote> refs/heads/<branch>`, and test `git merge-base --is-ancestor <tip> <target>`.
+     The fetch makes the tip known locally when another machine pushed it.
+   - Both tips are ancestors: run `git branch -D <branch>`, then `git push <remote> --delete refs/heads/<branch>`.
+     The full name cannot match a tag of the same name.
+   - The local branch is gone: the ancestry check cannot run, so keep the remote branch, and report both.
+   - A tip is not an ancestor: keep both branches, and report it.
 9. **Report.**
-   List the commits pushed, the branches and worktrees removed, and each skipped step with its reason.
-
-The skill must not call `git loom push`.
-That command pushes feature branches and opens pull requests.
+   Follow the spec's "Report" bullet.
 
 ### Part B: the README
 
@@ -163,12 +148,10 @@ Edits for the coding step, each one a place that the spec moved to this plan:
    Add `land`.
    It reads the "Gate", "Merge" and "Branches start from" lines.
    A missing fact makes it ask the owner.
-   With no profile at all, each fact is missing, so `land` asks.
-   It is not in the group that stops without a profile, and it does not fall back to `CLAUDE.md`.
-   The spec's "Preflight" and "Target branch" give these rules, so no new rule is made.
+   With no profile, each fact is missing, so `land` asks the owner.
 6. **The "Land skill" section.**
    Remove **Not built** from its head.
-   Its exception bullets list the places in 1 to 4 and in Part C.
+   Its exception bullets list the places that items 1 and 4 and Part C change.
    Once those places name the exception, the bullets stay true and the build keeps them.
 7. The line that names "the standing approval" for a chart post does not change.
 
@@ -181,6 +164,7 @@ Lines 121 and 122 read:
 
 The coordinator still never merges there.
 Keep both lines, and add one short line after them: the owner can run `/spec-flow:land <branch>` to merge, push and clean up.
+The new line keeps the 3-space indent of the "Then merge" bullet, and one sentence per line.
 This file loads on every `/spec-flow:feature` run, so add nothing more.
 
 ### Part D: version
@@ -228,7 +212,7 @@ Static cases:
 2. The front matter of `skills/land/SKILL.md` has `name: land` and `disable-model-invocation: true`.
    Rule: only the owner starts the skill.
    A model-called run cannot be tested by hand, so this case covers it.
-3. `skills/land/SKILL.md` holds no hard-coded gate command, branch name or profile path, and no `git loom push` or force option in a command line.
+3. `skills/land/SKILL.md` holds no hard-coded gate command, branch name or profile path other than `.claude/agent-profile.md` in the main checkout, and no `git loom push` or force option in a command line.
    The skill text names both as prohibitions, so grep for the command forms: `git loom push`, `git push --force`, `git push -f` and a `+<ref>` refspec.
    Check with `grep`, and read each hit.
    Rules: it reads project facts from the profile; the push is plain, with no force.
@@ -241,12 +225,13 @@ Each case checks the report and the repository state.
 
 7. **Happy path.**
    Argument given, feature worktree clean.
+   Before the merge, the skill shows the branch and its commit count.
    The worktree is removed, and a merge commit exists.
    Every Gate command ran in order in the main checkout.
    The push went to the upstream, and the local and remote branch are gone.
    The report lists them.
 8. **No argument, branches exist.**
-   It lists only the branches with commits not on the target, and asks.
+   It lists only the branches with commits not on the target, each with its commit count, and asks.
 9. **No argument, no such branch.**
    It reports "nothing to land" and stops.
 10. **Session in the feature worktree.**
@@ -260,7 +245,7 @@ Each case checks the report and the repository state.
 13. **Each preflight failure** changes nothing: the worktree stays, and there is no merge.
     One run per fact:
     - no "Gate" line;
-    - no upstream;
+    - no upstream, and an upstream whose remote is `.`;
     - the "Merge" line is a command in backticks;
     - the main checkout is on another branch;
     - the main checkout has a changed tracked file;
@@ -283,13 +268,14 @@ Each case checks the report and the repository state.
     A second run: the local branch is gone before cleanup.
     Make it with a `pre-push` hook in the scratch repository that deletes the local branch.
     The skill skips the local delete, keeps the remote branch, and the report says both.
-21. **No force option** appears in any command of a run.
+21. **No force option** appears in the push, the delete push and `git worktree remove` of a run.
     Check in the transcript.
+    `git branch -D` is required by the spec, so the check skips it.
 22. **The ancestry check before both deletes.**
     A normal run cannot make a tip that is not an ancestor after the push.
     Make it with a `pre-push` hook in the scratch repository that adds a commit to the feature branch.
     Both the local and the remote branch stay, and the report says so.
-    Also check that the skill text says that both the local and the remote branch stay when the check fails, and that the report says so.
+    Also check that the skill text says that both branches stay when a check fails, and that the report says so.
 
 Hand runs, loom:
 
@@ -315,6 +301,20 @@ Hand runs, plain git, more:
 28. **A session in a third linked worktree,** neither the main checkout nor the feature worktree.
     The Gate and every git command run in the main checkout.
     Check the working folder of each command in the transcript.
+    The feature worktree has no profile, and the main checkout has it.
+    The skill reads the profile from the main checkout, and the run works.
+    The two commands that name the feature worktree's path still run from the main checkout.
+29. **The remote branch has a commit that the local branch lacks.**
+    Push an extra commit to the remote feature branch from a second clone, before the run.
+    The local tip is an ancestor, the remote tip is not.
+    The local and the remote branch both stay, and the report says so.
+30. **A remote name with a slash,** such as `my/origin`.
+    The push and the remote delete use the right remote and branch.
+31. **The remote holds both `<branch>` and `x/<branch>`.**
+    Only `refs/heads/<branch>` is checked and deleted, and `x/<branch>` stays.
+32. **The owner declines "go ahead" at the push stage.**
+    Make an extra commit on the target that is not on `origin`, and answer no.
+    Nothing is pushed or deleted, the merge stays, and the report says so.
 
 ## Progress
 
@@ -343,7 +343,7 @@ Each step passes the gate: `claude plugin validate .`, `bash scripts/test-progre
    `README.md`: Part B.
    `skills/feature/SKILL.md`: Part C.
    Version 0.9.0.
-   Tests: static cases 1 to 6, then hand runs 7 to 28 in a scratch project.
+   Tests: static cases 1 to 6, then hand runs 7 to 32 in a scratch project.
 2. **Docs.**
    For the documentation agent.
    Check that `README.md` matches the skill.
