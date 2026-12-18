@@ -778,13 +778,13 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   A missing local branch is not a pass.
   - The skill deletes the local branch with `git branch -D` when it exists and its tip passes.
     Otherwise the local branch stays.
-  - The remote branch can hold commits that the local branch lacks, for example from a push on another machine.
-    So the remote tip needs its own check.
-  - When the local tip did not pass, or the local branch is missing, the skill makes no remote call.
+  - When the local tip did not pass, the skill makes no remote call.
     The report says "remote not checked".
   - Otherwise the skill deletes the remote branch when it exists and its own tip passes.
     It deletes the branch of the same name, on the remote of the target's upstream, with no force option.
-    If not, the remote branch stays.
+    If the remote branch is missing or its tip fails, it stays.
+    The remote tip needs its own check, because the remote branch can hold commits that the local branch lacks.
+    An example is a push on another machine.
   - The report says what was deleted, what stayed, and why.
     `git ls-remote` shows nothing for a deleted branch and for one never pushed.
     So the report says "gone or never pushed" for both.
