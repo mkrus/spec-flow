@@ -773,15 +773,16 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   The remote and the branch come from the target's upstream.
   It never uses a force option, also with git-loom, because `git loom push` pushes feature branches and opens pull requests.
   A rejected push stops the run.
-- **Cleanup:** the checks run after the push.
+- **Cleanup:** after the push, the skill checks two tips: the tip of the local branch and the tip of the remote branch.
   A tip passes when it is an ancestor of the target.
-  - The local branch is already gone: the skill skips the local delete and keeps the remote branch, and the report says both.
-  - The local tip fails: the skill keeps both branches, and the report says so.
-  - The local tip passes and the remote tip fails: the skill deletes the local branch and keeps the remote branch, and the report says so.
+  - The skill deletes the local branch with `git branch -D` when it exists and its tip passes.
+    Otherwise the local branch stays.
+  - The skill deletes the remote branch when it exists, its own tip passes, and the local tip passed.
+    It deletes the branch of the same name, on the remote of the target's upstream, with no force option.
+    Otherwise the remote branch stays.
     The remote branch can hold commits that the local branch lacks, for example from a push on another machine.
-  - Both tips pass: the skill deletes the local branch with `git branch -D`.
-    It also deletes the remote branch of the same name, on the remote of the target's upstream, with no force option.
-  - The remote branch is gone or was never pushed: the skill skips the remote delete, and the report says so.
+  - The report says what was deleted, what stayed, and why.
+    It names a branch that is gone or was never pushed as such.
 - **Failure:** it stops at the first failed step, reports the exact state, and undoes nothing.
   The owner decides.
   After any failure past the worktree removal, the feature worktree stays removed, and the report says so.
