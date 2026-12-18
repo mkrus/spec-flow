@@ -34,7 +34,7 @@ There is no issue, no decision record and no UI design, because the profile's "U
 ## Not in this milestone
 
 - A profile heading or a profile line.
-  The skill reads the "Gate", "Merge", "Pull requests" and "Branches start from" lines that exist, and adds none.
+  The skill reads the "Gate", "Merge" and "Branches start from" lines that exist, and adds none.
   So `PROFILE-TEMPLATE.md` and `init-profile` do not change.
 - A remote merge, such as `gh pr merge`.
   The skill stops on a "Merge" line that holds a command.
@@ -81,6 +81,7 @@ After any failure past the worktree removal, the report says that the worktree s
    Then read the last stdout line of `git loom status --agent` as JSON.
    The target is `graph.integration_branch`, and the upstream is `graph.upstream.label`.
    With plain git, the target is the profile's "Branches start from" branch without `origin/`, and the upstream is `@{upstream}`.
+   Both give the same upstream as `git config branch.<target>.remote` with `branch.<target>.merge`.
    A missing or unusable line makes the skill ask the owner.
 2. **Input.**
    The argument is the branch name.
@@ -96,7 +97,11 @@ After any failure past the worktree removal, the report says that the worktree s
    - the "Merge" line holds no command in backticks, else name the command and stop;
    - the main checkout is on the target with no changes to tracked files;
    - the feature branch has commits not on the target;
-   - the feature worktree, if any, has no uncommitted or untracked files; if it has, list them and stop.
+   - the feature worktree, if any, has no uncommitted or untracked files; if it has, list them and stop;
+   - the feature worktree, if any, has no ignored files.
+     If it has, list their top-level paths, such as `.env` or `target/`, and ask the owner before any change.
+     The removal deletes them with no warning.
+     "Go ahead" lets the run continue.
 4. **Feature worktree.**
    Run `git worktree remove <path>` with no force option, only when the branch has a worktree.
 5. **Merge.**
@@ -111,15 +116,17 @@ After any failure past the worktree removal, the report says that the worktree s
    Show the outgoing commits and mark those that are not the feature's.
    The merge commit counts as the feature's.
    Any other outgoing commit makes the skill ask, and the owner's "go ahead" lets the same run continue.
-   Split the upstream into the remote and the branch.
-   The upstream is `graph.upstream.label`, such as `origin/main`, or `@{upstream}`.
+   Read the remote from `git config branch.<target>.remote`.
+   Read the branch from `branch.<target>.merge`, without `refs/heads/`.
+   Do not split `origin/main` at the first `/`, because a remote name can hold a slash.
    Then run `git push <remote> <target>:<upstream branch>`, never with a force option, also with git-loom.
    A rejected push stops the run.
 8. **Cleanup.**
    Run `git branch -D <branch>` only when the branch tip is an ancestor of the target, checked after the push.
    Else keep the branch and say so.
-   Delete the same-named branch on the remote from the split upstream, with no force option.
-   A branch that is already gone, or was never pushed, is skipped, and the report says so.
+   Find whether the same-named branch exists on that remote with `git ls-remote --heads <remote> <branch>`.
+   If it does, delete it with no force option.
+   If it does not, the branch is gone or was never pushed, so skip the delete, and the report says so.
 9. **Report.**
    List the commits pushed, the branches and worktrees removed, and each skipped step with its reason.
 
@@ -135,16 +142,16 @@ Edits for the coding step, each one a place that the spec moved to this plan:
    the owner's typed `/spec-flow:land` merges and pushes.
 2. **"What it contains".**
    Add a row after `progress-chart`.
-    Kind: Skill.
-    Name: `land`.
-    Job: "Merges one finished feature branch into the target, checks the result, pushes it, and removes the branch. The owner runs it."
+   Kind: Skill.
+   Name: `land`.
+   Job: "Merges one finished feature branch into the target, checks the result, pushes it, and removes the branch. The owner runs it."
 3. **"How the agents fit together".**
    Add a short paragraph after the stage list.
    After the owner approves a built branch, the owner runs `/spec-flow:land`, and it does the merge, the gate, the push and the cleanup.
    The Mermaid chart does not change, because the skill is not an agent and the owner starts it.
 4. **"What stays with the coordinator and the owner".**
    The first bullet ("Anything outward-facing ... a push ...") and the "A merge." bullet each get the exception.
-    The exception is the push and merge that `/spec-flow:land` makes on the owner's typed call.
+   The exception is the push and merge that `/spec-flow:land` makes on the owner's typed call.
    The other bullets stay.
 5. **"The project profile", the paragraph on which agents and skills need a profile.**
    Add `land`.
@@ -213,8 +220,9 @@ Static cases:
 2. The front matter of `skills/land/SKILL.md` has `name: land` and `disable-model-invocation: true`.
    Rule: only the owner starts the skill.
    A model-called run cannot be tested by hand, so this case covers it.
-3. `skills/land/SKILL.md` holds no hard-coded gate command, branch name or profile path, and no `git loom push` or force option.
-   Check with `grep`.
+3. `skills/land/SKILL.md` holds no hard-coded gate command, branch name or profile path, and no `git loom push` or force option in a command line.
+   The skill text names both as prohibitions, so grep for the command forms: `git loom push`, `git push --force`, `git push -f` and a `+<ref>` refspec.
+   Check with `grep`, and read each hit.
    Rules: it reads project facts from the profile; the push is plain, with no force.
 4. The skill has the nine stages in the spec's order, and the two rules.
 5. `README.md` matches: the top sentence, the table row, the paragraph, the "What stays" bullets, and no **Not built** in "Land skill".
@@ -226,8 +234,8 @@ Each case checks the report and the repository state.
 7. **Happy path.**
    Argument given, feature worktree clean.
    The worktree is removed, and a merge commit exists.
-    Every Gate command ran in order in the main checkout.
-    The push went to the upstream, and the local and remote branch are gone.
+   Every Gate command ran in order in the main checkout.
+   The push went to the upstream, and the local and remote branch are gone.
    The report lists them.
 8. **No argument, branches exist.**
    It lists only the branches with commits not on the target, and asks.
@@ -252,7 +260,7 @@ Each case checks the report and the repository state.
     - the feature worktree has an uncommitted file;
     - the feature worktree has an untracked file.
 14. **Merge line values.**
-    "the owner merges", and "Pull requests: none" with "Merge: the owner merges", both let the run continue.
+    "the owner merges", and "Pull requests: none" with "Merge: the owner merges", and a missing "Merge" line, each let the run continue.
 15. **A branch with no worktree** skips the removal and says so.
 16. **A merge conflict** stops the run.
     The merge stays in progress, the feature worktree stays removed, the branch stays, and the report says so.
@@ -260,6 +268,7 @@ Each case checks the report and the repository state.
     The merge stays, and nothing is pushed.
 18. **An extra commit on the target that is not on `origin`** makes the skill ask before the push.
     No push happens until the owner says "go ahead".
+    After "go ahead", the same run goes on to the push and the cleanup.
 19. **A rejected push** (`origin` moved) stops the run.
     No branch is deleted, and the report says so.
 20. **A branch never pushed, or already gone on the remote,** skips the remote delete, and the report says so.
@@ -280,6 +289,17 @@ Hand runs, loom:
     The skill removes the worktree first, so the merge works.
 25. **No raw `git merge`** into the integration branch appears in a loom run.
 26. **A failed `git loom status`** makes the skill use plain git.
+
+Hand runs, plain git, more:
+
+27. **Ignored files in the feature worktree.**
+    Put an ignored `.env` in the feature worktree.
+    The skill lists `.env` and asks before any change.
+    Until the owner answers, the worktree, the branch and the target are as before.
+    After "go ahead", it removes the worktree and goes on.
+28. **A session in a third linked worktree,** neither the main checkout nor the feature worktree.
+    The Gate and every git command run in the main checkout.
+    Check the working folder of each command in the transcript.
 
 ## Progress
 
@@ -308,7 +328,7 @@ Each step passes the gate: `claude plugin validate .`, `bash scripts/test-progre
    `README.md`: Part B.
    `skills/feature/SKILL.md`: Part C.
    Version 0.9.0.
-   Tests: static cases 1 to 6, then hand runs 7 to 26 in a scratch project.
+   Tests: static cases 1 to 6, then hand runs 7 to 28 in a scratch project.
 2. **Docs.**
    For the documentation agent.
    Check that `README.md` matches the skill.
@@ -324,7 +344,9 @@ Step 1 is one skill with one set of README edits, so it has no independent part.
 - **A destructive skill.**
   It removes a worktree, merges, pushes and deletes a branch.
   The preflight, the typed call and the stop-at-first-failure rule are the guards.
-  A bug in the preflight can lose an uncommitted file, so case 13 must pass in full.
+  The preflight stops on uncommitted and untracked files.
+  The removal also deletes ignored files, so the preflight lists them and asks.
+  A bug in either check can lose a file, so cases 13 and 27 must pass in full.
 - **The worktree removal.**
   The skill removes the feature worktree without a force option.
   If the removal fails, the run stops before any merge.
