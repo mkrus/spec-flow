@@ -775,8 +775,8 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   A rejected push stops the run.
 - **Cleanup:** after the push, it deletes the local branch with `git branch -D`.
   It does so only when the tip of the local branch is an ancestor of the target branch, checked after the push.
-  If it is not, the skill keeps the local branch, and the report says so.
-  It also deletes the remote branch, which has the same name, on the remote of the target's upstream, with no force option.
+  If it is not, the skill keeps both the local and the remote branch, and the report says so.
+  Under the same check, it also deletes the remote branch, which has the same name, on the remote of the target's upstream, with no force option.
   A branch that was never pushed counts as already gone.
   When a branch is already gone, it skips that delete, and the report says so.
 - **Failure:** it stops at the first failed step, reports the exact state, and undoes nothing.
