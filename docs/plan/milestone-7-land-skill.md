@@ -26,6 +26,7 @@ There is no issue, no decision record and no UI design, because the profile's "U
   - a `land` row in "What it contains";
   - the skill in "How the agents fit together";
   - the section "What stays with the coordinator and the owner": its push bullet and its "A merge." bullet;
+  - the paragraph in "The project profile" on which agents and skills need a profile;
   - the **Not built** marker of the "Land skill" section, removed when the skill is built.
 - `skills/feature/SKILL.md`, lines 121 and 122: the two lines that leave the merge to the owner.
 - `.claude-plugin/plugin.json`: version 0.8.0 to 0.9.0, as earlier milestones did for a new command.
@@ -83,9 +84,12 @@ Stages:
    With plain git, take the profile's "Branches start from" branch without `origin/`.
    The upstream, in both modes, is `git config branch.<target>.remote` and `git config branch.<target>.merge` without `refs/heads/`.
    These agree with `graph.upstream.label` and `@{upstream}`, which the skill does not read.
-   A remote of `.` is a local branch, and counts as no upstream.
+   A remote of `.` names a local branch, so there is no upstream to push to.
+   Then the spec's "the target has an upstream" check fails, and the skill asks.
    A missing or unusable line makes the skill ask the owner.
 2. **Input.**
+   The session runs in the feature worktree when `git rev-parse --show-toplevel` equals the branch's path.
+   Find that path in `git worktree list --porcelain`, on the entry with `branch refs/heads/<branch>`.
    List the candidates with `git for-each-ref refs/heads` and `git rev-list --count <target>..<branch>`.
    Show the branch and its commit count before the merge, as `<branch>: <n> commits`.
 3. **Preflight.**
@@ -109,18 +113,21 @@ Stages:
    Never use `git loom push`.
    It pushes feature branches and opens pull requests.
 8. **Cleanup.**
-   - Local branch: check that it exists with `git show-ref --verify --quiet refs/heads/<branch>`.
-     If it does not, skip the local delete and say so.
-     Else test `git merge-base --is-ancestor <branch> <target>`, after the push.
+   The spec's "Cleanup" bullet lists the cases.
+   This stage gives the commands, and the case to pick.
+   - Local tip: first run `git show-ref --verify --quiet refs/heads/<branch>`.
+     If it fails, the local branch is gone.
+     Else test `git merge-base --is-ancestor <branch> <target>`.
    - Remote branch: run `git ls-remote --heads <remote> refs/heads/<branch>`.
      The full name matters, because a short name also matches `refs/heads/x/<branch>`.
-     No output means the branch is gone or was never pushed, so skip the delete and say so.
-     Else read the tip from the output, run `git fetch <remote> refs/heads/<branch>`, and test `git merge-base --is-ancestor <tip> <target>`.
-     The fetch makes the tip known locally when another machine pushed it.
-   - Both tips are ancestors: run `git branch -D <branch>`, then `git push <remote> --delete refs/heads/<branch>`.
+     No output means the branch is gone or was never pushed.
+     Else run `git fetch <remote> refs/heads/<branch>`, and test `git merge-base --is-ancestor FETCH_HEAD <target>`.
+     Test `FETCH_HEAD`, not the `ls-remote` tip, because the remote branch can move between the two calls.
+     The fetch also makes a tip from another machine known locally.
+   - Pick the spec's case from the two results, and run its actions.
+   - Delete the local branch with `git branch -D <branch>`.
+   - Delete the remote branch with `git push <remote> --delete refs/heads/<branch>`.
      The full name cannot match a tag of the same name.
-   - The local branch is gone: the ancestry check cannot run, so keep the remote branch, and report both.
-   - A tip is not an ancestor: keep both branches, and report it.
 9. **Report.**
    Follow the spec's "Report" bullet.
 
@@ -204,6 +211,7 @@ The profile's "Done means" asks for a run of the changed skill in a test project
 Build a scratch project.
 It has a bare `origin`, a clone with `main`, and a profile at `.claude/agent-profile.md` with a "Gate" line.
 It also has a feature branch with two commits in a linked worktree.
+The feature branch is pushed to `origin`, because cases 7, 22 and 29 need a remote feature branch.
 Run it twice: once with plain git, and once with git-loom set up ("loom" below).
 
 Static cases:
@@ -212,8 +220,11 @@ Static cases:
 2. The front matter of `skills/land/SKILL.md` has `name: land` and `disable-model-invocation: true`.
    Rule: only the owner starts the skill.
    A model-called run cannot be tested by hand, so this case covers it.
-3. `skills/land/SKILL.md` holds no hard-coded gate command, branch name or profile path other than `.claude/agent-profile.md` in the main checkout, and no `git loom push` or force option in a command line.
-   The skill text names both as prohibitions, so grep for the command forms: `git loom push`, `git push --force`, `git push -f` and a `+<ref>` refspec.
+3. `skills/land/SKILL.md` holds no hard-coded gate command or branch name.
+   Its only profile path is `.claude/agent-profile.md` in the main checkout.
+   It has no `git loom push` or force option in a command line.
+   The skill text names both as prohibitions, so grep for the command forms.
+   They are `git loom push`, `git push --force`, `git push -f` and a `+<ref>` refspec.
    Check with `grep`, and read each hit.
    Rules: it reads project facts from the profile; the push is plain, with no force.
 4. The skill has the nine stages in the spec's order, and the two rules.
@@ -307,7 +318,7 @@ Hand runs, plain git, more:
 29. **The remote branch has a commit that the local branch lacks.**
     Push an extra commit to the remote feature branch from a second clone, before the run.
     The local tip is an ancestor, the remote tip is not.
-    The local and the remote branch both stay, and the report says so.
+    The local branch is deleted, the remote branch stays, and the report says so.
 30. **A remote name with a slash,** such as `my/origin`.
     The push and the remote delete use the right remote and branch.
 31. **The remote holds both `<branch>` and `x/<branch>`.**
@@ -375,10 +386,10 @@ Step 1 is one skill with one set of README edits, so it has no independent part.
   `git loom status --agent` then still said "ok", with `graph.upstream.commits_ahead` at 0.
   Case 23 stays as the build-time check.
 - **Size.**
-  The spec section is about 80 lines, and a skill that copies it costs tokens on each run.
+  The spec section is long, and a skill that copies it costs tokens on each run.
   The plan asks for short steps, and the README keeps the reasons.
 - **Cost against the rules.**
-  The plan is one new file and three small edits.
+  The plan is one new file and a few small edits.
   A cheaper design is to document the manual steps in the hand-over, but the owner chose the skill.
 - **No automated test.**
   Hand runs prove the skill once.
