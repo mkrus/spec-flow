@@ -693,6 +693,96 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The figures and notes of this summary come from the page's span, which ends at the end of the run; see "HTML progress page".
   The summary of the Mermaid chart does not change.
 
+## Land skill
+
+**Not built.**
+The `land` skill merges one finished feature branch into the target branch.
+It checks the merged result, pushes it, and removes the branch.
+The owner runs it as `/spec-flow:land [branch]`.
+The name is not `ship`, because Claude Code has a built-in `/ship` skill.
+
+- Only the owner starts the skill.
+  Its front matter sets `disable-model-invocation: true`, as `skills/progress-log` and `skills/progress-chart` do.
+  A model cannot call it.
+- The typed call is the owner's approval to merge and push.
+  It also holds when the profile's "Merge" line says that the owner merges.
+  This is the one exception to each of these:
+  - The sentence "Only the coordinator ... merges" at the top of this file.
+  - The section "What stays with the coordinator and the owner".
+  - The line in `skills/feature/SKILL.md` that leaves the merge to the owner when the "Merge" line is missing or says that the owner merges.
+  - The line in `skills/feature/SKILL.md` that leaves it to the owner when the "Pull requests" line says "none".
+- The skill reads project facts from the profile and hard-codes none.
+  It adds no profile heading and no profile line.
+- It handles local merges only, in one repository.
+  To land a sibling repository, the owner runs the skill again there.
+- **Order:** target, input, preflight, feature worktree removal, merge, gate, push, cleanup, report.
+- **Main checkout:** it is the first entry of `git worktree list`.
+  The Gate and every git command run there, also when the session runs in a linked worktree that is not the feature worktree.
+  The skill never switches it.
+- **Input:** the argument is the branch name.
+  With no argument, it lists the local branches that have commits not on the target, and asks which one to land.
+  If no branch has such commits, it reports that there is nothing to land, and stops.
+  When the session runs in the feature worktree, it stops and asks the owner to run it from the main checkout.
+  When the argument names no local branch, or names the target itself, it stops and reports.
+  Before the merge, it shows the branch and its commit count.
+- **Target branch:** the skill finds it first, because the input step needs it.
+  A repository uses git-loom when `git loom status` succeeds in the main checkout.
+  With git-loom, the target is loom's integration branch, the `graph.integration_branch` field of `git loom status --agent`.
+  Its upstream is `graph.upstream.label`, which the push and the remote delete use.
+  With plain git, the target is the profile's "Branches start from" branch, without the `origin/` prefix.
+  Its upstream is the target's `@{upstream}`.
+  When the line is missing or unusable, this step asks the owner.
+  A usable line names one branch, with or without the prefix, such as `main`, `master` or `origin/main`.
+  A missing line, or one that names no branch, is not usable.
+- **Preflight:** before any change, the skill checks every fact the run needs.
+  A failed check stops the run.
+  - The profile has a "Gate" line.
+    If not, the skill asks the owner.
+  - The target has an upstream.
+    If not, the skill asks the owner for the remote and the branch to push to.
+  - The "Merge" line does not hold a command in backticks, such as `gh pr merge <n> --rebase --delete-branch`.
+    A line that says the owner merges is fine.
+    For a command, the skill stops and reports.
+    It names the command for the owner to run, and merges nothing.
+  - The main checkout is on the target branch, with no changes to tracked files.
+    If not, the skill stops and reports.
+  - The feature branch has commits that are not on the target.
+    If not, the skill stops and reports.
+  - The feature worktree, when the branch has one, has no uncommitted or untracked files.
+    If it has, the skill stops, lists them, and reports.
+- **Feature worktree:** `git loom merge` refuses while the branch is checked out in a worktree.
+  So the skill removes the feature worktree before the merge, with a plain `git worktree remove` and no force option.
+  When the branch has no worktree, it skips the removal.
+- **Merge:** in a git-loom repository, it runs `git loom merge <branch>`; else it runs `git merge --no-ff --no-edit <branch>`.
+  So the merge always makes a merge commit, as `git loom merge` does, and never opens an editor.
+  It never runs a raw `git merge` into loom's integration branch.
+  A merge conflict stops the run, leaves the merge in progress, and the report says so.
+- **Gate:** it runs the profile's "Gate" on the merged result, before the push.
+  The line can list several commands.
+  The skill runs all of them in order, and a failure of any one is a failed gate.
+  A failed gate stops the run before the push.
+  The merge stays, and the owner keeps or undoes it.
+- **Push:** it shows the outgoing commits, and says which are not the feature's.
+  The merge commit that the skill makes counts with the feature's commits.
+  It stops and asks the owner when any other commit would go out.
+  If none do, or the owner answers "go ahead", the same run goes on.
+  It runs `git push <remote> <target>:<upstream branch>`, then the cleanup.
+  The remote and the branch come from the target's upstream.
+  It never uses a force option, also with git-loom, because `git loom push` pushes feature branches and opens pull requests.
+  A rejected push stops the run.
+- **Cleanup:** after the push, it deletes the local branch with `git branch -D`.
+  It does so only when the tip of the local branch is an ancestor of the target branch, checked after the push.
+  If it is not, the skill keeps the local branch, and the report says so.
+  It also deletes the remote branch, which has the same name, on the remote of the target's upstream, with no force option.
+  A branch that was never pushed counts as already gone.
+  When a branch is already gone, it skips that delete, and the report says so.
+- **Failure:** it stops at the first failed step, reports the exact state, and undoes nothing.
+  The owner decides.
+  After any failure past the worktree removal, the feature worktree stays removed, and the report says so.
+  The branch and its commits stay, so the owner can make the worktree again.
+- **Report:** the commits pushed and the branches and worktrees removed.
+  It also names each step that it skipped, and why.
+
 ## What stays with the coordinator and the owner
 
 - Anything outward-facing: a push, a pull request, an issue, a comment, a release, a deploy.
