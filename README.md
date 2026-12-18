@@ -740,6 +740,7 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   With plain git, the target is the profile's "Branches start from" branch, without the `origin/` prefix.
   In both modes, the upstream comes from `git config branch.<target>.remote` and `git config branch.<target>.merge`, without `refs/heads/`.
   The push and the remote delete use it.
+  A remote of `.` names a local branch, so it counts as a missing upstream.
   When the line is missing or unusable, this step asks the owner.
   A usable line names one branch, with or without the prefix, such as `main`, `master` or `origin/main`.
   A missing line, or one that names no branch, is not usable.
@@ -750,7 +751,7 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   - The target has an upstream.
     If not, the skill asks the owner for the remote and the branch to push to.
   - The "Merge" line does not hold a command in backticks, such as `gh pr merge <n> --rebase --delete-branch`.
-    A line that says the owner merges is fine.
+    A line that says the owner merges is fine, and so is a missing line.
     For a command, the skill stops and reports.
     It names the command for the owner to run, and merges nothing.
   - The main checkout is on the target branch, with no changes to tracked files.
@@ -779,6 +780,7 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   A commit is the feature's when the feature branch holds it, or when it is the merge commit of this run.
   It stops and asks the owner when any other commit would go out.
   If none do, or the owner answers "go ahead", the same run goes on.
+  If the owner declines, it pushes and deletes nothing, and the report says that the merge stays.
   It runs `git push <remote> <target>:<upstream branch>`, then the cleanup.
   The remote and the branch come from the target's upstream, or the owner's answer in the preflight.
   It never uses a force option, also with git-loom, because `git loom push` pushes feature branches and opens pull requests.
