@@ -90,6 +90,7 @@ Stages:
 2. **Input.**
    The session runs in the feature worktree when `git rev-parse --show-toplevel` equals the branch's path.
    Find that path in `git worktree list --porcelain`, on the entry with `branch refs/heads/<branch>`.
+   If the session runs there, stop and ask the owner to run the skill from the main checkout.
    List the candidates with `git for-each-ref refs/heads` and `git rev-list --count <target>..<branch>`.
    Show the branch and its commit count before the merge, as `<branch>: <n> commits`.
 3. **Preflight.**
@@ -113,21 +114,25 @@ Stages:
    Never use `git loom push`.
    It pushes feature branches and opens pull requests.
 8. **Cleanup.**
-   The spec's "Cleanup" bullet lists the cases.
-   This stage gives the commands, and the case to pick.
-   - Local tip: first run `git show-ref --verify --quiet refs/heads/<branch>`.
-     If it fails, the local branch is gone.
-     Else test `git merge-base --is-ancestor <branch> <target>`.
-   - Remote branch: run `git ls-remote --heads <remote> refs/heads/<branch>`.
+   The spec's "Cleanup" bullet has two per-branch rules.
+   This stage gives the commands, in this order.
+   - Local rule: run `git show-ref --verify --quiet refs/heads/<branch>`.
+     If it fails, the local branch is gone, and the remote branch stays.
+     Else test `git merge-base --is-ancestor refs/heads/<branch> <target>`.
+     If the tip passes, run `git branch -D <branch>`.
+     If it fails, both branches stay.
+   - Remote rule, only when the local tip passed:
+     run `git ls-remote --heads <remote> refs/heads/<branch>`.
      The full name matters, because a short name also matches `refs/heads/x/<branch>`.
-     No output means the branch is gone or was never pushed.
+     No output means the branch is gone or was never pushed, and nothing is deleted.
      Else run `git fetch <remote> refs/heads/<branch>`, and test `git merge-base --is-ancestor FETCH_HEAD <target>`.
      Test `FETCH_HEAD`, not the `ls-remote` tip, because the remote branch can move between the two calls.
      The fetch also makes a tip from another machine known locally.
-   - Pick the spec's case from the two results, and run its actions.
-   - Delete the local branch with `git branch -D <branch>`.
-   - Delete the remote branch with `git push <remote> --delete refs/heads/<branch>`.
+     If the tip passes, run `git push <remote> --delete refs/heads/<branch>`.
      The full name cannot match a tag of the same name.
+     If it fails, the remote branch stays.
+   - When the local tip did not pass, make no network call.
+     The remote branch stays anyway, so the report says "remote not checked".
 9. **Report.**
    Follow the spec's "Report" bullet.
 
@@ -212,6 +217,7 @@ Build a scratch project.
 It has a bare `origin`, a clone with `main`, and a profile at `.claude/agent-profile.md` with a "Gate" line.
 It also has a feature branch with two commits in a linked worktree.
 The feature branch is pushed to `origin`, because cases 7, 22 and 29 need a remote feature branch.
+A case that needs no remote feature branch deletes it first with `git push origin --delete <branch>`.
 Run it twice: once with plain git, and once with git-loom set up ("loom" below).
 
 Static cases:
@@ -275,17 +281,20 @@ Each case checks the report and the repository state.
     After "go ahead", the same run goes on to the push and the cleanup.
 19. **A rejected push** (`origin` moved) stops the run.
     No branch is deleted, and the report says so.
-20. **A branch never pushed, or already gone on the remote,** skips the remote delete, and the report says so.
+20. **A branch already gone on the remote** skips the remote delete, and the report says so.
+    Delete the remote feature branch with `git push origin --delete <branch>` before the run.
+    The local branch is deleted, and the report names the remote branch as gone.
     A second run: the local branch is gone before cleanup.
     Make it with a `pre-push` hook in the scratch repository that deletes the local branch.
     The skill skips the local delete, keeps the remote branch, and the report says both.
+    The report says "remote not checked".
 21. **No force option** appears in the push, the delete push and `git worktree remove` of a run.
     Check in the transcript.
     `git branch -D` is required by the spec, so the check skips it.
 22. **The ancestry check before both deletes.**
     A normal run cannot make a tip that is not an ancestor after the push.
     Make it with a `pre-push` hook in the scratch repository that adds a commit to the feature branch.
-    Both the local and the remote branch stay, and the report says so.
+    Both the local and the remote branch stay, and the report says "remote not checked".
     Also check that the skill text says that both branches stay when a check fails, and that the report says so.
 
 Hand runs, loom:
@@ -326,6 +335,9 @@ Hand runs, plain git, more:
 32. **The owner declines "go ahead" at the push stage.**
     Make an extra commit on the target that is not on `origin`, and answer no.
     Nothing is pushed or deleted, the merge stays, and the report says so.
+33. **The local tip passes and the branch was never pushed.**
+    Make the feature branch and do not push it.
+    Only the local branch is deleted, and the report says the remote branch was never pushed.
 
 ## Progress
 
@@ -354,7 +366,7 @@ Each step passes the gate: `claude plugin validate .`, `bash scripts/test-progre
    `README.md`: Part B.
    `skills/feature/SKILL.md`: Part C.
    Version 0.9.0.
-   Tests: static cases 1 to 6, then hand runs 7 to 32 in a scratch project.
+   Tests: static cases 1 to 6, then hand runs 7 to 33 in a scratch project.
 2. **Docs.**
    For the documentation agent.
    Check that `README.md` matches the skill.
