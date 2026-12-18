@@ -54,10 +54,20 @@ Follow `skills/progress-log/SKILL.md` and `skills/progress-chart/SKILL.md`.
 The front matter has `name: land`, a one-sentence `description` that ends with "Run it as /spec-flow:land [branch].", and `disable-model-invocation: true`.
 The argument is `$ARGUMENTS`.
 
-The rules are in the "Land skill" section of `README.md`.
-This part holds the "how": the commands per stage, and the facts that the spec does not give.
-The body has two rules and nine numbered stages, in the order of the spec's "Order" bullet.
-It states each rule in a short imperative line, and does not copy the spec's reasons.
+The skill runs in other projects, where this plugin's `README.md` is not in the working tree.
+So `SKILL.md` states each rule itself, as a short imperative.
+It never cites the README or "the spec".
+The "Land skill" section of `README.md` is the source for the builder, not for the skill's reader.
+The builder writes these rules into `SKILL.md`:
+
+- the preflight list, in the order of stage 3;
+- the two cleanup rules, with "remote not checked" and "gone or never pushed";
+- the ask before a push that sends other commits;
+- the Failure and Report rules.
+
+This part holds the "how": the commands per stage, and the rules that `SKILL.md` must state.
+The body has two rules and nine numbered stages, in the order of the README's "Order" bullet.
+It does not copy the README's reasons.
 The `description` loads in every project, so keep it to one sentence.
 
 The body holds no project fact.
@@ -69,12 +79,15 @@ Read the profile at `.claude/agent-profile.md` in that folder, not at `git rev-p
 The profile is untracked, so a linked worktree does not have it.
 `skills/progress-log/SKILL.md` uses `git rev-parse --show-toplevel`, and `land` must not copy that.
 Every git command and the Gate run from the main checkout.
-Two commands also name the feature worktree's path: `git worktree remove <path>` and `git -C <worktree> ls-files`.
+Three commands also name the feature worktree's path: `git worktree remove <path>`, `git -C <worktree> status --porcelain` and `git -C <worktree> ls-files`.
 They run from the main checkout too.
 The skill never switches the main checkout.
 
 Rule **Failure.**
-Follow the spec's "Failure" and "Report" bullets.
+Write this into `SKILL.md`:
+stop at the first failed step, report the exact state, and undo nothing.
+After any failure past the worktree removal, the report says that the worktree stays removed and that the branch and its commits stay.
+The owner decides what to do next.
 
 Stages:
 
@@ -87,57 +100,95 @@ Stages:
    It agrees with the README's `graph.upstream.label` for git-loom, and with `@{upstream}` for plain git.
    The skill does not read those two.
    A remote of `.` names a local branch, so there is no upstream to push to.
-   Then the spec's "the target has an upstream" check fails, and the skill asks.
-   A missing or unusable line makes the skill ask the owner.
+   Preflight then fails its upstream check, and the skill asks.
+   A missing or unusable "Branches start from" line makes the skill ask the owner.
 2. **Input.**
-   The session runs in the feature worktree when `git rev-parse --show-toplevel` equals the branch's path.
-   Find that path in `git worktree list --porcelain`, on the entry with `branch refs/heads/<branch>`.
-   If the session runs there, stop and ask the owner to run the skill from the main checkout.
-   List the candidates with `git for-each-ref refs/heads` and `git rev-list --count <target>..<branch>`.
-   Show the branch and its commit count before the merge, as `<branch>: <n> commits`.
+   The order matters, and nothing changes before the last step:
+   - With an argument, take it as the branch.
+     If it names no local branch, or names the target, stop and report.
+   - With no argument, list the candidates with `git for-each-ref refs/heads` and `git rev-list --count <target>..<branch>`.
+     List only branches with commits not on the target, and ask the owner to pick one.
+     If there are none, report "nothing to land" and stop.
+   - Find the picked branch's worktree path in `git worktree list --porcelain`, on the entry with `branch refs/heads/<branch>`.
+   - Compare `git rev-parse --show-toplevel` with that path.
+     If they are equal, the session runs in the feature worktree.
+     Stop and ask the owner to run the skill from the main checkout.
+   - Show the branch and its commit count before the merge, as `<branch>: <n> commits`.
 3. **Preflight.**
-   Check the facts in the spec's "Preflight" bullet, in that order.
-   The upstream check uses the config values of stage 1.
-   For ignored files, list them with `git -C <worktree> ls-files -oi --exclude-standard --directory`.
-   It prints top-level paths, such as `.env` and `target/`.
+   Write the facts into `SKILL.md` in this order.
+   Check all of them before any change.
+   A failed check stops the run, or asks the owner, as each line says.
+   - The profile has a "Gate" line.
+     If not, ask the owner.
+   - The target has an upstream.
+     If not, ask the owner for the remote and the branch to push to, and use the answer.
+   - The "Merge" line holds no command in backticks.
+     A line that says the owner merges is fine.
+     For a command, stop, name the command for the owner to run, and merge nothing.
+   - The main checkout is on the target, with no changes to tracked files.
+     Check with `git status --porcelain --untracked-files=no`.
+     If not, stop and report.
+   - The feature branch has commits that are not on the target.
+     If not, stop and report.
+   - The feature worktree, if any, has no uncommitted or untracked files.
+     Check with `git -C <worktree> status --porcelain`.
+     If it has, stop and list them.
+   - The feature worktree, if any, has no ignored files.
+     List them with `git -C <worktree> ls-files -oi --exclude-standard --directory`.
+     It prints top-level paths, such as `.env` and `target/`.
+     If it prints any, list them, say that the removal deletes them, and ask the owner before any change.
+     Only "go ahead" lets the run continue.
 4. **Feature worktree.**
-   Run `git worktree remove <path>` with no force option.
+   Run `git worktree remove <path>` with no force option, only when the branch has a worktree.
 5. **Merge.**
    With git-loom, run `git loom merge <branch>`.
    Else run `git merge --no-ff --no-edit <branch>`.
+   Never run a raw `git merge` into loom's integration branch.
+   A conflict stops the run and leaves the merge in progress.
 6. **Gate.**
    Run each command of the "Gate" line in order from the main checkout.
+   A failure of any one stops the run before the push, and the merge stays.
 7. **Push.**
    Run `git fetch <remote>`.
    Show the outgoing commits with `git log <remote>/<upstream branch>..<target>`.
-   Mark those that are not the feature's.
+   Mark those that are not the feature's commits.
+   The merge commit counts as the feature's.
+   When any other commit would go out, stop and ask the owner.
+   Continue only on "go ahead".
    Run `git push <remote> <target>:refs/heads/<upstream branch>`, with the remote and branch from stage 1.
    The full destination name cannot match a tag of the same name.
+   Never use a force option.
    Do not split `origin/main` at the first `/`, because a remote name can hold a slash.
    Never use `git loom push`.
    It pushes feature branches and opens pull requests.
+   A rejected push stops the run.
 8. **Cleanup.**
-   The spec's "Cleanup" bullet has two per-branch rules.
-   This stage gives the commands, in this order.
+   Write two per-branch rules into `SKILL.md`.
+   The commands follow, in this order.
+   A tip passes when it is an ancestor of the target.
    - Local rule: run `git show-ref --verify --quiet refs/heads/<branch>`.
      If the branch exists, test `git merge-base --is-ancestor refs/heads/<branch> refs/heads/<target>`.
      If the tip passes, run `git branch -D <branch>`.
      If the branch is missing or the tip fails, the local branch stays.
-     Then the spec says to make no remote call and to report "remote not checked".
+     Then make no remote call, and report "remote not checked".
      The remote branch stays in both cases.
    - Remote rule, only when the local tip passed:
      run `git ls-remote --heads <remote> refs/heads/<branch>`.
      The full name matters, because a short name also matches `refs/heads/x/<branch>`.
      No output means the branch is gone or was never pushed.
-     The skill cannot tell them apart, and nothing is deleted.
+     The skill cannot tell them apart, so the report says "gone or never pushed", and nothing is deleted.
      Else run `git fetch <remote> refs/heads/<branch>`, and test `git merge-base --is-ancestor FETCH_HEAD refs/heads/<target>`.
      Test `FETCH_HEAD`, not the `ls-remote` tip, because the remote branch can move between the two calls.
      The fetch also makes a tip from another machine known locally.
+     The remote branch can hold commits that the local branch lacks, so its tip needs its own check.
      If the tip passes, run `git push <remote> --delete refs/heads/<branch>`.
      The full name cannot match a tag of the same name.
      If it fails, the remote branch stays.
 9. **Report.**
-   Follow the spec's "Report" bullet.
+   Write this into `SKILL.md`:
+   list the commits pushed, and the branches and worktrees removed.
+   Name each step that was skipped, and why.
+   Say what was deleted, what stayed, and why.
 
 ### Part B: the README
 
@@ -238,9 +289,10 @@ Static cases:
    They are `git loom push`, `git push --force`, `git push -f` and a `+<ref>` refspec.
    Check with `grep`, and read each hit.
    Rules: it reads project facts from the profile; the push is plain, with no force.
-4. The skill has the nine stages in the spec's order, and the two rules.
+4. The skill has the nine stages in the README's order, and the two rules.
 5. `README.md` matches: the top sentence, the table row, the paragraph, the "What stays" bullets, and no **Not built** in "Land skill".
 6. `skills/feature/SKILL.md` keeps lines 121 and 122 and adds the one line.
+   Case 34 is also a static case, listed with the last cases.
 
 Hand runs, plain git.
 Each case checks the report and the repository state.
@@ -257,7 +309,9 @@ Each case checks the report and the repository state.
 9. **No argument, no such branch.**
    It reports "nothing to land" and stops.
 10. **Session in the feature worktree.**
-    With and without an argument, it stops and asks for the main checkout.
+    With an argument, it stops and asks for the main checkout.
+    With no argument, the owner picks the branch first, and then it stops and asks for the main checkout.
+    In both runs nothing has changed.
 11. **Bad argument.**
     A name that is no local branch, and the target's own name: it stops and reports, and changes nothing.
 12. **Target from the profile.**
@@ -295,7 +349,7 @@ Each case checks the report and the repository state.
     The report says "remote not checked".
 21. **No force option** appears in the push, the delete push and `git worktree remove` of a run.
     Check in the transcript.
-    `git branch -D` is required by the spec, so the check skips it.
+    `git branch -D` is required by the README, so the check skips it.
 22. **The ancestry check before both deletes.**
     A normal run cannot make a tip that is not an ancestor after the push.
     Make it with a `pre-push` hook in the scratch repository that adds a commit to the feature branch.
@@ -330,7 +384,7 @@ Hand runs, plain git, more:
     Check the working folder of each command in the transcript.
     The feature worktree has no profile, and the main checkout has it.
     The skill reads the profile from the main checkout, and the run works.
-    The two commands that name the feature worktree's path still run from the main checkout.
+    The three commands that name the feature worktree's path still run from the main checkout.
 29. **The remote branch has a commit that the local branch lacks.**
     Push an extra commit to the remote feature branch from a second clone, before the run.
     The local tip is an ancestor, the remote tip is not.
@@ -345,6 +399,21 @@ Hand runs, plain git, more:
 33. **The local tip passes and the branch was never pushed.**
     Make the feature branch and do not push it.
     Only the local branch is deleted, and the report says "gone or never pushed" for the remote branch.
+
+Static case, listed last:
+
+34. **`SKILL.md` is self-contained.**
+    Run `grep -iwn 'README\|spec' skills/land/SKILL.md`, and drop hits that are only `spec-flow` names.
+    It finds neither word.
+    Also check that the file states each rule from Part A.
+    They are the preflight list, the two cleanup rules, the two report phrases, the ask before a push, and the Failure and Report rules.
+
+Hand run, plain git, listed last:
+
+35. **The owner answers the upstream question.**
+    Remove the target's upstream.
+    The skill asks for the remote and the branch.
+    After the owner gives them, the run goes on, and it pushes to that remote and branch.
 
 ## Progress
 
@@ -373,7 +442,7 @@ Each step passes the gate: `claude plugin validate .`, `bash scripts/test-progre
    `README.md`: Part B.
    `skills/feature/SKILL.md`: Part C.
    Version 0.9.0.
-   Tests: static cases 1 to 6, then hand runs 7 to 33 in a scratch project.
+   Tests: static cases 1 to 6 and 34, then hand runs 7 to 33 and 35 in a scratch project.
 2. **Docs.**
    For the documentation agent.
    Check that `README.md` matches the skill.
