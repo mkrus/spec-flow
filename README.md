@@ -7,6 +7,7 @@ A strict review runs on every commit.
 The main session is the coordinator.
 Nine subagents do the work, and each one reports back to the coordinator.
 Only the coordinator asks the owner questions, pushes, opens pull requests or merges.
+The one exception is the owner's typed `/spec-flow:land`, which merges and pushes.
 
 ## What it contains
 
@@ -30,6 +31,7 @@ Only the coordinator asks the owner questions, pushes, opens pull requests or me
 | Script | `progress-chart` | Builds the Mermaid gantt chart of a run from the progress log, with a summary of its busy time. The `documentation` agent runs it. |
 | Script | `progress-chart-html` | Writes the HTML progress page of a run from the progress log. The `progress-chart` skill and the `documentation` agent run it. |
 | Skill | `progress-chart` | Makes the HTML progress page of the last feature run on demand, and opens it. |
+| Skill | `land` | Merges one finished feature branch into the target, checks the result, pushes it, and removes the branch. The owner runs it. |
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
 
@@ -53,6 +55,8 @@ A missing line, or a missing profile, means off, and is not a gap for an agent t
 The `specification`, `planning` and `documentation` agents stop without a profile, because they cannot know where the docs live.
 The other agents fall back to `CLAUDE.md` or `AGENTS.md`, with generic checks only.
 The `step-back` and `repeated-code-review-and-fix` skills need no profile; the review loop runs the profile's fast tier when there is one.
+The `land` skill reads the "Gate", "Merge" and "Branches start from" lines.
+A missing fact makes it ask the owner, so with no profile it asks for each fact.
 
 The profile names sections of the project's rules file instead of copying them.
 A rule that is in two places drifts.
@@ -82,6 +86,10 @@ A full request moves through the stages in this order:
 4. Planning turns the spec change and the chosen design into a milestone, and the coordinator puts it to the owner.
 5. Coding builds each task.
 6. Documentation brings the descriptions up to date at the end of the milestone.
+
+After the owner approves a built branch, the owner runs `/spec-flow:land`.
+It does the merge, the gate, the push and the cleanup.
+The chart does not show it, because it is a skill that the owner starts, not an agent.
 
 UI design comes after the spec review and before planning.
 The designs need settled rules, and the plan needs a settled design.
@@ -695,7 +703,6 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 
 ## Land skill
 
-**Not built.**
 The `land` skill merges one finished feature branch into the target branch.
 It checks the merged result, pushes it, and removes the branch.
 The owner runs it as `/spec-flow:land [branch]`.
@@ -718,9 +725,11 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
 - **Order:** target, input, preflight, feature worktree removal, merge, gate, push, cleanup, report.
 - **Main checkout:** it is the first entry of `git worktree list`.
   The Gate and every git command run there, also when the session runs in a linked worktree that is not the feature worktree.
+  The one exception is the check of the session's folder against the feature worktree, which runs in the session's own folder.
   The skill never switches it.
 - **Input:** the argument is the branch name.
   With no argument, it lists the local branches that have commits not on the target, and asks which one to land.
+  It asks even when only one branch qualifies.
   If no branch has such commits, it reports that there is nothing to land, and stops.
   When the session runs in the feature worktree, it stops and asks the owner to run it from the main checkout.
   When the argument names no local branch, or names the target itself, it stops and reports.
@@ -728,9 +737,9 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
 - **Target branch:** the skill finds it first, because the input step needs it.
   A repository uses git-loom when `git loom status` succeeds in the main checkout.
   With git-loom, the target is loom's integration branch, the `graph.integration_branch` field of `git loom status --agent`.
-  Its upstream is `graph.upstream.label`, which the push and the remote delete use.
   With plain git, the target is the profile's "Branches start from" branch, without the `origin/` prefix.
-  Its upstream is the target's `@{upstream}`.
+  In both modes, the upstream comes from `git config branch.<target>.remote` and `git config branch.<target>.merge`, without `refs/heads/`.
+  The push and the remote delete use it.
   When the line is missing or unusable, this step asks the owner.
   A usable line names one branch, with or without the prefix, such as `main`, `master` or `origin/main`.
   A missing line, or one that names no branch, is not usable.
@@ -767,10 +776,11 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   The merge stays, and the owner keeps or undoes it.
 - **Push:** it shows the outgoing commits, and says which are not the feature's.
   The merge commit that the skill makes counts with the feature's commits.
+  A commit is the feature's when the feature branch holds it, or when it is the merge commit of this run.
   It stops and asks the owner when any other commit would go out.
   If none do, or the owner answers "go ahead", the same run goes on.
   It runs `git push <remote> <target>:<upstream branch>`, then the cleanup.
-  The remote and the branch come from the target's upstream.
+  The remote and the branch come from the target's upstream, or the owner's answer in the preflight.
   It never uses a force option, also with git-loom, because `git loom push` pushes feature branches and opens pull requests.
   A rejected push stops the run.
 - **Cleanup:** after the push, the skill checks the local tip, and then the remote tip.
@@ -799,7 +809,9 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
 
 - Anything outward-facing: a push, a pull request, an issue, a comment, a release, a deploy.
   The coordinator asks the owner first, unless the owner has approved that kind of action for the work.
+  The one exception is the push that the owner's typed `/spec-flow:land` makes.
 - A merge.
+  The one exception is the merge that the owner's typed `/spec-flow:land` makes.
 - History rewrites in the main checkout.
   Subagents work in worktrees with plain `git`.
 - A decision between options.

@@ -120,6 +120,7 @@ Create no new task.
    Then merge as the "Merge" line in the profile's "Git" says.
    Leave the merge to the owner if that line is missing or says that the owner merges.
    Also leave it to the owner if the "Pull requests" line says "none".
+   The owner can run `/spec-flow:land <branch>` to merge, push and clean up.
 
 ## Small work
 
