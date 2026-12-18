@@ -773,15 +773,15 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   The remote and the branch come from the target's upstream.
   It never uses a force option, also with git-loom, because `git loom push` pushes feature branches and opens pull requests.
   A rejected push stops the run.
-- **Cleanup:** after the push, it deletes the local branch with `git branch -D`.
-  It does so only when the tip of the local branch is an ancestor of the target branch, checked after the push.
-  If it is not, the skill keeps both the local and the remote branch, and the report says so.
-  Under the same check, it also deletes the remote branch, which has the same name, on the remote of the target's upstream, with no force option.
-  The remote branch can hold commits that the local branch lacks, for example from a push on another machine.
-  So it deletes the remote branch only when the tip of the remote branch is also an ancestor of the target.
-  Otherwise it keeps the remote branch, and the report says so.
-  A branch that was never pushed counts as already gone.
-  When a branch is already gone, it skips that delete, and the report says so.
+- **Cleanup:** the checks run after the push.
+  A tip passes when it is an ancestor of the target.
+  - The local branch is already gone: the skill skips the local delete and keeps the remote branch, and the report says both.
+  - The local tip fails: the skill keeps both branches, and the report says so.
+  - The local tip passes and the remote tip fails: the skill deletes the local branch and keeps the remote branch, and the report says so.
+    The remote branch can hold commits that the local branch lacks, for example from a push on another machine.
+  - Both tips pass: the skill deletes the local branch with `git branch -D`.
+    It also deletes the remote branch of the same name, on the remote of the target's upstream, with no force option.
+  - The remote branch is gone or was never pushed: the skill skips the remote delete, and the report says so.
 - **Failure:** it stops at the first failed step, reports the exact state, and undoes nothing.
   The owner decides.
   After any failure past the worktree removal, the feature worktree stays removed, and the report says so.
