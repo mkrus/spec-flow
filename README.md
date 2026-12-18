@@ -750,6 +750,9 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
     If not, the skill stops and reports.
   - The feature worktree, when the branch has one, has no uncommitted or untracked files.
     If it has, the skill stops, lists them, and reports.
+  - The feature worktree, when the branch has one, has no ignored files, because the removal deletes them.
+    If it has, the skill lists their top-level paths, such as `.env` or `target/`, and asks the owner.
+    When the owner answers "go ahead", the run goes on.
 - **Feature worktree:** `git loom merge` refuses while the branch is checked out in a worktree.
   So the skill removes the feature worktree before the merge, with a plain `git worktree remove` and no force option.
   When the branch has no worktree, it skips the removal.
