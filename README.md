@@ -777,6 +777,9 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   It does so only when the tip of the local branch is an ancestor of the target branch, checked after the push.
   If it is not, the skill keeps both the local and the remote branch, and the report says so.
   Under the same check, it also deletes the remote branch, which has the same name, on the remote of the target's upstream, with no force option.
+  The remote branch can hold commits that the local branch lacks, for example from a push on another machine.
+  So it deletes the remote branch only when the tip of the remote branch is also an ancestor of the target.
+  Otherwise it keeps the remote branch, and the report says so.
   A branch that was never pushed counts as already gone.
   When a branch is already gone, it skips that delete, and the report says so.
 - **Failure:** it stops at the first failed step, reports the exact state, and undoes nothing.
