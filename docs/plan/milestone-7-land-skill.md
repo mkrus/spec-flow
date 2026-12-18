@@ -83,7 +83,9 @@ Stages:
    Then read the last stdout line of `git loom status --agent` as JSON, and take `graph.integration_branch`.
    With plain git, take the profile's "Branches start from" branch without `origin/`.
    The upstream, in both modes, is `git config branch.<target>.remote` and `git config branch.<target>.merge` without `refs/heads/`.
-   These agree with `graph.upstream.label` and `@{upstream}`, which the skill does not read.
+   One source for both modes is on purpose.
+   It agrees with the README's `graph.upstream.label` for git-loom, and with `@{upstream}` for plain git.
+   The skill does not read those two.
    A remote of `.` names a local branch, so there is no upstream to push to.
    Then the spec's "the target has an upstream" check fails, and the skill asks.
    A missing or unusable line makes the skill ask the owner.
@@ -109,7 +111,8 @@ Stages:
    Run `git fetch <remote>`.
    Show the outgoing commits with `git log <remote>/<upstream branch>..<target>`.
    Mark those that are not the feature's.
-   Run `git push <remote> <target>:<upstream branch>`, with the remote and branch from stage 1.
+   Run `git push <remote> <target>:refs/heads/<upstream branch>`, with the remote and branch from stage 1.
+   The full destination name cannot match a tag of the same name.
    Do not split `origin/main` at the first `/`, because a remote name can hold a slash.
    Never use `git loom push`.
    It pushes feature branches and opens pull requests.
@@ -117,22 +120,22 @@ Stages:
    The spec's "Cleanup" bullet has two per-branch rules.
    This stage gives the commands, in this order.
    - Local rule: run `git show-ref --verify --quiet refs/heads/<branch>`.
-     If it fails, the local branch is gone, and the remote branch stays.
-     Else test `git merge-base --is-ancestor refs/heads/<branch> <target>`.
+     If the branch exists, test `git merge-base --is-ancestor refs/heads/<branch> refs/heads/<target>`.
      If the tip passes, run `git branch -D <branch>`.
-     If it fails, both branches stay.
+     If the branch is missing or the tip fails, the local branch stays.
+     Then the spec says to make no remote call and to report "remote not checked".
+     The remote branch stays in both cases.
    - Remote rule, only when the local tip passed:
      run `git ls-remote --heads <remote> refs/heads/<branch>`.
      The full name matters, because a short name also matches `refs/heads/x/<branch>`.
-     No output means the branch is gone or was never pushed, and nothing is deleted.
-     Else run `git fetch <remote> refs/heads/<branch>`, and test `git merge-base --is-ancestor FETCH_HEAD <target>`.
+     No output means the branch is gone or was never pushed.
+     The skill cannot tell them apart, and nothing is deleted.
+     Else run `git fetch <remote> refs/heads/<branch>`, and test `git merge-base --is-ancestor FETCH_HEAD refs/heads/<target>`.
      Test `FETCH_HEAD`, not the `ls-remote` tip, because the remote branch can move between the two calls.
      The fetch also makes a tip from another machine known locally.
      If the tip passes, run `git push <remote> --delete refs/heads/<branch>`.
      The full name cannot match a tag of the same name.
      If it fails, the remote branch stays.
-   - When the local tip did not pass, make no network call.
-     The remote branch stays anyway, so the report says "remote not checked".
 9. **Report.**
    Follow the spec's "Report" bullet.
 
@@ -216,8 +219,10 @@ The profile's "Done means" asks for a run of the changed skill in a test project
 Build a scratch project.
 It has a bare `origin`, a clone with `main`, and a profile at `.claude/agent-profile.md` with a "Gate" line.
 It also has a feature branch with two commits in a linked worktree.
-The feature branch is pushed to `origin`, because cases 7, 22 and 29 need a remote feature branch.
-A case that needs no remote feature branch deletes it first with `git push origin --delete <branch>`.
+The feature branch is pushed to `origin`.
+Every case has the remote feature branch, except case 20 (first run) and case 33.
+Case 20 deletes it first with `git push origin --delete <branch>`.
+The first run of case 20 deletes the local feature branch, so its second run needs a fresh scratch setup with the remote branch present.
 Run it twice: once with plain git, and once with git-loom set up ("loom" below).
 
 Static cases:
@@ -281,10 +286,10 @@ Each case checks the report and the repository state.
     After "go ahead", the same run goes on to the push and the cleanup.
 19. **A rejected push** (`origin` moved) stops the run.
     No branch is deleted, and the report says so.
-20. **A branch already gone on the remote** skips the remote delete, and the report says so.
+20. **A branch already gone on the remote** skips the remote delete.
     Delete the remote feature branch with `git push origin --delete <branch>` before the run.
-    The local branch is deleted, and the report names the remote branch as gone.
-    A second run: the local branch is gone before cleanup.
+    The local branch is deleted, and the report says "gone or never pushed" for the remote branch.
+    A second run, in a fresh scratch setup with the remote branch present: the local branch is gone before cleanup.
     Make it with a `pre-push` hook in the scratch repository that deletes the local branch.
     The skill skips the local delete, keeps the remote branch, and the report says both.
     The report says "remote not checked".
@@ -295,7 +300,9 @@ Each case checks the report and the repository state.
     A normal run cannot make a tip that is not an ancestor after the push.
     Make it with a `pre-push` hook in the scratch repository that adds a commit to the feature branch.
     Both the local and the remote branch stay, and the report says "remote not checked".
-    Also check that the skill text says that both branches stay when a check fails, and that the report says so.
+    Also check the skill text.
+    It keeps both branches when the local check fails.
+    When only the remote check fails, it deletes the local branch and keeps the remote branch, as case 29 shows.
 
 Hand runs, loom:
 
@@ -337,7 +344,7 @@ Hand runs, plain git, more:
     Nothing is pushed or deleted, the merge stays, and the report says so.
 33. **The local tip passes and the branch was never pushed.**
     Make the feature branch and do not push it.
-    Only the local branch is deleted, and the report says the remote branch was never pushed.
+    Only the local branch is deleted, and the report says "gone or never pushed" for the remote branch.
 
 ## Progress
 
@@ -397,6 +404,10 @@ Step 1 is one skill with one set of README edits, so it has no independent part.
   Checked in a scratch git-loom repository: after `git loom merge`, a plain `git push origin main:main` pushed the integration branch.
   `git loom status --agent` then still said "ok", with `graph.upstream.commits_ahead` at 0.
   Case 23 stays as the build-time check.
+- **A window before the remote delete.**
+  The remote branch can move between the fetch and `git push <remote> --delete`.
+  The owner decided on no force option, so the delete has no lease.
+  The plan accepts this risk, and the window is short.
 - **Size.**
   The spec section is long, and a skill that copies it costs tokens on each run.
   The plan asks for short steps, and the README keeps the reasons.
