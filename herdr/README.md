@@ -75,9 +75,9 @@ It does not show tokens, cost or a gantt chart.
    Run it again to update.
    It needs `rsync`, and it honors `HERDR_APP_HOME` if you moved Herdr's folder.
 2. Turn on spec-flow's progress log.
-   The panel reads it from `~/.claude/plugins/data/spec-flow-spec-flow/progress/`.
+   The panel reads it from `plugins/data/spec-flow-spec-flow/progress/` in each Claude config folder.
+   The config folders are `~/.claude`, each `~/.claude-*` folder, and `CLAUDE_CONFIG_DIR` if Herdr's environment sets it.
    If `CLAUDE_CODE_PLUGIN_CACHE_DIR` is set, the folder is under that root instead.
-   To find a session, the panel also follows `CLAUDE_CONFIG_DIR`.
    The log is off by default.
    In a project, run `/spec-flow:progress-log on`.
    That sets the line `- Progress log: on` in the project's `.claude/agent-profile.md`.
