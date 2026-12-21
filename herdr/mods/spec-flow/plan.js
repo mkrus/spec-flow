@@ -1,7 +1,7 @@
 // When the panel loads again. Pure: no herdr import, and refresh.js runs the actions.
 // `step(state, event)` gives `{ s, acts }`. An event always carries `now` and `visible`.
 //
-// Events: `tick` { first, key, sig, local, remote }, `loaded` { run, ok, dir, warn },
+// Events: `tick` { first, key, sig, local, remote }, `loaded` { run, ok, dir, poll, warn },
 // `watch` { id, paths, failed }, `burst` and `rearm`.
 // Actions: `load` { run, fresh }, `show` { ok }, `arm` { dir, id }, `cancel`, `after` { ms, event }.
 
@@ -84,8 +84,12 @@ export function step(prev, e) {
         s.due = e.now + POLL_MS;
         break;
       }
-      s.due = s.remote || e.warn || (s.local && !e.dir) ? e.now + POLL_MS : Infinity;
+      s.due = s.remote || e.warn || e.poll || (s.local && !e.dir) ? e.now + POLL_MS : Infinity;
       if (s.local && e.dir) {
+        if (s.watchId !== null && s.dir !== e.dir) {
+          s.watchId = null;
+          acts.push({ do: "cancel" });
+        }
         s.dir = e.dir;
         if (s.watchId === null && !s.waiting) arm(s, acts, e.visible);
       } else if (s.watchId !== null) {

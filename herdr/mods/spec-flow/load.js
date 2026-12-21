@@ -13,8 +13,9 @@ async function inBatches(list, fn) {
 }
 
 // `source` is a Source and `targets` come from agents.js `targets()`.
-// It gives `{ view, dir, warn }`: a settled view, or `sessions` with an item for each kept candidate, newest first,
-// the local progress folder, or null when it is missing or no agent is local,
+// It gives `{ view, dir, poll, warn }`: a settled view, or `sessions` with an item for each kept candidate, newest first,
+// the local progress folder to watch, or null when it is missing or no agent is local,
+// `poll`, true when that one folder does not cover every local log the view needs,
 // and `warn`, true when a probe call failed and the folder match stood in.
 // It throws when the listing or a read fails.
 export async function load(cx, source, targets) {
@@ -33,24 +34,36 @@ export async function load(cx, source, targets) {
   const candidates = findCandidates(targets, probes, listings);
   const built = new Map();
   await inBatches(readable(candidates), async (c) => {
-    const text = await source.log(cx, local(c.machine), c.dir, c.entry);
+    const text = await source.log(cx, local(c.machine), c.entry);
     if (text === null) throw new Error("A listed log could not be read");
-    built.set(c.id, source.model(local(c.machine), c.entry.file, text, c.live, () => buildModel(text, c.live)));
+    built.set(c.id, source.model(local(c.machine), c.entry.path, text, c.live, () => buildModel(text, c.live)));
   });
 
   const kept = keep(candidates, (c) => built.get(c.id)).sort(byNewest);
   const exists = [...listings.values()].some((l) => l.exists);
-  const dir = listings.get("")?.dir ?? null;
+  const { dir, poll } = watched(targets, probes, kept, listings.get(""));
   const shown = kept.length === 0 ? [null] : kept;
   const where = shown.map((c) => profileFolder({ shown: c, targets, probes }));
   const folders = new Map(where.filter(Boolean).map((w) => [`${w.machine ?? ""}|${w.folder}`, w]));
   const ons = new Map();
   await inBatches([...folders], async ([at, w]) => ons.set(at, profileOn(await source.profile(cx, local(w.machine), w.folder))));
   const onAt = (i) => (where[i] ? ons.get(`${where[i].machine ?? ""}|${where[i].folder}`) : profileOn(null));
-  if (kept.length === 0) return { view: decide({ candidates, shown: null, model: null, exists, on: onAt(0) }), dir, warn };
+  if (kept.length === 0) return { view: decide({ candidates, shown: null, model: null, exists, on: onAt(0) }), dir, poll, warn };
   const items = kept.map((c, i) => {
     const model = built.get(c.id) ?? null;
     return { id: c.id, c, subject: model?.pickerSubject ?? null, view: decide({ candidates, shown: c, model, exists, on: onAt(i) }) };
   });
-  return { view: { kind: "sessions", items }, dir, warn };
+  return { view: { kind: "sessions", items }, dir, poll, warn };
+}
+
+// The local progress folder to watch: a probed agent's folder first, else the folder of the newest kept log,
+// else the first folder listed. Null when that folder does not exist.
+// `poll` is true when the local agents or kept logs span more than one folder, or when nothing ties the view to one folder.
+export function watched(targets, probes, kept, listing) {
+  const listed = listing?.dirs ?? [];
+  const probed = targets.filter((t) => !t.machine).map((t) => probes.get(t.key)?.progress).filter(Boolean);
+  const logs = kept.filter((c) => !c.machine).map((c) => c.entry.dir);
+  const needed = [...new Set([...probed, ...logs])];
+  if (needed.length === 0) return { dir: listed[0] ?? null, poll: listed.length > 1 };
+  return { dir: listed.includes(needed[0]) ? needed[0] : null, poll: needed.length > 1 };
 }
