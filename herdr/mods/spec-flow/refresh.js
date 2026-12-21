@@ -9,7 +9,7 @@ const CHECK_MS = 500;
 //   snapshot()             -> { tab, key, taken, sig } or null when the panel follows no Claude agent
 //   clear()                -> drop the view
 //   begin(snap)            -> a new view key starts to load
-//   load(cx, snap)         -> { view, dir, warn }, or throws
+//   load(cx, snap)         -> { view, dir, poll, warn }, or throws
 //   show(cx, result)       -> `result` is { ok, loaded, snap }
 export class Refresh {
   constructor(host) {
@@ -67,7 +67,7 @@ export class Refresh {
       } catch {
         result = { ok: false, loaded: null, snap };
       }
-      this.dispatch(cx, { type: "loaded", run: act.run, ok: result.ok, dir: result.loaded?.dir ?? null, warn: Boolean(result.loaded?.warn) }, result);
+      this.dispatch(cx, { type: "loaded", run: act.run, ok: result.ok, dir: result.loaded?.dir ?? null, poll: Boolean(result.loaded?.poll), warn: Boolean(result.loaded?.warn) }, result);
     });
   }
 

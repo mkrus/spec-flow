@@ -11,58 +11,102 @@ const US = "\x1f";
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-// For each pid, a record header and the session file's text: `RS pid US <json>`.
+// Shell functions for both scripts. `configs` prints each config folder once, by real path:
+// `$CLAUDE_CONFIG_DIR` as Herdr's environment sees it, `~/.claude`, then each `~/.claude-*`.
+// `progress` prints the progress folder of a config folder.
+const FUNCTIONS = [
+  "configs() {",
+  "  seen=",
+  '  for d in ${CLAUDE_CONFIG_DIR:+"$CLAUDE_CONFIG_DIR"} "$HOME/.claude" "$HOME"/.claude-*; do',
+  '    d=$(cd "$d" 2>/dev/null && pwd -P) || continue',
+  '    case "$seen" in *"|$d|"*) continue ;; esac',
+  '    seen="$seen|$d|"',
+  '    printf "%s\\n" "$d"',
+  "  done",
+  "}",
+  'progress() { printf "%s" "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$1/plugins}/data/spec-flow-spec-flow/progress"; }',
+];
+
+// For each pid with a session file: `RS pid US progress-folder US <json>`.
+// The session file comes from the first config folder that has one, and the progress folder is that folder's.
 export const PROBE = [
+  ...FUNCTIONS,
+  "all=$(configs)",
   'for pid in "$@"; do',
   "  case $pid in ''|*[!0-9]*) continue ;; esac",
-  '  printf "\\036%s\\037" "$pid"',
-  '  cat "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sessions/$pid.json" 2>/dev/null',
+  "  found=",
+  "  while IFS= read -r c; do",
+  '    [ -n "$c" ] && [ -f "$c/sessions/$pid.json" ] && { found=$c; break; }',
+  "  done <<EOF",
+  "$all",
+  "EOF",
+  '  [ -n "$found" ] || continue',
+  '  p=$(progress "$found")',
+  '  real=$(cd "$p" 2>/dev/null && pwd -P) && p=$real',
+  '  printf "\\036%s\\037%s\\037" "$pid" "$p"',
+  '  cat "$found/sessions/$pid.json" 2>/dev/null',
   '  printf "\\n"',
   "done",
 ].join("\n");
 
-// `missing`, or `ok`, the folder, one `size seconds name` line per log from one `stat`,
-// a line holding only GS (0x1D), and then `name US first-line RS` per log.
+// `ok`, then one block per progress folder that exists: FS (0x1C) and the folder,
+// one `size seconds name` line per log from one `stat`, a line holding only GS (0x1D), and then `name US first-line RS` per log.
 // It lists only `*.jsonl`, so the hook's `.state` files stay out. Where GNU `stat` fails, the BSD form runs.
 export const LIST = [
-  'dir="${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$HOME/.claude/plugins}/data/spec-flow-spec-flow/progress"',
-  'cd "$dir" 2>/dev/null || { printf "missing\\n"; exit 0; }',
-  'printf "ok\\n%s\\n" "$PWD"',
-  "set -- *.jsonl",
-  'if [ -e "$1" ]; then',
-  '  out=$(stat -c "%s %Y %n" -- "$@" 2>/dev/null)',
-  '  [ -n "$out" ] || out=$(stat -f "%z %m %N" -- "$@" 2>/dev/null)',
-  '  printf "%s\\n" "$out"',
-  "fi",
-  'printf "\\035\\n"',
-  'if [ -e "$1" ]; then',
-  '  for f in "$@"; do',
-  "    line=",
-  '    IFS= read -r line 2>/dev/null < "$f"',
-  '    printf "%s\\037%s\\036\\n" "$f" "$line"',
-  "  done",
-  "fi",
+  ...FUNCTIONS,
+  "all=$(configs)",
+  "seen=",
+  'printf "ok\\n"',
+  "while IFS= read -r c; do",
+  '  [ -n "$c" ] || continue',
+  '  d=$(cd "$(progress "$c")" 2>/dev/null && pwd -P) || continue',
+  '  case "$seen" in *"|$d|"*) continue ;; esac',
+  '  seen="$seen|$d|"',
+  "  (",
+  '    cd "$d" || exit 0',
+  '    printf "\\034%s\\n" "$d"',
+  "    set -- *.jsonl",
+  '    if [ -e "$1" ]; then',
+  '      out=$(stat -c "%s %Y %n" -- "$@" 2>/dev/null)',
+  '      [ -n "$out" ] || out=$(stat -f "%z %m %N" -- "$@" 2>/dev/null)',
+  '      printf "%s\\n" "$out"',
+  "    fi",
+  '    printf "\\035\\n"',
+  '    if [ -e "$1" ]; then',
+  '      for f in "$@"; do',
+  "        line=",
+  '        IFS= read -r line 2>/dev/null < "$f"',
+  '        printf "%s\\037%s\\036\\n" "$f" "$line"',
+  "      done",
+  "    fi",
+  "  )",
+  "done <<EOF",
+  "$all",
+  "EOF",
 ].join("\n");
 
 // The pids that may go to the probe: digits only.
 export const probePids = (list) => list.map(String).filter((p) => /^\d+$/.test(p));
 
-// Map pid -> { sessionId, cwd }. A pid with no readable file is left out.
+// Map pid -> { sessionId, cwd, progress }. A pid with no readable file is left out.
+// `progress` is the progress folder of the session file's config folder, which may not exist.
 export function parseProbe(stdout) {
   const found = new Map();
   for (const piece of String(stdout ?? "").split(RS).slice(1)) {
     const at = piece.indexOf(US);
-    if (at < 0) continue;
+    const at2 = at < 0 ? -1 : piece.indexOf(US, at + 1);
+    if (at2 < 0) continue;
     let file;
     try {
-      file = JSON.parse(piece.slice(at + 1).trim());
+      file = JSON.parse(piece.slice(at2 + 1).trim());
     } catch {
       continue;
     }
     if (!isObject(file)) continue;
     const sessionId = typeof file.sessionId === "string" && ID.test(file.sessionId) ? file.sessionId : null;
     const cwd = typeof file.cwd === "string" && file.cwd !== "" ? file.cwd : null;
-    found.set(piece.slice(0, at), { sessionId, cwd });
+    const progress = piece.slice(at + 1, at2) || null;
+    found.set(piece.slice(0, at), { sessionId, cwd, progress });
   }
   return found;
 }
@@ -76,18 +120,28 @@ function firstProject(line) {
   }
 }
 
-// { exists, dir, files: [{ session, file, size, mtimeMs, project }] }.
+// { exists, dirs, files: [{ session, file, dir, path, size, mtimeMs, project }] }, with `dirs` in search order.
 // A log with no `stat` line, or no first line, is left out. Its first line pairs with its `stat` line by name.
 export function parseListing(stdout) {
   const text = String(stdout ?? "");
   const eol = text.indexOf("\n");
   const head = eol < 0 ? text : text.slice(0, eol);
-  if (head === "missing") return { exists: false, dir: null, files: [] };
   if (head !== "ok") throw new Error("The listing gave no header");
-  const body = text.slice(eol + 1);
-  const dirEnd = body.indexOf("\n");
-  const dir = dirEnd < 0 ? body : body.slice(0, dirEnd);
-  const rest = "\n" + body.slice(dirEnd + 1);
+  const dirs = [];
+  const files = [];
+  for (const block of text.slice(eol + 1).split("\x1c").slice(1)) {
+    const dirEnd = block.indexOf("\n");
+    if (dirEnd < 0) continue;
+    const dir = block.slice(0, dirEnd);
+    dirs.push(dir);
+    for (const f of parseFolder(block.slice(dirEnd + 1))) files.push({ ...f, dir, path: `${dir}/${f.file}` });
+  }
+  return { exists: dirs.length > 0, dirs, files };
+}
+
+// The logs of one folder's block, after its folder line.
+function parseFolder(body) {
+  const rest = "\n" + body;
   const mark = rest.indexOf("\n\x1d\n");
   const statText = mark < 0 ? "" : rest.slice(1, mark);
   const recordText = mark < 0 ? "" : rest.slice(mark + 3);
@@ -108,7 +162,7 @@ export function parseListing(stdout) {
     if (!m || !FILE.test(m[3]) || !firsts.has(m[3])) continue;
     files.push({ session: m[3].slice(0, -6), file: m[3], size: Number(m[1]), mtimeMs: Number(m[2]) * 1000, project: firsts.get(m[3]) });
   }
-  return { exists: true, dir, files };
+  return files;
 }
 
 // A read has no timeout option, so it races a sleep. A late result is ignored.
@@ -124,7 +178,7 @@ export class Source {
     this.logs = new Map();
   }
 
-  // `{ found, failed }`: `found` maps pid -> { sessionId, cwd } for the pids of one machine.
+  // `{ found, failed }`: `found` maps pid -> { sessionId, cwd, progress } for the pids of one machine.
   // `failed` is true when the call rejects, times out or exits nonzero; a pid with no file is not a failure.
   async probe(machine, pids) {
     const list = probePids(pids);
@@ -143,17 +197,17 @@ export class Source {
     if (r.code !== 0) throw new Error("The listing failed");
     const listing = parseListing(r.stdout);
     const here = `${machine ?? ""}|`;
-    const now = new Set(listing.files.map((f) => here + f.file));
+    const now = new Set(listing.files.map((f) => here + f.path));
     for (const key of this.logs.keys()) if (key.startsWith(here) && !now.has(key)) this.logs.delete(key);
     return listing;
   }
 
   // A log's text, read again only when its size or time changed. Null when the file is gone.
-  async log(cx, machine, dir, entry) {
-    const key = `${machine ?? ""}|${entry.file}`;
+  async log(cx, machine, entry) {
+    const key = `${machine ?? ""}|${entry.path}`;
     const seen = this.logs.get(key);
     if (seen && seen.size === entry.size && seen.mtimeMs === entry.mtimeMs) return seen.text;
-    const text = await within(cx, readTextFile(`${dir}/${entry.file}`, { on: machine }));
+    const text = await within(cx, readTextFile(entry.path, { on: machine }));
     if (text === null) {
       this.logs.delete(key);
       return null;
@@ -164,8 +218,8 @@ export class Source {
 
   // The model of a log's cached text, built once per text and live flag.
   // It lives on the log's entry, so it goes when `list` drops the log.
-  model(machine, file, text, live, build) {
-    const seen = this.logs.get(`${machine ?? ""}|${file}`);
+  model(machine, path, text, live, build) {
+    const seen = this.logs.get(`${machine ?? ""}|${path}`);
     if (!seen || seen.text !== text) return build();
     seen.models ??= new Map();
     if (!seen.models.has(live)) seen.models.set(live, build());

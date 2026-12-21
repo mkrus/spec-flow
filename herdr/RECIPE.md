@@ -218,8 +218,10 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Finding the session**: the probe covers every Claude agent the panel takes. **Not built**
   - The pid is the terminal's `foreground.pid` from `terminals()`, as space-patrol reads it. **Not built**
   - `foreground.pid` is untyped in `herdr.d.ts`, so `agents.js` reads it as space-patrol does. **Not built**
-  - An `exec` reads `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sessions/<pid>.json` for `sessionId` and `cwd`.
-  - That is the only config folder searched, as Herdr's environment sees it.
+  - The config folders are `$CLAUDE_CONFIG_DIR` as Herdr's environment sees it, `~/.claude`, and each `~/.claude-*` folder.
+    Each counts once, by its real path, in that order.
+  - An `exec` reads `<config>/sessions/<pid>.json` for `sessionId` and `cwd`, from the first config folder that has the file.
+  - The probe also gives that config folder's progress folder, which may not exist yet.
   - A probe that fails, or finds no file, falls back per agent. **Not built**
   - That agent's pane `cwd` must then equal a log's `project` exactly, and each such log is a candidate. **Not built**
 - **Candidates**: the probe's sessions and the folder-match logs of the agents taken.
@@ -231,17 +233,18 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - None left, or none to start with: the cases under "Switch state".
   - A picker row's subject is that of the stage task most recently set to `in_progress`, even if it is done now.
   - With no stage task ever `in_progress`, it is the first stage task's subject.
-- **Listing and reading**: one `exec` lists the progress folder.
-  - It prints each file's size, its time and the `project` of its first line.
-  - It reports whether the `progress/` folder exists.
+- **Listing and reading**: one `exec` lists the progress folder of each config folder.
+  - It prints each file's size, its time and the `project` of its first line, under its folder.
+  - It reports which `progress/` folders exist; with none, the panel says there is no progress folder.
+  - A log is known by its full path, so two folders never mix their logs.
   - The panel reads in full only a probed session's log, or a log whose `project` matched.
   - It reads a file again only when its size or time changed.
   - The limit is 1 MiB, that is 1,048,576 bytes, and the check uses the listed size.
   - A log over the limit is not read: it gives an error line in place of its run, and an error row in the picker.
   - Its first-line `project` still serves the folder match, and the note still applies to it.
-- **Log folder**: `${CLAUDE_CODE_PLUGIN_CACHE_DIR:-~/.claude/plugins}/data/spec-flow-spec-flow/progress/`, as Herdr's environment sees it.
-  - The listing `exec` builds this path.
-  - Any other move of the folder is unsupported.
+- **Log folder**: `${CLAUDE_CODE_PLUGIN_CACHE_DIR:-<config>/plugins}/data/spec-flow-spec-flow/progress/` for each config folder.
+  - `CLAUDE_CODE_PLUGIN_CACHE_DIR` counts as Herdr's environment sees it.
+  - A config folder with another name is found only through Herdr's `$CLAUDE_CONFIG_DIR`.
 - **Read only and remote**: the panel writes no copy, and never writes in the spec-flow data folder or a project's profile.
   - For a tab in a remote space, the probe, the listing, the profile read and the log read run on the space's `machine`, with `on:`.
   - The mod makes no network call of its own.
@@ -511,6 +514,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The log's `session_end` line does not decide it, since the contract says a missing one proves nothing.
 - **Updates and failures**:
   - A local log reloads when `watchFolder` reports a change in the progress folder, which runs the listing `exec` again. **Not built**
+  - The watched folder is a probed agent's progress folder, else the folder of the newest kept log, else the first folder listed.
+  - When that folder changes, the watch moves to the new one.
+  - When the local agents or kept logs span more than one folder, the panel also lists again every 10 seconds.
   - `watchFolder` takes no machine, so a remote tab reads again every 10 seconds.
   - A remote tab also reads again at once when the agent's Herdr status changes. **Not built**
   - While the `progress/` folder is missing, the panel lists again every 10 seconds. **Not built**
@@ -882,9 +888,10 @@ The rule's text is above.
 - Open a tab with a Claude agent and a shell, with the shell focused: the Claude agent's session shows. **Not built**
 - Focus a Claude pane in a tab with several: its session wins over the tab's other agents. **Not built**
 - Run an agent with `app` of `claude-code`, and one with `program.key` of `claude`: both count as Claude agents. **Not built**
-- Start an agent with another config folder: it is found by the folder match. **Not built**
+- Start an agent with `CLAUDE_CONFIG_DIR` set to a `~/.claude-*` folder: the probe finds its session, and its log shows and updates.
 - Use a pane `cwd` that is a subfolder of a log's `project`: no match. **Not built**
 - Check the log folder: it follows `CLAUDE_CODE_PLUGIN_CACHE_DIR`. **Not built**
+- Have logs in `~/.claude` and a `~/.claude-*` folder for one project: the folder match finds both, and the picker lists them.
 - Open two candidates with stage tasks: the picker lists them newest first, with the heading, a bold folder name, the age and the cleaned subject.
 - Look at the shown session's row: `current` stands at the right end of its second line.
 - Log `in_progress` on two stage tasks of a candidate: its row shows the subject of the most recent one, even if done now.

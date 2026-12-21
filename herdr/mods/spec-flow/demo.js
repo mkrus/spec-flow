@@ -945,14 +945,14 @@ export class DemoSource {
   async list() {
     this.lists += 1;
     if (this.fail === "always" || (this.fail === "after" && this.lists > 1)) throw new Error("The demo listing fails");
-    if (!this.data.files) return { exists: false, dir: null, files: [] };
+    if (!this.data.files) return { exists: false, dirs: [], files: [] };
     const files = this.data.files.map((f) => ({
-      session: f.session, file: `${f.session}.jsonl`, size: f.size ?? text(this.shown(f)).length, mtimeMs: f.at + this.step(f) * 1000, project: f.project,
+      session: f.session, file: `${f.session}.jsonl`, dir: DIR, path: `${DIR}/${f.session}.jsonl`, size: f.size ?? text(this.shown(f)).length, mtimeMs: f.at + this.step(f) * 1000, project: f.project,
     }));
-    return { exists: true, dir: DIR, files };
+    return { exists: true, dirs: [DIR], files };
   }
 
-  async log(_cx, _machine, _dir, entry) {
+  async log(_cx, _machine, entry) {
     const f = this.byFile.get(entry.file);
     return f ? text(this.shown(f)) : null;
   }

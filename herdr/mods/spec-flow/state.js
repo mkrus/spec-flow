@@ -11,10 +11,10 @@ export function profileOn(text) {
 }
 
 const machineOf = (t) => t.machine ?? "";
-const idOf = (machine, entry) => `${machine}|${entry.file}`;
+const idOf = (machine, entry) => `${machine}|${entry.path}`;
 
 // Targets are the agents taken, in order: { key, machine, cwd }.
-// `probes`: key -> { sessionId, cwd }; `listings`: machine -> { exists, dir, files }.
+// `probes`: key -> { sessionId, cwd, progress }; `listings`: machine -> { exists, dirs, files }.
 // An agent whose probe found a session id uses that session. Any other agent matches logs by exact folder.
 // A probed log is live. Of an agent's folder-matched logs, the newest by last write is live.
 export function findCandidates(targets, probes, listings) {
@@ -23,7 +23,7 @@ export function findCandidates(targets, probes, listings) {
     const id = idOf(machine, entry);
     const have = found.get(id);
     if (have) have.live ||= live;
-    else found.set(id, { id, machine, dir: listing.dir, entry, over: entry.size > LIMIT, live });
+    else found.set(id, { id, machine, entry, over: entry.size > LIMIT, live });
   };
   for (const t of targets) {
     const machine = machineOf(t);
