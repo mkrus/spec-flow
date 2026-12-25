@@ -268,7 +268,10 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   The run of a removed or cleared card does not come back as `not on the board`.
 - **Not on the board**: the board lists each run of the last 7 days that has no card as `not on the board`, with an `Add` button.
 - **Starting**: a card that moved for new work shows `starting` until the log confirms it.
-- **Landing**: a card whose land was confirmed shows `landing` in `Built` until the log has the land event.
+- **Landing**: a card whose land was confirmed shows `landing` in `Built`.
+  - With a new land tab, it shows until the log has the land event.
+  - With a typed land, it shows while the session that took the command works.
+    A reload of the board forgets it.
 - **Palette**: the command palette lists `Spec flow board`, which opens the board tab in the current space.
   When that space has a board tab, choosing it again shows that tab and opens no second one.
 - **Agent state**: a card shows the state of its agent as a shape, never only a color.
@@ -355,9 +358,10 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The resume dialog adds `Resume session`.
   - The build dialog adds `New session` and `Resume session`.
   - The send confirm adds `Show session` and `Send`, with `Show session` before `Cancel`.
-  - The land dialog adds `Land and push`.
+  - The land dialog adds `Land and push`, and `Show session` before `Cancel` for a live session.
 - **Land confirm text**: `Land pushes to the remote. The board cannot undo this.`
-  - `A new tab opens in the background and can ask you questions. Choose Show land session on the card to answer.`
+  - For a live session, `The card's session gets the command and can ask you questions. Unsent text in it is sent along.`
+  - Else `A new tab opens in the background and can ask you questions. Choose Show land session on the card to answer.`
   - With the log on, `Runs /spec-flow:land <branch>.`, with `on <machine>` for a remote card.
   - With the log off, `Land will ask for the branch. The card moves to Done at once.`
     So does a card with no branch in the log.
@@ -769,7 +773,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - So does a build session.
     The card keeps them all, and the latest is the card's session.
     The runs of the earlier ones still count as having a card.
-  - The land session does not become the card's session.
+  - The session of a new land tab does not become the card's session.
   - After `/clear`, Claude works under a new session id, and the card keeps the old one.
     The run of the new session shows as `not on the board`.
   - The land event is the exception: it ties to a card by machine, branch and main checkout, also for a land that the owner types.
@@ -859,7 +863,13 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     A session that is live by then gets the send confirm, and a busy one gets nothing.
 - **To `Done`**: `Land…` first opens a confirm that, with the log on, names the project, the branch and the push.
   A drag opens the same confirm. **Not built**
-  Only a confirmed land sends `/spec-flow:land <branch>`, always in a new tab in the project's main checkout.
+  Only a confirmed land sends `/spec-flow:land <branch>`.
+  - A live session of the card gets it by the rules of a `Build` send.
+    A busy one gets nothing, and the card says `busy` or `needs you`.
+    The card has no land session then, and no `Show land session`.
+    A send that fails shows its error on the card.
+  - With no live session, it goes to a new tab in the project's main checkout.
+  - When the live session differs from the one that the confirm named, the confirm opens again.
   With the log on, the card then stays in `Built`, marked `landing`, and moves to `Done` only on the land event.
   While the land session is open, the card has no `Land…`, so no second one starts.
   A new drag to `Done` shows that session. **Not built**
@@ -1196,7 +1206,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - A space has two folders: Herdr's `folder`, and the one space-patrol keeps for it.
   Herdr's is where the space was made, often another project, so the board uses space-patrol's.
 - With no branch argument, `/spec-flow:land` lists the branches and asks, even when there is only one.
-- `land` runs in a new tab, so its event comes from another session than the card's run.
+- The event of a land in a new tab comes from another session than the card's run.
   So the board ties that event by machine, branch and main checkout.
 - gpui-kit's `on_drop` takes only files, so a card drag is built from mouse events. **Not built**
 - A card holds project text, so `preview.png` uses made-up cards.
@@ -1557,8 +1567,11 @@ The rule's text is above.
 - Do the same with a drag. **Not built**
 - Press `Land…` in `Built` with the log on: a confirm names the project, the branch and the push.
   Cancel it: nothing is sent.
-  Confirm it with the log on: a new tab in the main checkout gets `/spec-flow:land <branch>`.
+  With no live session, confirm it with the log on: a new tab in the main checkout gets `/spec-flow:land <branch>`.
   The card stays in `Built`, marked `landing`, and moves to `Done` when the log has the land event.
+- With a free live session, press `Land…` and confirm: that session gets the command, and no tab opens.
+  The card shows `landing` while the session works.
+- Press `Land…` while the card's session works: no confirm opens, and the card says `busy`.
 - Make a land stop before its end: the card does not move to `Done`.
   Drag it again while that session is open: the session shows, and no second one starts. **Not built**
   End the session: `landing` clears, and `Land…` shows again.

@@ -49,11 +49,17 @@ const icon = (id, file, tip, label, t, onClick) => control(id, label, t, onClick
   div().size(20).flex().items_center().justify_center().rounded(4).hover((s) => s.bg(t.hover))
     .child(svg(`mods/spec-flow/${file}`).size(16).text_color(t.foreground))).min_w(28).tooltip(tip);
 
-// Why the session did not take `Build`. One text takes one weight, so each word is its own element, as in the title.
-const busyNote = (card, { word, stopped }, t) => h_flex().items_start().gap(6).text_size(12).child(mark("warning", t))
-  .child(h_flex().id(`busy-${card.id}`).flex_1().min_w(0).flex_wrap().gap_x(3).accessibility_label(busyText(word, stopped))
+// What `build` and `land` ask of Herdr before they type into a session.
+const look = () => {
+  const agents = claudeAgents();
+  return { agents, targets: targets(agents), tabs: openTabs() };
+};
+
+// Why the session did not take the command. One text takes one weight, so each word is its own element, as in the title.
+const busyNote = (card, { word, stopped, button }, t) => h_flex().items_start().gap(6).text_size(12).child(mark("warning", t))
+  .child(h_flex().id(`busy-${card.id}`).flex_1().min_w(0).flex_wrap().gap_x(3).accessibility_label(busyText(word, stopped, button))
     .child(h_flex().child(div().font_semibold().child(word)).child("."))
-    .children(busyText(word, stopped).slice(word.length + 2).split(" ").map((w) => div().child(w))));
+    .children(busyText(word, stopped, button).slice(word.length + 2).split(" ").map((w) => div().child(w))));
 
 const openTabs = () => new Set(spaces().flatMap((s) => s.tabs.map((tab) => tab.id)));
 
@@ -99,6 +105,8 @@ export class Board {
     // as { address, column, word, stopped, seq }.
     this.building = new Set();
     this.busy = new Map();
+    // The sessions that this copy typed a land into, by card id.
+    this.typed = new Map();
     cx.timer.after(0, (cx) => this.tick(cx));
     cx.timer.every(TICK_MS, (cx) => this.tick(cx));
     cx.spawn(async (cx) => {
@@ -196,6 +204,7 @@ export class Board {
         land: (card) => (d.lands?.[card.id] ? { shown: true, word: d.lands[card.id], address: null } : null),
         off: (card) => Boolean(d.off?.includes(card.id)),
         busy: (card) => (d.busy?.[card.id] ? { word: d.busy[card.id] } : null),
+        landing: () => false,
         manual: (card) => Boolean(d.off?.includes(card.id)),
         runs: runsInView(d.runs ?? [], space, this.all, ["attic-box"]),
         banners: d.banners ?? [],
@@ -213,6 +222,7 @@ export class Board {
       land: (card) => landState(card, facts, live),
       off,
       busy: (card) => this.busyOf(card, live),
+      landing: (card) => this.landingIn(card, live),
       manual: (card) => off(card) || Boolean(facts?.noFolder.has(card.machine ?? "")),
       runs: facts
         ? runsInView(offered(cards, board().gone, facts, Date.now()), space, this.all, machines)
@@ -263,16 +273,32 @@ export class Board {
     });
   }
 
-  // Why the card's session did not take `Build`, until its agent is free or the card moves.
+  // Why the card's session did not take `Build` or `Land`, until its agent is free or the card moves.
   busyOf(card, live) {
     const held = this.busy.get(card.id);
     if (!held) return null;
     const agent = live.find((a) => a.address === held.address);
     // An agent that reads as free keeps the word until its status changes, as with an unfinished draft.
     const word = agent && (busyWord(agent.status) ?? (agent.seq === held.seq ? held.word : null));
-    if (word && columnOf(card) === held.column) return { word, stopped: held.stopped };
+    if (word && columnOf(card) === held.column) return { word, stopped: held.stopped, button: held.button };
     this.busy.delete(card.id);
     return null;
+  }
+
+  // Keeps the note that the session at `address` did not take a command.
+  hold(card, column, button, { busy: address, word, stopped }) {
+    const seq = claudeAgents().find((a) => a.address === address)?.seq;
+    this.busy.set(card.id, { address, column, button, word, stopped, seq });
+  }
+
+  // True while the session that took the card's land still works on it.
+  landingIn(card, live) {
+    const held = this.typed.get(card.id);
+    if (!held) return false;
+    const agent = live.find((a) => a.address === held.address);
+    if (agent && (busyWord(agent.status) || agent.seq === held.seq) && columnOf(card) === "built") return true;
+    this.typed.delete(card.id);
+    return false;
   }
 
   // Starts a card's build. `choice` is a dialog's answer, or null for a press of `Build`.
@@ -300,18 +326,12 @@ export class Board {
             moved = true;
             this.focusCard(card.id, cx);
           },
-          look: () => {
-            const agents = claudeAgents();
-            return { agents, targets: targets(agents), tabs: openTabs() };
-          },
+          look,
         });
         // A dialog takes the keyboard, so no card does.
         if (done?.ask) return this.openDialog("build", card, { presence: done.ask, opener: this.key });
         if (done?.confirm) return this.openDialog("send", card, { ...done.confirm, opener: this.key });
-        if (done?.busy) {
-          const seq = claudeAgents().find((a) => a.address === done.busy)?.seq;
-          this.busy.set(card.id, { address: done.busy, column: "planned", word: done.word, stopped: done.stopped, seq });
-        }
+        if (done?.busy) this.hold(card, "planned", "Build", done);
         // A card that the send moved took the keyboard then, so only one that went back takes it again.
         const now = board().cards.find((c) => c.id === card.id);
         if (!moved || (now && columnOf(now) === "planned")) this.focusCard(card.id, cx);
@@ -322,27 +342,51 @@ export class Board {
     });
   }
 
-  // Opens the land confirm, with what the log says of the card now.
+  // Opens the land confirm, with what the log says of the card and the session that takes the command.
   askLand(card, cx) {
     if (this.demo) {
       const [branch, log] = this.demo.branches?.[card.id] ? [this.demo.branches[card.id], true] : [null, false];
-      return this.openDialog("land", card, { branch, log, opener: this.key });
+      const live = this.found(this.demo.space, this.demo.cards).state(card).agent;
+      return this.openDialog("land", card, { branch, log, target: live && { session: "demo", address: null }, opener: this.key });
     }
+    this.busy.delete(card.id);
     cx.spawn(async (cx) => {
       // The first load gives the branch and the state of the log.
       for (let i = 0; !this.facts && i < LOAD_STEPS; i++) await cx.sleep(200);
       const facts = this.facts;
       if (!facts) return;
+      const { agents, targets, tabs } = look();
+      const found = await this.sessions.look(card, agents, targets, tabs).catch(() => ({ live: null }));
+      const status = found.live?.agent.status;
+      if (found.live && busyWord(status)) {
+        this.hold(card, "built", "Land", { busy: found.live.agent.address, word: busyWord(status) });
+        return this.focusCard(card.id, cx);
+      }
       const off = facts.off.has(at(card.machine, card.folder)) || facts.noFolder.has(card.machine ?? "");
       const branch = off ? null : landBranch(branchOf(card, facts.logs));
-      this.openDialog("land", card, { branch, log: Boolean(branch), opener: this.key });
+      const target = found.live && { session: found.live.session, address: found.live.agent.address };
+      this.openDialog("land", card, { branch, log: Boolean(branch), target, opener: this.key });
     });
   }
 
   // Starts the land that its confirm was answered for.
-  land(card, { branch, log }, cx) {
+  land(card, { branch, log, session }, cx) {
+    if (this.building.has(card.id)) return;
+    this.building.add(card.id);
+    this.busy.delete(card.id);
     cx.spawn(async (cx) => {
-      await land(cx, { cardId: card.id, branch, log, here: this.spaceId(), tabs: openTabs() });
+      try {
+        const done = await land(cx, { cardId: card.id, session, sessions: this.sessions, look, branch, log, here: this.spaceId() });
+        if (done?.confirm) return this.askLand(card, cx);
+        if (done?.busy) this.hold(card, "built", "Land", done);
+        if (done?.sent) {
+          const seq = claudeAgents().find((a) => a.address === done.sent)?.seq;
+          this.typed.set(card.id, { address: done.sent, seq });
+        }
+      } finally {
+        this.building.delete(card.id);
+        cx.notify();
+      }
     });
   }
 
@@ -541,7 +585,7 @@ export class Board {
         this.focusCard(card.id, cx);
       });
     }
-    const landing = columnOf(card) === "built" && landPending(card) && card.land.log;
+    const landing = found.landing(card) || (columnOf(card) === "built" && landPending(card) && card.land.log);
     const error = errorText(card, shortFolder(card.folder, card.machine, home()), found.tabs);
     const busy = found.busy(card);
     const session = Boolean(state.agent);

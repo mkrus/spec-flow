@@ -100,9 +100,12 @@ It does not show tokens, cost or a gantt chart.
   With no live session, it offers to resume the session or to start a new one.
   A card with no session starts a new one.
 - **Land.**
-  `Land…` in `Built` asks first, then runs `/spec-flow:land` in a new background tab in the main checkout.
+  `Land…` in `Built` asks first, then types `/spec-flow:land` into the card's live session.
+  A busy session gets nothing.
+  With no live session, it runs the command in a new background tab in the main checkout.
   Land merges and pushes, and the board cannot undo it.
-  The card shows `landing` until the log has the land, and `Show land session` shows the session.
+  A new land tab keeps the card at `landing` until the log has the land, and `Show land session` shows the session.
+  A typed land shows `landing` while the session works.
   With the log off, or with no branch in the log, `land` asks for the branch, and the card moves to `Done` at once.
 - **Following a run.**
   A card follows spec-flow's progress log to the right column, and the log only moves it forward.

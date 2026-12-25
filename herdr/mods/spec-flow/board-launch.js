@@ -3,10 +3,10 @@
 
 import { exec, shared, spaces } from "herdr";
 import {
-  awaiting, begin, beginLand, buildStep, buildTask, busyWord, chooseSpace, claudeCommand, expandHome, featureTask, landTask, launchArgv,
-  madeTab, parseCheckout, refused, refusedLand, resumeId, resumeRefusal, sent, spaceArgs, tabName, typeWhenFree, unsent, update, updateLand,
+  awaiting, begin, beginLand, buildStep, buildTask, busyWord, chooseSpace, claudeCommand, expandHome, featureTask, landable, landStep, landTask,
+  launchArgv, madeTab, parseCheckout, refused, refusedLand, resumeId, resumeRefusal, sent, spaceArgs, tabName, typeWhenFree, unsent, update, updateLand,
 } from "./board-launch-rules.js";
-import { columnOf, dismiss } from "./board-cards.js";
+import { columnOf, dismiss, moveTo } from "./board-cards.js";
 import { board, changeCards, spaceOf } from "./board-store.js";
 import { FUNCTIONS } from "./source.js";
 
@@ -210,9 +210,42 @@ export async function launch(cx, { cardId, kind, here, log, noFolder, prior = fa
   }
 }
 
-// Lands a card's branch in a new tab in the project's main checkout. With no `branch`, `land` asks for it.
-// `log` is true when the log can give the land event, and `tabs` holds the ids of the open tabs.
-export async function land(cx, { cardId, branch, log, here, tabs }) {
+// Types the land command into a free live session. Gives what `typeWhenFree` said, or "failed" with the reason on the card.
+async function sendLand(cx, cardId, { agent }, branch, log) {
+  try {
+    const outcome = await typeWhenFree(runHc, agent.address, landTask(branch));
+    if (outcome === "sent") changeCards((cards) => (log ? cards.map((c) => (c?.id === cardId ? dismiss(c) : c)) : moveTo(cards, cardId, "done")));
+    cx.notify();
+    return outcome;
+  } catch (e) {
+    const id = uuid();
+    const why = String(e?.message ?? e).split("\n")[0];
+    // With no open tabs given, the confirm has already checked that the card takes a land.
+    onCard(cardId, (c) => refusedLand(beginLand(c, { id, at: Date.now(), log }, new Set()), id, "other", why));
+    cx.notify();
+    return "failed";
+  }
+}
+
+// Lands a card's branch: types into the card's live session, else starts one in a new tab in the project's main checkout.
+// With no `branch`, `land` asks for it. `log` is true when the log can give the land event.
+// `session` is the live session that the confirm named, or null. `look` is as for `build`.
+// Gives { confirm: true } when the owner must answer again, { sent: address }, { busy: address, word, stopped } or null.
+export async function land(cx, { cardId, session, sessions, look, branch, log, here }) {
+  const card0 = cardOf(cardId);
+  const { agents, targets, tabs } = look();
+  if (!card0 || !landable(card0, tabs)) return null;
+  const found = await sessions.look(card0, agents, targets, tabs).catch(() => ({ live: null }));
+  const live = found.live && { ...found.live, status: found.live.agent.status };
+  const step = landStep(live, session);
+  if (step === "confirm") return { confirm: true };
+  if (step !== "launch") {
+    const said = step === "busy" ? busyWord(live.status) : await sendLand(cx, cardId, live, branch, log);
+    if (said === "failed") return null;
+    if (said === "sent") return { sent: live.agent.address };
+    const stopped = said === "stopped";
+    return { busy: live.agent.address, word: stopped ? "busy" : said, stopped };
+  }
   const id = uuid();
   onCard(cardId, (c) => beginLand(c, { id, at: Date.now(), log }, tabs));
   const card = cardOf(cardId);
@@ -241,4 +274,5 @@ export async function land(cx, { cardId, branch, log, here, tabs }) {
   } catch (e) {
     stop("other", String(e?.message ?? e).split("\n")[0]);
   }
+  return null;
 }
