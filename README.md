@@ -23,6 +23,7 @@ The one exception is the owner's typed `/spec-flow:land`, which merges and pushe
 | Agent | `documentation` | Makes the product's descriptions match the code at the end of a milestone. |
 | Agent | `test-maintenance` | Fixes flaky, failing or slow tests without changing what the product does. |
 | Skill | `feature` | Runs clarification, specification, UI design and planning, each reviewed, up to a plan in a pull request or a branch. |
+| Skill | `build` | Builds a reviewed plan on its feature branch, step by step: build, review, verify and report. |
 | Skill | `repeated-code-review-and-fix` | Reviews one commit, fixes what holds up, and repeats until a round is clean. |
 | Skill | `step-back` | Weighs whether the current work is still worth it, and reports options to the owner. |
 | Skill | `init-profile` | Drafts a project's `.claude/agent-profile.md` from its repository. |
@@ -55,6 +56,7 @@ A missing line, or a missing profile, means off, and is not a gap for an agent t
 The `specification`, `planning` and `documentation` agents stop without a profile, because they cannot know where the docs live.
 The other agents fall back to `CLAUDE.md` or `AGENTS.md`, with generic checks only.
 The `step-back` and `repeated-code-review-and-fix` skills need no profile; the review loop runs the profile's fast tier when there is one.
+The `build` skill stops without a profile.
 The `land` skill reads the "Gate", "Merge" and "Branches start from" lines.
 A missing fact makes it ask the owner, so with no profile it asks for each fact.
 
@@ -84,7 +86,7 @@ A full request moves through the stages in this order:
 3. UI design draws two or three designs for the screens the rules change, and the owner chooses one.
    It runs only when the rules add or change a screen, and the profile's "UI" is not "none".
 4. Planning turns the spec change and the chosen design into a milestone, and the coordinator puts it to the owner.
-5. Coding builds each task.
+5. Coding builds each task, and `/spec-flow:build` runs this stage and the next.
 6. Documentation brings the descriptions up to date at the end of the milestone.
 
 After the owner approves a built branch, the owner runs `/spec-flow:land`.
@@ -141,15 +143,15 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The turn keys are `prompt_id` and `stop_hook_active`, and the wait key is `wait`.
   `ts` is the time in ISO 8601 UTC, such as `2026-01-31T14:05:09Z`.
   `project` is the project folder.
-  `metadata` holds the stage and the round.
+  `metadata` holds the stage, the round, the step, and the three keys of "Branch and marks".
   `status` is left out on `task_create`, because a new task is pending.
   `status` appears on `task_update` only when that call sets it.
   `subject` and `metadata` appear on `task_update` only when that call sets them.
   So a viewer can tell a rename from a status-only update.
   A `task_update`'s `metadata` holds only the keys that call set.
   A reader merges it into the task's metadata, as `TaskUpdate` merges, and a null key deletes that key.
-  The hook logs only a `stage` and `round` with a value, and no other metadata key.
-  So a `TaskUpdate` that deletes `stage` or `round` leaves no trace in the log.
+  The hook logs a `stage`, `round`, `step`, `branch`, `mark` and `checkout` with a value, and no other metadata key.
+  So a `TaskUpdate` that deletes any of these keys leaves no trace in the log.
   A reader tolerates both: a null key, and a deleted key that the log never shows.
   `description` is the `Agent` call's description, and never a task's description.
   `agent_type` is the agent's name, such as `spec-flow:specification`.
@@ -275,6 +277,23 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   No hook ends a wait when the owner rejects or dismisses a question or a plan.
   `ElicitationResult` does not run when another hook answers the form.
   A foreground agent has no `foreground` key when its call fails, is interrupted or moves to the background.
+- **Branch and marks:** three more `metadata` keys tell a reader which branch a run builds, and how far it got.
+  `branch` is the feature branch, not the checked-out branch.
+  `mark` names an event: `build-end` or `land`.
+  `checkout` is the absolute path of the main checkout.
+  - `feature` sets `branch` with a `task_update`, once the branch exists.
+    `build` sets it on each task that it creates.
+    The run's branch is the last `branch` in the session's log on a task line that is not a mark.
+    A mark is a `task_create` with `mark`, and its `branch` belongs to that mark only.
+  - `build` writes one `build-end` mark when the whole build has ended, with `branch`.
+    Every step has passed, except those that the plan gives to another repository or to the owner.
+    A completed `report` task is not that mark.
+  - `land` writes one `land` mark, only after its push succeeds, with `branch` and `checkout`.
+    A land that stops before the push, or whose push fails, writes none.
+  - A mark is the `metadata` of a `task_create` line, on a task of its own.
+    That task has no `stage`, so it gets no box and no chart row.
+    The coordinator sets it to `completed` at once, and never to `in_progress`.
+  - A skill writes a mark, not the hook, so a session that skips the call leaves no mark.
 - The log is a contract.
   A reader may rely on the file location, the line shape, the keys and the events in this section.
   A change to them is a change to the contract, and this README is where it is stated.
@@ -316,22 +335,15 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   Each run of the loop creates its one review task, with its stage in the metadata.
 - `metadata` also holds the key `step`, a short string.
   It joins the tasks of one build step.
-  `metadata` holds the stage, the round and the step.
-  The hook logs a `stage`, a `round` and a `step` with a value, and no other metadata key.
   A `task_update`'s `step` merges like the other keys.
-- When the coordinator builds a milestone, it tags each step's tasks with `metadata.step`.
-  The tasks are the build, review and report tasks of that step, and they carry the same value.
-  The rule is written in the milestone file.
+- When the coordinator builds a plan, it tags each step's tasks with `metadata.step`.
+  The tasks are the build, review, verify and report tasks of that step, and they carry the same value.
   The `spec-flow:planning` agent writes a short "Progress" note in each milestone file.
   The note lists the tasks to create for each step, with their `metadata.stage` and `metadata.step`.
-  `repeated-code-review-and-fix` creates its own review task.
-  When the coordinator runs the loop for a build step, it then sends one `TaskUpdate` that sets that task's `metadata.step`.
-  The note says so, and the skill does not change.
-  The coordinator reads the milestone file when it builds.
-  The `feature` skill's hand-over says that the build first makes the tasks of that note, with their `metadata`.
+  The `build` skill makes these tasks, as "Build skill" says.
   The stage values of a build are `build`, `review`, `verify` and `report`.
   A new build report uses `report`, not `hand-over`.
-- The `feature` and `repeated-code-review-and-fix` skills change for the stage tasks.
+- The `feature`, `build` and `repeated-code-review-and-fix` skills make the stage tasks.
 - The `init-profile` skill changes, and the `progress-log` skill is new.
   The `planning` and `documentation` agents also change, and the `progress-chart` skill is new.
   The other agent files and `step-back` need no change for the log.
@@ -416,6 +428,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 - The script identifies a task by `session` plus `task_id`, because task ids are per session.
   It joins a `task_update` to its `task_create` only inside one session.
   Every task created in the span gets a section of the chart, titled with its latest subject, whether or not it has `metadata.stage`.
+  The exception is a task created with `metadata.mark`, which gets none.
   A task's bars are its segments.
   A segment starts at each `task_update` with status `in_progress`.
   It ends at the next `task_update` of that task with any other status, or at the next `in_progress` update, whichever comes first.
@@ -701,6 +714,35 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The figures and notes of this summary come from the page's span, which ends at the end of the run; see "HTML progress page".
   The summary of the Mermaid chart does not change.
 
+## Build skill
+
+`/spec-flow:build [branch]` builds a reviewed plan on its feature branch.
+The owner can type it, and the model can run it from a sent message.
+It commits, and never merges.
+It asks before a push.
+
+- **The saved plan:** at hand-over, `feature` writes `.claude/plan/<branch>.md` in the main checkout.
+  Each `/` in the branch name becomes `-`.
+  It starts with a `Branch:` line, and holds the task list or the milestone file's path, and the "Progress" note.
+  `.git/info/exclude` keeps it out of git.
+- **Branch and plan:** with no branch, the skill asks for it, and offers the saved plans whose branch exists.
+  It stops when the named branch does not exist.
+  It reads the saved plan, or the milestone file that the branch adds.
+  With neither, it says so and asks for the plan.
+  It saves a plan that it found or got in the same file, and adds `.claude/plan/` to `info/exclude` when git does not ignore it.
+  With uncommitted or untracked files in the worktree, it lists them and asks the owner.
+- **Tasks:** each step gets one task for each stage `build`, `review`, `verify` and `report`,
+  with `metadata.step` and `metadata.branch`.
+- **End mark:** when the whole build has ended, it writes the `build-end` mark of "Progress log".
+- **Record:** the saved plan holds a `start` and a `done` line for each step.
+  `done` means a clean review round and a passed gate.
+  The skill skips only the steps with `done`, and those the plan gives to another repository or to the owner.
+- **Stages:** the coding or documentation agent builds.
+  Each review round starts a new strict reviewer on the step's whole range, and fixes are new commits.
+  `verify` runs the gate and the step's checks, and runs again after a fix passes review.
+  `report` tells the owner what was verified and what is left to check.
+  The skill runs the reviewer itself, so each step has one review task.
+
 ## Land skill
 
 The `land` skill merges one finished feature branch into the target branch.
@@ -785,6 +827,7 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   The remote and the branch come from the target's upstream, or the owner's answer in the preflight.
   It never uses a force option, also with git-loom, because `git loom push` pushes feature branches and opens pull requests.
   A rejected push stops the run.
+  After a successful push, it writes the `land` mark of "Progress log".
 - **Cleanup:** after the push, the skill checks the local tip, and then the remote tip.
   A tip passes when it is an ancestor of the target.
   A missing local branch is not a pass.

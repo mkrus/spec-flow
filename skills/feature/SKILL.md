@@ -8,7 +8,7 @@ description: Take a feature request from the owner's words to a reviewed spec, a
 You are the coordinator: the main session, which briefs each agent and keeps the state.
 This skill runs the first stages of a feature: clarification, specification, UI design and planning, each reviewed.
 It stops at a reviewed plan, handed over as the profile's "Git" says: in a pull request, or as a branch for the owner.
-Building the plan is a separate request.
+Building the plan is a separate request: `/spec-flow:build <branch>`.
 
 The request is in the arguments: the owner's words, or an issue number.
 
@@ -51,6 +51,9 @@ A round covers every commit that the step reviews, and the count runs across the
 Set `review-design` to `completed` before the owner chooses.
 When step 6 reruns the spec review, set `review-spec` back to `in_progress` as round N+1, before the specification agent commits.
 Create no new task.
+
+As soon as the feature branch exists, send one `TaskUpdate` that sets `metadata.branch` to its name.
+Send it to the task of the step that made the branch.
 
 ## Steps
 
@@ -107,6 +110,11 @@ Create no new task.
    Send each finding to the agent that wrote that commit, and run rounds until one is clean.
 9. **Hand over.**
    Run the profile's doc link check, if it has one.
+   Save the plan, so that a new session can build it.
+   The file is `.claude/plan/<branch>.md` in the main checkout, the first entry of `git worktree list`.
+   Replace each `/` in the branch name with `-`.
+   Write a `Branch: <branch>` line, then the whole task list or the path of the milestone file, and the "Progress" note.
+   If `git -C <main checkout> check-ignore` does not match the file, add `.claude/plan/` to `info/exclude` in `git rev-parse --git-common-dir`.
    If the "Pull requests" line is missing or still says `TODO`, ask the owner how to hand the plan over, and offer to fill the line.
    - **A pull request:** when the line names a command.
      Ask the owner before the push and the pull request, unless they have already approved that kind of action for this work.
@@ -115,7 +123,7 @@ Create no new task.
    - **A branch:** when the line says "none".
      Do not push.
      Give the owner the branch, its commits, the decisions and the plan's steps.
-   If the plan has a "Progress" note, say in the hand-over that the build first makes the tasks that note lists, with their `metadata`.
+   Say in the hand-over that `/spec-flow:build <branch>` builds the plan.
    Never merge before the owner approves.
    Then merge as the "Merge" line in the profile's "Git" says.
    Leave the merge to the owner if that line is missing or says that the owner merges.
@@ -126,4 +134,4 @@ Create no new task.
 
 When the change is one rule and a few files, the planning agent writes a task list instead of a milestone.
 When the change does not alter a rule, such as a fix to code that breaks its spec, this skill does not apply.
-Building is outside this skill: the coordinator briefs the `spec-flow:coding` agent, step by step, when the owner asks.
+Building is outside this skill: `/spec-flow:build <branch>` does it, when the owner asks.
