@@ -79,7 +79,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     `ansi5` pending or skipped, `blocked` with no end.
   - The mark and the subject stand in a gap of the top bar, with no fill behind them.
     A `no end recorded` line stands under the subject.
-    The review round is in the left end of the top bar, as `R2`.
+    The review round is in the left end of the top bar, as `R2`, right aligned at one place in every box.
   - A box that shows agents wraps its subject to two lines, then cuts it.
     A box that shows none has one line, with an ellipsis.
   - The time is in the top bar's end cap, right of the subject.
