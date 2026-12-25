@@ -86,6 +86,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     With a waiting figure, the cap reads `WAITING <time> · <work time>`.
   - The left end of the top bar shows `▼` for an open box and `▶` for a folded one.
     A click anywhere on the top bar folds or opens the box.
+    Hover dims the top bar, with no fill behind the title.
   - A box that shows agents has a spine and a foot around them.
   - An earlier run is a card with an `ansi4` spine.
     A picker row is one too, with an `accent` spine for the current session.

@@ -56,10 +56,11 @@ function frameTitle(box, status, text, t, shown) {
 
 // A tab stop that announces open or closed. The 2 px ring is its own border, 2 px outside the header inside it.
 // `flush` drops the space inside the ring, so an LCARS header meets the frame under it.
+// Its hover dims it, since a fill would show behind the title.
 export function foldTrigger(id, label, head, t, toggle, flush) {
   return AccordionTrigger.new(id).w_full().min_h(flush ? 0 : 28).p(flush ? 0 : 2).rounded(8).border(2).border_color("#00000000")
     .focus((s) => s.border_color(t.foreground)).accessibility_label(label).on_change((want, cx) => toggle(want, cx))
-    .child(head.w_full().hover((s) => s.bg(t.hover)));
+    .child(head.w_full().hover((s) => (flush ? s.opacity(0.85) : s.bg(t.hover))));
 }
 
 // One stage box. Only a done box with agents folds: an accordion item, whose header is a tab stop.
