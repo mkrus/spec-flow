@@ -9,10 +9,12 @@
 //   sessions: agent address -> session id, for the agents whose probe found one
 //   machines: set of the machines looked at
 //   unreachable, probeFailed: sets of machines
+//   launches: launch id -> { session, at }, as `settle` takes them
 //   noFolder: set of machines with no progress folder; off: set of `machine|folder` with the log off
 //   errors: [{ machine, project, reason }], where `project` is null when the logs of this computer could not be listed
 
 import { COLUMNS, columnOf, inSpace, trimFolder } from "./board-cards.js";
+import { dismiss, mayStart, settle } from "./board-launch-rules.js";
 
 export const DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -20,6 +22,9 @@ const order = (column) => COLUMNS.findIndex(([id]) => id === column);
 export const at = (machine, rest) => `${machine ?? ""}|${rest}`;
 
 export const sessionsOf = (card) => (Array.isArray(card.sessions) ? card.sessions : []);
+
+// The session ids a card holds, also that of a launch not yet seen.
+export const takenBy = (card) => (card.launch ? [...sessionsOf(card), card.launch.id] : sessionsOf(card));
 
 // The newest log of a session on a machine.
 export function logOf(logs, machine, session) {
@@ -73,12 +78,27 @@ export function advance(card, facts) {
     changed = true;
   }
   if (!changed) return card;
-  return { ...card, column, seen, ...(landed !== null && { landed }) };
+  const next = { ...card, column, seen, ...(landed !== null && { landed }) };
+  // A move by the log clears a launch error.
+  return column !== columnOf(card) ? dismiss(next) : next;
 }
 
 // Every card after `advance`, or the same list when none changed. An entry it cannot read stays.
 export function advanceAll(cards, facts) {
   const next = cards.map((c) => (c?.id && typeof c.folder === "string" ? advance(c, facts) : c));
+  return next.some((c, i) => c !== cards[i]) ? next : cards;
+}
+
+// Every card after `settle`, by what the load found of its launch.
+export function settleAll(cards, facts) {
+  const next = cards.map((c) => {
+    const l = c?.launch;
+    const asked = l && facts.launches.get(l.id);
+    if (!asked) return c;
+    const run = logOf(facts.logs, c.machine, l.id);
+    const marked = Boolean(run?.run?.marks.some((m) => order(m.column) >= order(l.to)));
+    return settle(c, { ...asked, logged: Boolean(run), marked });
+  });
   return next.some((c, i) => c !== cards[i]) ? next : cards;
 }
 
@@ -100,18 +120,21 @@ export function agentState(facts, agents, machine, session) {
 }
 
 // The card shows its latest session. It is live when any of its sessions is, else unknown when any is.
-export function cardState(card, facts, agents) {
+// While a launch runs, or its tab may still start a session, no card reads as ended.
+// `tabs` holds the ids of the open tabs; without it, the launch's tab counts as open.
+export function cardState(card, facts, agents, tabs = null) {
   const sessions = sessionsOf(card);
-  if (sessions.length === 0) return { word: null, agent: null, presence: "ended" };
   const states = sessions.map((s) => agentState(facts, agents, card.machine, s));
-  const presence = ["live", "unknown", "ended"].find((p) => states.some((s) => s.presence === p));
-  return { ...states.at(-1), presence };
+  const presence = ["live", "unknown", "ended"].find((p) => states.some((s) => s.presence === p)) ?? "ended";
+  const state = states.length > 0 ? { ...states.at(-1), presence } : { word: null, agent: null, presence };
+  if (!mayStart(card, tabs) || state.presence === "live") return state;
+  return { word: state.word && "state unknown", agent: null, presence: "unknown" };
 }
 
 // The runs that have no card, newest first: those of the last 7 days with a column mark.
 // `gone` holds the sessions of removed cards.
 export function offered(cards, gone, facts, now) {
-  const taken = new Set([...cards.flatMap(sessionsOf), ...gone]);
+  const taken = new Set([...cards.flatMap(takenBy), ...gone]);
   const newest = new Map();
   for (const log of facts.logs) {
     const key = at(log.machine, log.session);

@@ -4,13 +4,15 @@ import { agents, focused, home, nextCommand, openOverlay, panes, run, spaces, th
 import { claudeAgents, isClaude, targets } from "./agents.js";
 import { COLUMNS, clearDone, columnOf, moveBack, moveStep, moveTo, projectName, shortFolder, visible } from "./board-cards.js";
 import { boardScenario } from "./board-demo.js";
+import { launch } from "./board-launch.js";
+import { awaiting, begin, dismiss, errorText, showTab, starting } from "./board-launch-rules.js";
 import { menu, menuItems, nextItem } from "./board-menu.js";
 import { banners, textButton, tray } from "./board-notices.js";
-import { STATES, advanceAll, at, cardState, offered, runsInView } from "./board-runs.js";
+import { STATES, advanceAll, at, cardState, offered, runsInView, settleAll } from "./board-runs.js";
 import { Sessions } from "./board-sessions.js";
 import { board, boardPanes, changeCards, claimPane, focusRequest, isBoardPane, spaceOf } from "./board-store.js";
 import { control } from "./control.js";
-import { agentMark } from "./marks.js";
+import { agentMark, mark } from "./marks.js";
 
 const COLUMN_W = 184;
 // A new tab shows in `focused()` and `panes()` only a while after it opens.
@@ -22,6 +24,8 @@ const PENDING_MS = 2000;
 const TICK_MS = 1000;
 const LOAD_MS = 5000;
 const REMOTE_LOAD_MS = 10000;
+// How often a waiting launch's session is asked for.
+const ASK_MS = 2000;
 // The moves by hand with the log off, by the card's column.
 const MARKS_BY_HAND = { planning: ["planned", "Mark planned"], building: ["built", "Mark built"] };
 
@@ -40,6 +44,8 @@ const title = (card) => h_flex().id(`title-${card.id}`).flex_wrap().min_w(0).gap
 const icon = (id, file, tip, label, t, onClick) => control(id, label, t, onClick,
   div().size(20).flex().items_center().justify_center().rounded(4).hover((s) => s.bg(t.hover))
     .child(svg(`mods/spec-flow/${file}`).size(16).text_color(t.foreground))).min_w(28).tooltip(tip);
+
+const openTabs = () => new Set(spaces().flatMap((s) => s.tabs.map((tab) => tab.id)));
 
 // This mod's pane in the shown tab that a board copy is in: a claimed one first, so a split panel is not taken.
 function ownPane(tab) {
@@ -75,6 +81,7 @@ export class Board {
     this.facts = null;
     this.loading = false;
     this.loadedAt = 0;
+    this.askedAt = 0;
     this.loadedFor = null;
     this.showAll = false;
     this.hidden = false;
@@ -100,7 +107,7 @@ export class Board {
     if (this.all) for (const s of spaces()) machines.add(s.machine ?? "");
     const claude = agents().filter(isClaude);
     const sig = JSON.stringify([
-      cards.map((c) => [c.id, c.machine, c.folder, c.sessions]), [...machines], claude.map((a) => [a.address, a.status]),
+      cards.map((c) => [c.id, c.machine, c.folder, c.sessions, c.launch?.id]), [...machines], claude.map((a) => [a.address, a.status]),
     ]);
     return { cards, gone, machines: [...machines], claude, sig };
   }
@@ -109,21 +116,44 @@ export class Board {
   tick(cx) {
     if (this.demo || this.loading || window()?.visible === false) return;
     const tab = panes().find((p) => p.pane === this.pane)?.tab;
-    if (this.facts && tab && focused()?.tab !== tab) return;
     const now = this.wanted();
+    // A waiting launch is followed also when another tab is shown.
+    const asked = now.cards.filter(awaiting);
+    if (!asked.length && this.facts && tab && focused()?.tab !== tab) return;
     const every = now.machines.some(Boolean) ? REMOTE_LOAD_MS : LOAD_MS;
     if (now.sig !== this.loadedFor || Date.now() - this.loadedAt >= every) this.load(cx, now);
+    else if (asked.length && Date.now() - this.askedAt >= ASK_MS) this.ask(cx, asked);
+  }
+
+  // Between two loads, asks only for the sessions of the waiting launches.
+  // Such a launch can only appear or time out, so the logs of the last load serve.
+  ask(cx, cards) {
+    this.loading = true;
+    this.askedAt = Date.now();
+    cx.spawn(async (cx) => {
+      try {
+        const launches = new Map();
+        await this.sessions.ask(launches, cards);
+        changeCards((all) => settleAll(all, { logs: this.facts?.logs ?? [], launches }));
+      } finally {
+        this.loading = false;
+        cx.notify();
+      }
+    });
   }
 
   load(cx, { cards, gone, machines, claude, sig }) {
     this.loading = true;
     this.loadedFor = sig;
     this.loadedAt = Date.now();
+    this.askedAt = this.loadedAt;
     cx.spawn(async (cx) => {
       try {
-        this.facts = await this.sessions.load(cx, { cards, gone, machines, targets: targets(claude), now: Date.now() });
+        const tabs = openTabs();
+        this.facts = await this.sessions.load(cx, { cards, gone, machines, targets: targets(claude), now: Date.now(), tabs });
         const facts = this.facts;
-        changeCards((all) => advanceAll(all, facts));
+        // Settled first, so a session seen now gives its marks at once.
+        changeCards((all) => advanceAll(settleAll(all, facts), facts));
       } finally {
         this.loading = false;
         cx.notify();
@@ -148,6 +178,7 @@ export class Board {
           const presence = live ? "live" : word === "state unknown" ? "unknown" : "ended";
           return { word, presence, agent: live ? { address: null } : null };
         },
+        tabs: new Set(["demo-tab"]),
         off: (card) => Boolean(d.off?.includes(card.id)),
         manual: (card) => Boolean(d.off?.includes(card.id)),
         runs: runsInView(d.runs ?? [], space, this.all, ["attic-box"]),
@@ -158,9 +189,11 @@ export class Board {
     const machines = spaces().map((s) => s.machine).filter(Boolean);
     const live = claudeAgents();
     const off = (card) => Boolean(facts?.off.has(at(card.machine, card.folder)));
+    const tabs = openTabs();
     return {
       loading: !facts,
-      state: (card) => cardState(card, facts, live),
+      tabs,
+      state: (card) => cardState(card, facts, live, tabs),
       off,
       manual: (card) => off(card) || Boolean(facts?.noFolder.has(card.machine ?? "")),
       runs: facts
@@ -189,10 +222,27 @@ export class Board {
     });
   }
 
-  // A click on a card does what its session or edit icon does.
+  // A click on a card does what its session, resume or edit icon does.
   show(card, state) {
     if (state.agent?.address) run("agent.focus", { terminal: state.agent.address });
+    else if (state.word === "session ended") this.openDialog("resume", card, { opener: this.key });
     else if (!state.agent && state.word === null) this.openDialog("edit", card);
+  }
+
+  // Starts a card's session: "plan" a new one, or "resume" its latest.
+  start(card, kind, cx) {
+    if (this.demo) {
+      const made = { id: "demo", kind, at: Date.now(), log: true, button: "Plan" };
+      if (kind === "plan") this.change((cards) => cards.map((c) => (c.id === card.id ? begin(c, made) : c)), cx);
+      return;
+    }
+    const facts = this.facts;
+    cx.spawn(async (cx) => {
+      await launch(cx, {
+        cardId: card.id, kind, here: this.spaceId(),
+        log: !facts?.off.has(at(card.machine, card.folder)), noFolder: Boolean(facts?.noFolder.has(card.machine ?? "")),
+      });
+    });
   }
 
   setDemo(n, cx) {
@@ -337,6 +387,7 @@ export class Board {
   act(card, item, shown, presence, cx) {
     this.closeMenu(true, cx);
     if (item.id === "edit") return this.openDialog("edit", card);
+    if (item.id === "resume") return this.openDialog("resume", card, { opener: this.key });
     if (item.id === "delete" || item.id === "remove") return this.openDialog(item.id, card, { presence });
     if (item.id === "back" && presence === "unknown") return this.openDialog("back", card, { column: item.column, presence, opener: this.key });
     if (item.id === "back") this.change((cards) => moveBack(cards, card.id, item.column), cx);
@@ -346,7 +397,8 @@ export class Board {
 
   card(card, column, shown, found, t) {
     const state = found.state(card);
-    const items = menuItems(card, shown, state.presence === "live");
+    const ended = state.word === "session ended";
+    const items = menuItems(card, shown, state.presence === "live", ended);
     const open = this.menu?.id === card.id;
     const project = projectName(card, home());
     // A button's click is not a click on the card.
@@ -355,14 +407,29 @@ export class Board {
       act(e, cx);
     };
     const hand = found.manual(card) ? MARKS_BY_HAND[columnOf(card)] : null;
-    const move = hand && control(`move-${card.id}`, `${hand[1]}: ${card.title}`, t, own((_e, cx) => {
-      this.change((cards) => moveTo(cards, card.id, hand[0]), cx);
-      this.focusCard(card.id, cx);
-    }), textButton(hand[1], t));
+    const button = (id, label, name, act) => control(`${id}-${card.id}`, name, t, own(act), textButton(label, t));
+    // After a launch with no session, `Show tab` takes the place of the move button.
+    const tab = showTab(card, found.tabs);
+    let move = null;
+    if (tab) move = button("tab", "Show tab", `Show tab of ${card.title}`, () => run("tab.select", { id: tab }));
+    else if (columnOf(card) === "backlog") {
+      move = button("move", "Plan", `Plan: ${card.title}`, (_e, cx) => {
+        this.start(card, "plan", cx);
+        this.focusCard(card.id, cx);
+      });
+    } else if (hand) {
+      move = button("move", hand[1], `${hand[1]}: ${card.title}`, (_e, cx) => {
+        this.change((cards) => moveTo(cards, card.id, hand[0]), cx);
+        this.focusCard(card.id, cx);
+      });
+    }
+    const error = errorText(card, shortFolder(card.folder, card.machine, home()));
     const session = Boolean(state.agent);
     const first = session
       ? icon(`session-${card.id}`, "session.svg", "Show session", `Show session of ${card.title}`, t, own(() => this.show(card, state)))
-      : icon(`edit-${card.id}`, "edit.svg", "Edit card", `Edit ${card.title}`, t, own(() => this.openDialog("edit", card)));
+      : ended
+        ? icon(`resume-${card.id}`, "resume.svg", "Resume session", `Resume session of ${card.title}`, t, own(() => this.show(card, state)))
+        : icon(`edit-${card.id}`, "edit.svg", "Edit card", `Edit ${card.title}`, t, own(() => this.openDialog("edit", card)));
     if (this.target === card.id) (move || first).track_focus(this.first);
     const more = icon(`more-${card.id}`, "menu.svg", "More actions", `More actions for ${card.title}`, t, own((_e, cx) => this.toggleMenu(card, items, cx)))
       .on_mouse_down("left", () => this.pressMenu(card))
@@ -383,7 +450,7 @@ export class Board {
         close: (back, cx) => this.closeMenu(back, cx),
       }, t)));
     const word = state.word ?? "No session";
-    const clicks = session || state.word === null;
+    const clicks = session || ended || state.word === null;
     return v_flex().id(`card-${card.id}`).flex_none().min_w(0).overflow_hidden().p(8).gap(5)
       .rounded(8).border(1).border_color(t.border).bg(t.raised)
       .when(clicks, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover).border_color(t.input)).on_click((_e, cx) => this.show(card, state)))
@@ -393,6 +460,13 @@ export class Board {
       .child(h_flex().items_center().gap(6).text_size(12)
         .when(state.word, (el) => el.child(agentMark(state.word, t)))
         .child(div().text_color(state.word ? t.foreground : t.muted).child(word)))
+      .when(starting(card), (el) => el.child(div().text_size(12).text_color(t.muted).child("starting")))
+      .when(error, (el) => el.child(v_flex().gap(4).px(6).py(4).rounded(6).border(1).border_color(t.blocked)
+        .child(h_flex().items_start().gap(6).child(mark("warning", t)).child(div().flex_1().min_w(0).text_size(12).child(error)))
+        .child(h_flex().justify_end().child(button("dismiss", "Dismiss", `Dismiss the launch error of ${card.title}`, (_e, cx) => {
+          this.change((cards) => cards.map((c) => (c?.id === card.id ? dismiss(c) : c)), cx);
+          this.focusCard(card.id, cx);
+        })))))
       .when(found.off(card), (el) => el.child(div().min_w(0).text_size(12).text_color(t.muted).child("Log off. Run /spec-flow:progress-log on.")))
       .child(h_flex().flex_wrap().items_center().gap(4)
         .when(move, (el) => el.child(move))
@@ -442,6 +516,9 @@ export class Board {
     if (request && request.opener === this.key && request.at !== this.seen) {
       this.seen = request.at;
       this.aim(request.id, cx);
+      // `render` must not change the store, so the launch starts after it.
+      const card = request.resume && board().cards.find((c) => c.id === request.id);
+      if (card) cx.timer.after(0, (cx) => this.start(card, "resume", cx));
     }
     const { space, cards, shown } = this.inView();
     const found = this.found(space, cards);

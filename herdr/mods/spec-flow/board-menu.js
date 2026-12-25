@@ -5,9 +5,10 @@ import { v_flex } from "gpui-base";
 import { columnOf, earlier } from "./board-cards.js";
 
 // Items are { id, label, off }; null draws a line. `shown` is the ids of the Backlog cards in view.
-// A card with a live session can be shown. It is not moved back, removed or deleted, and the item says why.
-export function menuItems(card, shown, live) {
-  const show = live ? [{ id: "show", label: "Show session" }] : [];
+// A card with a live session can be shown, and one whose session ended can be resumed.
+// A live one is not moved back, removed or deleted, and the item says why.
+export function menuItems(card, shown, live, ended = false) {
+  const show = live ? [{ id: "show", label: "Show session" }] : ended ? [{ id: "resume", label: "Resume session…" }] : [];
   const unlessLive = (item) => (live ? { ...item, label: `${item.label} (session is live)`, off: true } : item);
   if (columnOf(card) === "backlog") {
     const at = shown.indexOf(card.id);

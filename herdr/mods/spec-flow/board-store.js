@@ -6,12 +6,12 @@
 
 import { home, panes, setShared, shared, spaces } from "herdr";
 import { trimFolder } from "./board-cards.js";
-import { sessionsOf } from "./board-runs.js";
+import { sessionsOf, takenBy } from "./board-runs.js";
 
 const KEY = "spec-flow.board";
 // The pane ids that board copies claimed as their own, which tells a board from a panel pane.
 const PANES = "spec-flow.board-panes";
-// The last focus request, from an add dialog to its board copy.
+// The last request from a dialog to its board copy: focus a card, and with `resume` also resume its session.
 const FOCUS = "spec-flow.board-focus";
 
 export function board() {
@@ -29,7 +29,7 @@ export function changeCards(change) {
   const next = change(cards);
   if (next === cards) return true;
   const kept = new Set(next.map((c) => c?.id));
-  const dropped = cards.filter((c) => c?.id && !kept.has(c.id)).flatMap(sessionsOf);
+  const dropped = cards.filter((c) => c?.id && !kept.has(c.id)).flatMap(takenBy);
   setShared(KEY, { ...stored, cards: next, ...(dropped.length > 0 && { gone: [...(Array.isArray(stored.gone) ? stored.gone : []), ...dropped] }) });
   return true;
 }
@@ -48,7 +48,7 @@ export function addCard({ title, description, folder, machine, column = "backlog
 }
 
 // Asks the board copy `opener` to focus a card's first button.
-export const askFocus = (opener, id) => setShared(FOCUS, { opener, id, at: Date.now() });
+export const askFocus = (opener, id, resume = false) => setShared(FOCUS, { opener, id, resume, at: Date.now() });
 
 export const focusRequest = () => shared(FOCUS);
 

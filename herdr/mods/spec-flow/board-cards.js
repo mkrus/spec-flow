@@ -35,6 +35,23 @@ export function projectName(card, home) {
 
 // The changes to the list of cards. Each returns a new list, and leaves an entry it cannot read in place.
 
+export const without = ({ launch, ...card }) => card;
+
+// A move by hand ends the launch's text and `starting`. A new session that may still show stays on record.
+export function byHand(card) {
+  const l = card.launch;
+  if (!l) return card;
+  const mayShow = l.kind === "plan" && !l.appeared && (!l.failed || l.failed === "timeout");
+  return mayShow ? { ...card, launch: { ...l, stopped: true } } : without(card);
+}
+
+// Hides the launch's error. After 60 seconds with a tab the record stays, for `Show tab` and a late session.
+export function dismiss(card) {
+  const l = card.launch;
+  if (!l?.failed) return card;
+  return l.failed === "timeout" ? { ...card, launch: { ...l, dismissed: true } } : without(card);
+}
+
 const swap = (cards, id, change) => cards.map((c) => (c?.id === id ? change(c) : c));
 
 // Swaps a Backlog card with the one above (`step` -1) or below (1) it among `shown`, the ids in view.
@@ -45,7 +62,7 @@ export function moveStep(cards, id, step, shown) {
   const b = cards.findIndex((c) => c?.id === other);
   if (!column.includes(id) || !other || a < 0 || b < 0) return cards;
   const next = [...cards];
-  [next[a], next[b]] = [next[b], next[a]];
+  [next[a], next[b]] = [next[b], dismiss(next[a])];
   return next;
 }
 
@@ -54,10 +71,10 @@ export const earlier = (card) => COLUMNS.slice(0, COLUMNS.findIndex(([id]) => id
 
 // Moves a card back only. It starts and stops nothing.
 export const moveBack = (cards, id, column) =>
-  swap(cards, id, (c) => (earlier(c).some(([e]) => e === column) ? { ...c, column } : c));
+  swap(cards, id, (c) => (earlier(c).some(([e]) => e === column) ? byHand({ ...c, column }) : c));
 
 // A move by hand with the log off.
-export const moveTo = (cards, id, column) => swap(cards, id, (c) => ({ ...c, column }));
+export const moveTo = (cards, id, column) => swap(cards, id, (c) => byHand({ ...c, column }));
 
 // Outside `Backlog` only the description changes. A Backlog card keeps its title when the new one is empty.
 export const editCard = (cards, id, { title, description, folder }) =>

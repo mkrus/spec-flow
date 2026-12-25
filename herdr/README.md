@@ -69,6 +69,10 @@ The picture shows demo data.
   The board shows the cards of the space's folder and below, and `All` shows the others.
   Each card has an edit or session button and a menu: reorder or delete in `Backlog`, move back or remove elsewhere.
   `Clear Done` clears the Done cards.
+  `Plan` starts a Claude session in a new background tab, which runs `/spec-flow:feature` with the card's text.
+  It uses the Claude command and settings that space-patrol has for the space.
+  A failed launch puts the card back and says why.
+  A card whose session ended offers to resume it.
   A card with a run follows spec-flow's progress log to the right column, and only moves forward by itself.
   It shows its agent's state as a shape and a word, and a click shows the session.
   A card with a live session cannot be removed or moved back.

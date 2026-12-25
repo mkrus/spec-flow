@@ -2,8 +2,10 @@
 
 import { exec } from "herdr";
 import { inBatches } from "./load.js";
+import { sessionState } from "./board-launch.js";
+import { watching } from "./board-launch-rules.js";
 import { lands, readLog } from "./board-log.js";
-import { DAYS_MS, at, branchOf, cardState, logOf, offered, sessionsOf } from "./board-runs.js";
+import { DAYS_MS, at, branchOf, cardState, logOf, offered, sessionsOf, takenBy } from "./board-runs.js";
 import { trimFolder } from "./board-cards.js";
 import { FUNCTIONS, Source } from "./source.js";
 import { parseLines } from "./log.js";
@@ -74,12 +76,13 @@ export class Sessions {
   }
 
   // The facts that board-runs.js reads. `targets` come from agents.js `targets()`, and `machines` are the ones to look at.
-  async load(cx, { cards, gone, targets, machines, now }) {
+  async load(cx, { cards, gone, targets, machines, now, tabs }) {
     const facts = {
       logs: [], lands: new Map(), checkouts: new Map(), titles: new Map(), sessions: new Map(), machines: new Set(),
+      launches: new Map(),
       unreachable: new Set(), probeFailed: new Set(), noFolder: new Set(), off: new Set(), errors: [],
     };
-    await Promise.all(machines.map((machine) => this.machine(cx, facts, machine, { cards, targets, now })));
+    await Promise.all(machines.map((machine) => this.machine(cx, facts, machine, { cards, targets, now, tabs })));
 
     const logAt = (card, session) => logOf(facts.logs, card.machine, session);
     const landed = (machine, branch) => (facts.lands.get(machine ?? "") ?? []).some((l) => l.branch === branch);
@@ -139,23 +142,33 @@ export class Sessions {
     }
   }
 
+  // Fills `launches` with what each card's machine says of its launch's session.
+  async ask(launches, cards) {
+    await inBatches(cards, async (c) => {
+      const at = Date.now();
+      launches.set(c.launch.id, { session: await sessionState(c.machine, c.launch.id, c.launch.dir), at });
+    });
+  }
+
   // "live", "ended" or "unknown" for one card, asked anew. `agents` are Herdr's Claude agents, each with its `machine`.
-  async presence(card, agents, targets) {
+  async presence(card, agents, targets, tabs) {
     const machine = card.machine ?? "";
     const facts = { sessions: new Map(), machines: new Set([machine]), unreachable: new Set(), probeFailed: new Set() };
     // A machine with no agent is not probed, so ask whether it answers at all.
     if (machine) await exec("true", [], { on: machine, timeout: CALL_MS }).catch(() => facts.unreachable.add(machine));
     if (!facts.unreachable.has(machine)) await this.probe(facts, machine, targets);
-    return cardState(card, facts, agents).presence;
+    return cardState(card, facts, agents, tabs).presence;
   }
 
-  async machine(cx, facts, machine, { cards, targets, now }) {
+  async machine(cx, facts, machine, { cards, targets, now, tabs }) {
     const on = machine || null;
     const mine = cards.filter((c) => (c.machine ?? "") === machine);
     const fail = (project, reason) => {
       if (!facts.errors.some((e) => e.machine === machine && e.project === project)) facts.errors.push({ machine, project, reason });
     };
     facts.machines.add(machine);
+    // Asked before the logs are read, so a session that is gone has written all its lines.
+    await this.ask(facts.launches, mine.filter((c) => watching(c, tabs)));
     let listing;
     try {
       listing = await this.source.list(on);
@@ -169,7 +182,7 @@ export class Sessions {
     if (!listing.exists) facts.noFolder.add(machine);
     await this.probe(facts, machine, targets);
 
-    const carded = new Set(mine.flatMap(sessionsOf));
+    const carded = new Set(mine.flatMap(takenBy));
     const wanted = listing.files.filter((f) => carded.has(f.session) || now - f.mtimeMs <= DAYS_MS);
     await inBatches(wanted, async (entry) => {
       const log = { machine, session: entry.session, project: entry.project, mtimeMs: entry.mtimeMs, run: null };

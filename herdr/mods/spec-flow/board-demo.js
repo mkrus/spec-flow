@@ -46,6 +46,20 @@ const RUNS = [
 
 const scenarioOf = (more) => ({ space: SPACE, cards: CARDS, all: false, states: STATES, runs: RUNS, ...more });
 
+// A card after a launch: `starting` with no `failed`.
+const launched = (c, failed) => ({
+  ...c,
+  launch: { id: `l-${c.id}`, kind: "plan", at: 0, from: "backlog", to: "planning", log: true, button: "Plan", tab: "demo-tab", ...(failed && { failed }) },
+});
+
+const LAUNCHES = [
+  launched(card("f1", "planning", "Offline drafts for the note editor", "paper-kite")),
+  launched(card("f2", "backlog", "Seed catalog import", "moss-garden"), "folder"),
+  launched(card("f3", "backlog", "Tide alerts", "/srv/tidepool", "attic-box"), "claude"),
+  launched(card("f4", "backlog", "Shared tags", "paper-kite"), "ended"),
+  launched(card("f5", "backlog", "Recipe cards", "moss-garden"), "timeout"),
+];
+
 const SCENARIOS = [
   scenarioOf({}),
   scenarioOf({ all: true }),
@@ -65,6 +79,8 @@ const SCENARIOS = [
   scenarioOf({ adding: 0 }),
   scenarioOf({ dialog: ["remove", "d9"], states: { ...STATES, d9: "state unknown" } }),
   scenarioOf({ dialog: ["back", "d6", "planned"], states: { ...STATES, d6: "state unknown" } }),
+  scenarioOf({ cards: LAUNCHES, all: false, states: { f1: "state unknown", f4: "session ended" }, runs: [] }),
+  scenarioOf({ dialog: ["resume", "d8"] }),
 ];
 
 // Scenario `n`, from 1 up; past the last it is the last.

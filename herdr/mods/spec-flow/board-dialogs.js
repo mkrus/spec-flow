@@ -1,6 +1,6 @@
 import { div } from "gpui-kit";
 import { Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { closeOverlay, home, pickFolder, theme } from "herdr";
+import { closeOverlay, home, pickFolder, spaces, theme } from "herdr";
 import { claudeAgents, targets } from "./agents.js";
 import { COLUMNS, columnOf, editCard, moveBack, removeCard, shortFolder, trimFolder } from "./board-cards.js";
 import { Sessions } from "./board-sessions.js";
@@ -190,7 +190,8 @@ export class ConfirmDialog extends Dialog {
       this.checking = true;
       cx.notify();
       const agents = claudeAgents();
-      const presence = await this.sessions.presence(card, agents, targets(agents)).catch(() => "unknown");
+      const tabs = new Set(spaces().flatMap((s) => s.tabs.map((t) => t.id)));
+      const presence = await this.sessions.presence(card, agents, targets(agents), tabs).catch(() => "unknown");
       // `Cancel` or `Escape` during the check stops the change.
       if (this.closed) return;
       this.checking = false;
@@ -219,5 +220,20 @@ export class ConfirmDialog extends Dialog {
     return this.frame(name, t,
       [div().child(text(this.props.card.title, this.props.column)), this.presence === "unknown" && div().child(MAY_RUN), notice && muted(notice, t)],
       control("confirm", verb, t, (_e, cx) => { cx.spawn((cx) => this.confirm(cx)); }, button(verb, plain(t))));
+  }
+}
+
+// Offers to resume a card's ended session. Its props are { card, opener }. The board copy does the launch.
+export class ResumeDialog extends Dialog {
+  resume() {
+    const { card, demo, opener } = this.props;
+    if (!demo) askFocus(opener, card.id, true);
+    this.close();
+  }
+
+  render() {
+    const t = theme();
+    return this.frame("Resume the session?", t, [div().child(`The session of “${this.props.card.title}” has ended.`)],
+      control("resume", "Resume session", t, () => this.resume(), button("Resume session", primary(t))));
   }
 }
