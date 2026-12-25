@@ -25,14 +25,19 @@ const ink = (t, text) => h_flex().flex_none().h(BAR).items_center().whitespace_n
 
 // A stage box's top bar: the fold triangle, the title in a gap with no fill, and `time` in the end cap.
 // `open` is null when the box does not fold. A folded bar ends round, and an open one starts the elbow.
+// The title can be taller than the bar, so the elbow's spine runs down beside it to the body.
 export function frameHead(t, { color, title, time, open, body }) {
   const glyph = open === null ? "" : open ? "▼" : "▶";
   const left = h_flex().flex_1().min_w(36).h(BAR).items_center();
-  const bar = body
-    ? cut(left, div().top(0).h(40).w(60).bg(color).rounded_tl(20)).child(div().absolute().left(40).right(0).top(0).h(BAR).bg(color)).child(div().absolute().left(12).top(0).child(ink(t, glyph)))
-    : left.bg(color).rounded_l(BAR / 2).pl(10).child(ink(t, glyph));
+  const elbow = () => v_flex().flex_1().min_w(36)
+    .child(cut(h_flex().h(BAR).flex_none(), div().top(0).h(40).w(60).bg(color).rounded_tl(20))
+      .child(div().absolute().left(40).right(0).top(0).h(BAR).bg(color)).child(div().absolute().left(12).top(0).child(ink(t, glyph))))
+    // The elbow's inner corner, then the spine for as far down as the title goes.
+    .child(v_flex().flex_1().min_h(12).pl(10).bg(color).child(div().flex_1().rounded_tl(12).bg(t.surface)));
+  const bar = body ? elbow() : left.bg(color).rounded_l(BAR / 2).pl(10).child(ink(t, glyph));
   const cap = h_flex().flex_none().h(BAR).px(8).bg(color).rounded_r(BAR / 2).child(ink(t, time));
-  return h_flex().items_start().gap(4).child(bar).child(title).child(cap);
+  return h_flex().when(!body, (el) => el.items_start()).when(body, (el) => el.items_stretch()).gap(4)
+    .child(bar).child(title).child(body ? v_flex().flex_none().child(cap) : cap);
 }
 
 // The rows under an open bar, inside the elbow's spine and foot.
@@ -40,6 +45,6 @@ export function frameBody(t, { color, rows }) {
   // 2 px in from each side, as the header is inside its focus ring, and up over the ring so the spine meets the bar.
   return v_flex().mx(2).mt(-2)
     .child(h_flex().items_stretch().bg(color).child(div().w(10).flex_none())
-      .child(v_flex().flex_1().min_w(0).rounded_l(12).overflow_hidden().bg(t.surface).child(rows)))
+      .child(v_flex().flex_1().min_w(0).rounded_bl(12).overflow_hidden().bg(t.surface).child(rows)))
     .child(cut(div().h(6).mr(40), div().bottom(0).h(16).w_full().bg(color).rounded_bl(8)));
 }
