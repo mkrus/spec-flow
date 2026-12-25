@@ -74,6 +74,35 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - With none, the slot stays empty.
   - The ticking work time stops during an open wait, as "Waiting time" says.
   - With a round too, the line `round N` comes first, then `no end recorded`.
+- **LCARS look**: the panel follows the LCARS look of the shown layout.
+  - The layout has the look when a block in `layout()` has mod `space-patrol` and `props.look` `"lcars"`.
+    A switch of layout changes the look at once, or at the next 1 s check.
+  - Colors are still `theme()` names, so they come from the layout's theme.
+  - A stage box is an elbow frame in a status color: `accent` in progress, `ansi6` done,
+    `ansi5` pending or skipped, `blocked` with no end.
+  - The mark and the subject stand in a gap of the top bar, with no fill behind them.
+    A `no end recorded` line stands under the subject.
+    The review round is in the left end of the top bar, as `R2`, right aligned at one place in every box.
+  - A box that shows agents wraps its subject to two lines, then cuts it.
+    A box that shows none has one line, with an ellipsis.
+  - The time is in the top bar's end cap, right of the subject.
+    With a waiting figure, the cap reads `WAITING <time> · <work time>`.
+  - The left end of the top bar shows `▼` for an open box and `▶` for a folded one.
+    A click anywhere on the top bar folds or opens the box.
+    Hover dims the top bar, with no fill behind the title.
+  - A box that shows agents has a spine and a foot around them.
+  - An earlier run is a card with an `ansi4` spine.
+    A picker row is one too, with an `accent` spine for the current session.
+  - `Sessions N` and `Close` are `accent` pills.
+  - `Other agents`, `Earlier runs`, `Choose a session`, a message's title and the pills are in Antonio, in capitals.
+    The headings and titles are `accent`.
+  - All text is in Antonio, 2 px larger than in the standard look.
+    The command `/spec-flow:progress-log on` keeps its monospace font.
+  - Box subjects, agent types, and the folder and subject of a picker row are in capitals.
+    Other text keeps its case.
+  - A subject has its frame's color, and an agent type is `ansi5`.
+    Agent times are `ansi11`.
+  - Antonio ships with Space Patrol.
 - **Waiting toggle**: a control at the top of the panel that shows or hides the waiting time of the stage boxes.
   - It is off by default, so the waiting time is hidden.
   - It shows whenever stage boxes show, also when the log has no wait lines.
@@ -915,6 +944,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Scenario 39 shows late review, verify and report tasks that join the box of their step, and a review that moves back while another task holds its new run.
   - Scenario 40 shows agents resumed after a new run opened, with one agent for each case of "Agent rows", "Run by stamp".
     Its late review opens a run that moves back and is dropped.
+- `look.js` finds the LCARS marker in `layout()`, and `lcars.js` has the look's card, pill and capitals.
+  The main view's look check includes the marker, so its tick redraws the panel.
 - The layout: a block is appended to the `children` of the stack `sidebar-right-tabs`.
   - The block is `{ "id": "spec-flow", "type": "block", "title": "Spec flow", "size": { "weight": 1 }, "content": { "mod": "spec-flow" } }`.
   - That stack is the only child of the `sidebar-right` column in `layouts/space-patrol.json`.

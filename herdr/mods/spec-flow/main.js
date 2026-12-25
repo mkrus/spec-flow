@@ -12,6 +12,7 @@ import { COUNT, scenario } from "./demo.js";
 import { load } from "./load.js";
 import { statusOf } from "./marks.js";
 import { message } from "./messages.js";
+import { lcars } from "./look.js";
 import { Refresh } from "./refresh.js";
 import { Source } from "./source.js";
 import { earlierRun, earlierGroup } from "./runs-view.js";
@@ -202,10 +203,10 @@ export default class SpecFlow extends View {
     cx.notify();
   }
 
-  // A zoom or text size change can clamp the offset too. True when the look changed.
+  // A zoom, text size or LCARS change can clamp the offset too. True when the look changed.
   watchLook() {
     const s = settings();
-    const look = `${s.zoom}|${s.font_size}|${s.ui_font_size}`;
+    const look = `${s.zoom}|${s.font_size}|${s.ui_font_size}|${lcars()}`;
     const first = this.look === null;
     if (look === this.look) return false;
     this.look = look;
@@ -334,6 +335,7 @@ export default class SpecFlow extends View {
       }
     }
     return v_flex().id("root").size_full()
+      .when(lcars(), (el) => el.font_family("Antonio"))
       .when(this.focus, (el) => el.track_focus(this.focus).on_key_down((e, cx) => this.onKey(e, cx)))
       .when(fixed, (el) => el.child(fixed))
       .child(div().flex_1().min_h(0).child(body));
