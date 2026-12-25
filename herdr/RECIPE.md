@@ -6,6 +6,10 @@ The tasks of one step share a box, as "Step boxes" says.
 The active box lists its agents with their run time.
 It reads the progress log, Claude Code's session files and the project's profile, and looks up the agent's process.
 It writes nothing.
+The board is the exception: it stores its cards, and its chart button writes a chart page. **Not built**
+
+The mod also has a board, which holds upcoming features as cards and starts their spec-flow work. **Not built**
+The board's rules stand under "The board" in each section below. **Not built**
 
 The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 "What you see" says what shows.
@@ -126,6 +130,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A click shows the run's stage boxes, folded like done boxes, and its "Other agents" group. **Not built**
   - Another click folds it. **Not built**
 - **Nothing is stored**: a reload folds every box and every finished run. **Not built**
+  This is the panel's rule: the board stores its cards. **Not built**
 - **Times**:
   - An elapsed time is rounded down.
   - It shows `0s` under one second, and `41s` under a minute.
@@ -204,7 +209,95 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A mark and a chevron keep their 100% size (14 px and 12 px) when the text is larger. **Not built**
   - The row grows with the text. **Not built**
   - A control with text on screen, such as `Sessions` or `Close`, never becomes an icon alone, and its target is at least 28 px high. **Not built**
+  - The board's edit, chart, session and menu controls are icon buttons by design, with no text to lose. **Not built**
 - **Not shown**: tokens, cost, kanban, gantt, and any other view.
+  This is the panel's rule: the board is a kanban view, and its chart button opens a gantt page. **Not built**
+
+### The board
+
+- **Board tab**: the board is a Herdr tab of its own, drawn by the spec-flow mod, and the side panel stays. **Not built**
+  It is not a tab of the side panel. **Not built**
+- **Columns**: `Backlog`, `Planning`, `Planned`, `Building`, `Built` and `Done`, in that order. **Not built**
+- **Card**: one upcoming feature, with a title, a description and its own project folder. **Not built**
+- **Adding**: the owner adds a card to `Backlog` with a title and a description. **Not built**
+  A title is required: with none, the add button is off, and the dialog says `Enter a title to add the card.` **Not built**
+- **Backlog cards** can be edited, reordered, and deleted after a confirm. **Not built**
+  The editor changes the title, which stays required, the description and the folder. **Not built**
+- **Done cards** stay until the owner clears them with the `Clear Done` button, which asks for no confirm. **Not built**
+- **Removing**: a card outside `Backlog` can be removed, after a confirm, when it has no live session. **Not built**
+  The run of a removed or cleared card does not come back as `not on the board`. **Not built**
+- **Not on the board**: the board lists each run of the last 7 days that has no card as `not on the board`, with an `Add` button. **Not built**
+- **Starting**: a card that moved for new work shows `starting` until the log confirms it. **Not built**
+- **Landing**: a card whose land was confirmed shows `landing` in `Built` until the log has the land event. **Not built**
+- **Palette**: the command palette lists `Spec flow board`, which opens the board tab in the current space. **Not built**
+  When that space has a board tab, choosing it again shows that tab and opens no second one. **Not built**
+- **Agent state**: a card shows the state of its agent as a shape, never only a color. **Not built**
+- **Card click**: a click on a card shows its session. **Not built**
+  - When the session has ended, the click offers to resume it. **Not built**
+  - A card with no session opens the card editor. **Not built**
+  - Outside `Backlog`, the card editor changes only the description. **Not built**
+- **Chart button**: a card with a run has a button that opens the run's gantt page in the browser. **Not built**
+- **Buttons and keys**: every drag also has a button and a keyboard path. **Not built**
+- **Columns layout**: the six columns stand side by side, and the board scrolls sideways when they do not fit. **Not built**
+  A drag near an edge scrolls them. **Not built**
+  The columns grow with the text size. **Not built**
+  The whole board scrolls up and down, and no column scrolls on its own. **Not built**
+- **Column header**: each shows its name and its card count, and the `Done` header holds `Clear Done`. **Not built**
+- **Toolbar**: `This space` and `All` choose the view, and `Add card…` adds a card. **Not built**
+- **A card** shows its title, its project, its agent state and its notices. **Not built**
+  A remote project shows as `name on machine`. **Not built**
+- **Card controls**: the edit, chart and session controls are small icon buttons. **Not built**
+  - Each card has one that shows the session, resumes it, or edits a card with no session. **Not built**
+  - Each has a target of at least 28 px, a tooltip, and an accessible name with the card title. **Not built**
+  - The card menu button, `⋯`, is an icon button by the same rules. **Not built**
+  - The move button stands at the left of the card's action row, and the icons at the right. **Not built**
+- **Drag threshold**: a move of 4 px or more starts a drag, and less is a click. **Not built**
+- **Card menu**: it holds show or resume, edit, and delete or remove. **Not built**
+  - A `Backlog` card has `Move up` and `Move down`. **Not built**
+  - A card has `Move back to …` for each earlier column. **Not built**
+  - An item that is refused is dimmed and says why: `(session is live)` or `(land session is open)`. **Not built**
+- **Move button**: `Plan` in `Backlog`, `Build` in `Planned`, and `Land…` in `Built`. **Not built**
+  - With the log off, the moves that the owner makes by hand read `Mark planned` and `Mark built`. **Not built**
+  - After a launch with no session, `Show tab` or `Show land tab` takes its place. **Not built**
+- **Land session**: while a card's land session is open, the card shows its state on a line of its own. **Not built**
+  `Show land session`, on the card and in the menu, shows that session. **Not built**
+  `Show land session`, `Show tab` and `Show land tab` are text buttons, so none looks like `Show session`. **Not built**
+- **Agent words**: `working`, `waiting`, `finished`, `idle`, `session ended`, `state unknown` and `no session`. **Not built**
+  Each stands with its mark, and `finished` is Herdr's `done`, so it does not read as the column. **Not built**
+  `waiting` is Herdr's `blocked`. **Not built**
+- **Cut text**: a title wraps at words, and a word wider than the column is cut. **Not built**
+  Its tooltip and accessible name give it all. **Not built**
+- **Tab stops and focus**: a card is no tab stop, since its button does what a click does. **Not built**
+  After a move or an add, focus goes to the card's first button in its new column. **Not built**
+- **Not on the board, shown**: the list sits below the columns and scrolls with the board. **Not built**
+  - Its heading reads `Not on the board` with the number of runs. **Not built**
+  - Each row shows the run's title, its project, its column, its age and its agent state, then `Add…`. **Not built**
+  - The age counts from the run's last log write. **Not built**
+  - A remote project shows as `name on machine`. **Not built**
+  - The runs stand newest first. **Not built**
+  - The list shows three runs and `Show all N`, and `Show 3` folds it again. **Not built**
+  - `Hide` leaves one row at the bottom, with the heading and `Show`. **Not built**
+  - The list starts open, and `Hide` is not stored. **Not built**
+- **Keyboard order**: `This space`, `All` and `Add card…` come first, then a banner's button. **Not built**
+  - The columns follow from left to right, each from top to bottom. **Not built**
+  - In a card, the move button comes first, then the session or edit icon, the chart icon and the menu. **Not built**
+  - The list comes last: `Hide` or `Show`, each `Add…`, then `Show all N` or `Show 3`. **Not built**
+  - The board scrolls to show the control that has focus. **Not built**
+- **Dialogs**: focus starts on `Cancel`, and `Escape` closes the dialog. **Not built**
+  - The add buttons read `Add to Backlog`, or `Add to <column>` for a run, and `Choose…` picks a folder. **Not built**
+  - The other buttons read `Save`, `Delete card`, `Remove card`, `Land and push`, `New session` and `Resume session`. **Not built**
+- **Land confirm text**: `Land pushes to the remote. The board cannot undo this.` **Not built**
+  - `A new tab opens in the background and can ask you questions. Choose Show land session on the card to answer.` **Not built**
+  - With the log on, `Runs /spec-flow:land <branch>.`, with `on <machine>` for a remote card. **Not built**
+  - With the log off, `Land will ask for the branch. The card moves to Done at once.` **Not built**
+- **No cards**: each empty column says `No cards`, and on a first run `Backlog` adds `Add a card to start.` **Not built**
+- **Loading**: the board says `Reading the progress logs and sessions… Cards show as stored.` **Not built**
+  Agent states read `state unknown`, and stored `starting`, `landing` and `Show land session` stay. **Not built**
+- **Read failure**: `Could not read the progress log of <project>: <reason>. Its cards may be out of date.` with `Retry`. **Not built**
+  A progress log over 1 MiB shows this state too. **Not built**
+- **Machine not reachable**: `<machine> is not reachable. The state of its cards is unknown. The board tries again.` with `Retry now`. **Not built**
+  Its cards' agents read `state unknown`. **Not built**
+- **No new notifications**: the board posts none. **Not built**
 
 ## How it behaves
 
@@ -246,8 +339,10 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - `CLAUDE_CODE_PLUGIN_CACHE_DIR` counts as Herdr's environment sees it.
   - A config folder with another name is found only through Herdr's `$CLAUDE_CONFIG_DIR`.
 - **Read only and remote**: the panel writes no copy, and never writes in the spec-flow data folder or a project's profile.
+  The board's chart button is the one exception, here and on a remote machine: the chart script can write its page in the data folder. **Not built**
   - For a tab in a remote space, the probe, the listing, the profile read and the log read run on the space's `machine`, with `on:`.
   - The mod makes no network call of its own.
+    The one exception is an issue lookup that the owner asks for on the board. **Not built**
 - **Switch state**: the panel reads `.claude/agent-profile.md`, read only, in one folder and never its parents.
   - A shown session's folder is the log's `project`. **Not built**
   - Otherwise it is the probed session file's `cwd`, else the focused Claude pane's `cwd`. **Not built**
@@ -552,9 +647,145 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Its data comes from the mod's code, never from the spec-flow data folder.
 - **Keys**: none; `keys.json` does not change.
 
+### The board
+
+- **Cards in view**: a space's board shows the cards whose folder is the space's folder or under it, on the space's machine. **Not built**
+  So a space over several projects shows the cards of all of them, and a project's space shows only its own. **Not built**
+  An `All` view holds only the cards that the space's board hides. **Not built**
+- **A space's folder** is the one space-patrol keeps for it: its stored folder, else its first terminal's live folder, else Herdr's. **Not built**
+- **A new card's folder** is the space's folder by default, and a folder picker can change it. **Not built**
+  A remote folder is typed. **Not built**
+- **Storage**: cards are kept in Herdr's shared store, on this Mac only. **Not built**
+  A card stores its machine with its folder. **Not built**
+- **Remote spaces**: the agent and its log run on the space's machine, and the card stays on this Mac. **Not built**
+- **The log moves cards**: a card's column follows its run in the progress log, and a drag only starts work. **Not built**
+  The column is progress, not what runs now: a column mark moves a card only forward from the column it stands in. **Not built**
+  A later mark that names an earlier column moves nothing, as after a spec change on a `Planned` card. **Not built**
+  These are the column marks, by the `metadata.stage` of a task. **Not built**
+  - `Planning`: a `clarify`, `specify`, `review-spec`, `design`, `review-design`, `plan`, `review-plan` or `hand-over` task goes in progress. **Not built**
+  - `Planned`: the `hand-over` task is completed. **Not built**
+  - `Building`: a `build` task goes in progress. **Not built**
+  - `Built`: the log has the end mark of `/spec-flow:build`, which says that the whole build ended. **Not built**
+    A completed `report` task is not that mark, since a build has one for each step. **Not built**
+  - `Done`: the log has the land event. **Not built**
+- **A card's run**: a card ties to its run by session, never by a guess from the folder. **Not built**
+  - The board chooses the session id, and starts Claude with `claude --session-id <uuid>`, here and on a remote machine. **Not built**
+  - A planning or build session that the board starts or resumes becomes one of the card's sessions. **Not built**
+    The card keeps them all, and the latest is the card's session. **Not built**
+    The runs of the earlier ones still count as having a card. **Not built**
+  - The land session does not become the card's session. **Not built**
+  - After `/clear`, Claude works under a new session id, and the card keeps the old one. **Not built**
+    The run of the new session shows as `not on the board`. **Not built**
+  - The land event is the exception: it ties to a card by machine, branch and main checkout, also for a land that the owner types. **Not built**
+    They are the card's machine, its run's feature branch and the main checkout of its folder. **Not built**
+    It counts only when it is later than the card's first session, so a reused branch name moves no new card. **Not built**
+- **Work started by hand**: the board offers a run with no card under `not on the board`. **Not built**
+  It offers runs of the last 7 days, live or ended. **Not built**
+  It offers only runs that have a column mark. **Not built**
+  The 7 days count from the run's last log write. **Not built**
+  - A space's board lists the runs whose `project` is the space's folder or under it, on the space's machine. **Not built**
+  - The `All` view lists the other runs, from this Mac and from each machine that has a space. **Not built**
+  - `Add` fills the title from the Claude session title, and the folder from the log's `project`. **Not built**
+    With no session title, the card takes the folder name. **Not built**
+    The owner can edit both in the `Add` step, and the card goes to the column that the log gives. **Not built**
+    After that, they can change only while the card is in `Backlog`. **Not built**
+  - The board follows the run once the owner adds it, and never makes a card by itself. **Not built**
+- **Moving at once**: with the log on, a drag that starts work shows `starting`, and moves the card at once. **Not built**
+  A drag to `Done` does not move at once, as "To `Done`" says. **Not built**
+  - `starting` clears when the log gets the column mark for the new column. **Not built**
+  - A session that ends before that mark is a failed launch. **Not built**
+  - A live session that stops before its first stage task keeps `starting`, and the card shows its agent state. **Not built**
+- **Log off, or no progress folder**: a drag still launches `/spec-flow:feature` or `/spec-flow:build`, and the card moves at once. **Not built**
+  A confirmed drag to `Done` also moves the card at once. **Not built**
+  The owner makes every other move by hand. **Not built**
+  The card names `/spec-flow:progress-log on`, and the mod never turns the log on. **Not built**
+- **Drags**: a drag goes one column forward. **Not built**
+  - With the log on, the board refuses a drag to `Planned` or `Built`. **Not built**
+  - A drag backwards only corrects a card with no live session, and starts and stops nothing. **Not built**
+  - By drag or menu, a correction goes back to any earlier column. **Not built**
+  - A backwards correction holds until a new column mark moves the card forward from where it stands. **Not built**
+  - A launch and a land have no undo. **Not built**
+- **Launch**: each launch makes a new tab in the card's folder, and does not take focus. **Not built**
+  - The land tab is the exception to the folder: it opens in the project's main checkout. **Not built**
+  - A launch that fails puts the card back in the column it came from, and the board shows an error. **Not built**
+  - `run("tab.new", …)` returns null, so the board checks the launch itself. **Not built**
+    It fails when the folder is missing, `claude` is not found, or no session with the chosen id appears in 60 seconds. **Not built**
+    A session appears when a Claude session file on the launch's machine holds its id, so this works with the log off. **Not built**
+    After the 60 seconds the tab stays open. **Not built**
+  - After a failed planning or build launch, a new drag shows the first tab while it is open, and starts no second run. **Not built**
+    When the session appears later, the card ties to it and moves forward again. **Not built**
+  - After a failed land launch, the card stays in `Built`, and a new drag shows the land tab while it is open. **Not built**
+    It starts no second one. **Not built**
+    When the land session appears later with the log on, the card shows `landing` again, and moves to `Done` only on the land event. **Not built**
+    With the log off, the card then moves to `Done` again, as on the confirm. **Not built**
+    The land session never becomes the card's session. **Not built**
+  - A launch from `All` uses the space whose folder matches the card's folder best, else the current space. **Not built**
+  - A launch for a card whose machine has no Herdr space first makes a space on that machine, without taking focus. **Not built**
+    It does not use the current space, which is on another machine. **Not built**
+    The new space starts in the card's folder. **Not built**
+  - When that machine has spaces but none matches, and the current space is on another machine, its first space takes the launch. **Not built**
+    That is the first one in Herdr's space order. **Not built**
+  - The agent is the space-patrol mod's Claude command, with its settings for that space. **Not built**
+    With none, it is plain `claude`. **Not built**
+- **To `Planning`**: the drag launches a session that runs `/spec-flow:feature` with the card's title and description. **Not built**
+  A card from an issue sends the issue number instead. **Not built**
+- **To `Building`**: the drag runs `/spec-flow:build <branch>`, with the feature branch from the log. **Not built**
+  With the log off, it sends `/spec-flow:build` with no branch, and the skill asks the owner. **Not built**
+  - The card's planning session gets the command while it is live. **Not built**
+  - With no live planning session, the board offers to resume it or to start a new one. **Not built**
+- **To `Done`**: the drag first opens a confirm that, with the log on, names the project, the branch and the push. **Not built**
+  Only a confirmed drag sends `/spec-flow:land <branch>`, always in a new tab in the project's main checkout. **Not built**
+  With the log on, the card then stays in `Built`, marked `landing`, and moves to `Done` only on the land event. **Not built**
+  While the land session is open, a new drag to `Done` shows that session and starts no second one. **Not built**
+  `landing` clears when that session ends with no land event, and the card can be dragged again. **Not built**
+  With the log off, the confirm names the project and the push, and says that `land` will ask for the branch. **Not built**
+  It then sends `/spec-flow:land` with no branch, and `land` asks the owner. **Not built**
+- **Busy session**: a session that is busy or waiting gets no text, and the card says `busy` or `needs you`. **Not built**
+  Such a drag starts nothing, and the card does not move. **Not built**
+- **Issue lookup**: a title that is only `#` and digits names an issue, when the folder's `origin` remote is on github.com. **Not built**
+  - The mod reads the issue with `gh issue view`, with the owner's login, when the card is added or a lookup is retried. **Not built**
+    An edit of the title runs no lookup, and a read issue is not refreshed. **Not built**
+  - The issue's title and body fill the card's empty fields, and a title that is only the number counts as empty. **Not built**
+  - A failed lookup keeps the title as typed, and can be tried again. **Not built**
+  - For a remote project, the `origin` remote is read on that machine, and `gh` runs on this Mac. **Not built**
+- **Chart**: the chart button runs spec-flow's `scripts/progress-chart-html.sh` for the card, and opens the page. **Not built**
+  - The page covers both the card's planning session and its build sessions. **Not built**
+  - It costs no tokens, and it works after the session ended. **Not built**
+  - The script writes the page in the chart folder, by default in the spec-flow data folder. **Not built**
+  - For a remote card, the script runs on the card's machine. **Not built**
+    The mod reads the page from there, writes a copy in this Mac's temporary folder, and opens the copy. **Not built**
+  - When the script fails, the board shows the script's error line. **Not built**
+- **Land session open**: `Clear Done` keeps a card whose land session is open. **Not built**
+  The card says `Clear Done keeps this card while its land session is open.` **Not built**
+  `Move back` and `Remove` are refused for that card. **Not built**
+- **Refused drag**: a target that takes no drop moves nothing, and says why in these cases. **Not built**
+  - A column that the log fills says `The log moves cards here. A drop does nothing.` **Not built**
+  - After such a drop, a line says `The log moves cards to <column>. Nothing moved.` with `Dismiss`. **Not built**
+  - A drag back of a card with a live session says `The session is live. The card cannot move back.` **Not built**
+  - Any other refused drop shows no text, as two columns forward with the log off, or back with a land session open. **Not built**
+- **Launch error texts**, on the card, where `<button>` is the move button that failed, such as `Plan`, `Build` or `Land…`: **Not built**
+  - `Folder not found: <folder>. Restore it, then press <button>.` **Not built**
+    In `Backlog` only, the text reads `Restore it, or edit the card to change it, then press <button>.` **Not built**
+  - `claude was not found on <machine>. Install it or fix the Claude command of the space, then press <button>.` **Not built**
+  - `The session ended before its first stage task. Resume it to read why, or press <button>.` **Not built**
+  - `No Claude session after 60 seconds. The tab may wait at a prompt.` **Not built**
+  - `The land session did not appear in 60 seconds. Its tab is open.` **Not built**
+  - `Dismiss` removes a launch error. **Not built**
+- **Busy texts**: `busy. Nothing was sent. Show the session, and press Build when it is free.` **Not built**
+  Or `needs you. Nothing was sent. Show the session, answer, then press Build.` **Not built**
+  `busy` and `needs you` clear when the agent is free. **Not built**
+- **Errors clear**: an error on a card also clears at the card's next launch or move. **Not built**
+- **Other card texts**: `Log off. Run /spec-flow:progress-log on.` with the log off. **Not built**
+  - During a lookup, `Reading issue <n>…`. **Not built**
+  - After a failed one, `gh could not read issue <n>. Check gh auth status.` with `Retry lookup`. **Not built**
+  - After a chart failure, the script's error line, `Press the chart button to try again.` and `Dismiss`. **Not built**
+- **Demo mode** covers the board. **Not built**
+- **Network**: the mod's only network call of its own is a lookup that the owner asks for. **Not built**
+
 ## Built from
 
 - `mods/spec-flow/mod.json`: `place: "none"` and two palette entries.
+  - The board adds a third entry, `Spec flow board`. **Not built**
   - `Spec flow` runs `mod.open` with `args: {"name": "spec-flow"}`.
   - The demo entry runs `spec-flow.demo`.
   - `mod.json` names the tab icon, `stages.svg`, a checklist file in the mod folder, with its `"icon"` entry.
@@ -588,9 +819,12 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The other changes the bullet that says the Herdr reader "reads local files only".
   - It must say the reader reads the log on the agent's machine, through Herdr, and writes nothing.
 - The `exec` programs are `sh`, `cat`, `stat` and `printf`, plus the `read` builtin, and all of them only read.
+  - The board's programs are the exception: `gh`, `git`, `open`, the chart script and the ones that start and message agents. **Not built**
+    Not all of them only read. **Not built**
   - They work on macOS and Linux, since a remote machine may be either. **Not built**
   - Pids, folders and session ids pass to `exec` as arguments, never inside a shell string.
 - State is in memory only, with no `shared(...)` store.
+  - The board is the exception: its cards are in a `shared(...)` store. **Not built**
   - The state of the waiting toggle is in memory too, and starts off.
 - The panel reloads the log when it starts a watch. **Not built**
 - Herdr calls: `agents()`, `focused()`, `panes()`, `terminals()`, `spaces()` for a space's `machine`, `nextCommand()`, `exec`, `readTextFile`, `watchFolder`, `window()`, `theme()`, `settings()` and `checking()`.
@@ -640,6 +874,35 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - `install.sh` copies `mods/spec-flow` into `~/.config/herdr-app/mods/`, as space-patrol's does.
 - Screenshots and `preview.png` use demo data only, since a log line can hold project text.
 
+### The board
+
+- Precondition: `~/Code/spec-flow` gets a `/spec-flow:build` skill before the drag to `Building` is built. **Not built**
+  It gives fixed stages that the board reads, and the owner can also run it by hand. **Not built**
+- Precondition: in spec-flow, `/spec-flow:feature` writes its plan to a local file that git ignores. **Not built**
+  `/spec-flow:build` reads that file, also in a new session, so the board can start a build in one. **Not built**
+  spec-flow chooses the file path, and the board does not read the file. **Not built**
+- Precondition: the log contract in `~/Code/spec-flow/README.md`, "Progress log", gains the branch, a land event and a build end mark. **Not built**
+  The end mark is one distinct mark that says that `/spec-flow:build` ended the whole build. **Not built**
+  The branch is the feature branch, not the checked-out branch. **Not built**
+  The land event is written only after the push succeeds, and carries the feature branch and the main checkout. **Not built**
+  The board lands that branch, reads that event for `Done`, and reads the end mark for `Built`. **Not built**
+  spec-flow chooses the key and event names, and how its hook learns the feature branch. **Not built**
+  All three land in spec-flow before the board's code that reads them. **Not built**
+- Precondition: `scripts/progress-chart-html.sh` in spec-flow gets a session argument. **Not built**
+  It takes several sessions, so that one page covers a card's planning and build sessions. **Not built**
+  It charts the given sessions, also with no `clarify` task, and nothing outside them. **Not built**
+  Today it charts only the last run of a project. **Not built**
+  It lands in spec-flow before the chart button is built. **Not built**
+- The store also keeps what stops a removed or cleared card's run from coming back. **Not built**
+- The board adds `gh issue view` for a lookup, and a read of the folder's `origin` remote. **Not built**
+  It finds a folder's main checkout with `git worktree list`, and picks a folder with `pickFolder`. **Not built**
+  It also runs programs that start and message agents, and the chart script. **Not built**
+- The agent command and its settings come from space-patrol's shared store, as its `launch.js` and `store.js` read them. **Not built**
+- A space's folder follows `folderOf` in space-patrol's `store.js`. **Not built**
+- The session title of an added card is the one that `sessionTitle` in space-patrol's `launch.js` reads. **Not built**
+- The mod gets new icon files: the `state unknown` mark, and the card's edit, chart and session buttons. **Not built**
+- A machine with no space gets one from `space.new`, with its `machine` and `focus: false`. **Not built**
+
 ## Watch out
 
 - `stamped_task_id` is a best guess; the contract names four wrong cases.
@@ -675,6 +938,31 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - Uninstalling spec-flow deletes the data folder, and a log is never pruned.
 - `herdr-app check` runs `init()` for real.
 - A mod reached through a symlink is not reloaded: run `./install.sh`.
+
+### The board
+
+- `run("tab.new", …)` returns null, so a launch gets no terminal or session id from it. **Not built**
+  The board ties the card by the session id it chooses. **Not built**
+- `claude --session-id` exists; that `/clear` gives the session a new id is not checked. **Not built**
+- space-patrol's `sessionTitle` reads on this machine only, so a remote run's title is read on its machine. **Not built**
+- The chart script charts from a `clarify` task today, so a build session alone gives no chart. **Not built**
+- Whether Claude writes its session file while it still waits at a first prompt is not checked. **Not built**
+- Not tried in gpui-kit: buttons inside a clickable card, tooltips on them, and a drag that scrolls the columns. **Not built**
+- The mod does not get `CLAUDE_PLUGIN_ROOT`, so it has to find the installed chart script. **Not built**
+  A session with its own `CLAUDE_CONFIG_DIR` logs in that folder, which the script must be told. **Not built**
+- `/spec-flow:land` and `/spec-flow:feature` are slash commands. **Not built**
+  Whether one sent by `hc send`, or given as a first message, runs as typed is not checked. **Not built**
+  `land` sets `disable-model-invocation: true`, so the model cannot call it in its place. **Not built**
+- `/spec-flow:land` refuses to run from the feature worktree. **Not built**
+  It stops when the profile's "Merge" line holds a command, and it may ask the owner before it goes on. **Not built**
+- The coordinator runs in the main checkout and builds in worktrees, so its checked-out branch is not the feature's branch. **Not built**
+- A space has two folders: Herdr's `folder`, and the one space-patrol keeps for it. **Not built**
+  Herdr's is where the space was made, often another project, so the board uses space-patrol's. **Not built**
+- With no branch argument, `/spec-flow:land` lists the branches and asks, even when there is only one. **Not built**
+- `land` runs in a new tab, so its event comes from another session than the card's run. **Not built**
+  So the board ties that event by machine, branch and main checkout. **Not built**
+- gpui-kit's `on_drop` takes only files, so a card drag is built from mouse events. **Not built**
+- A card holds project text, so `preview.png` uses made-up cards. **Not built**
 
 ## Done when
 
@@ -954,3 +1242,138 @@ The rule's text is above.
 - Run `herdr-app do spec-flow.demo`: demo data shows, and again hides it.
 - Run the panel: no file in the spec-flow data folder or a project's profile changes.
 - Run `./install.sh` then `herdr-app check ~/.config/herdr-app/mods/spec-flow`: it passes.
+
+### The board
+
+- Open the board: it is a Herdr tab of its own with the six columns in order, and the side panel still works. **Not built**
+- Add a card with a title and a description: it shows in `Backlog`. **Not built**
+- Edit, reorder and delete a Backlog card: the delete asks first. **Not built**
+- Reload Herdr: the cards are still there. **Not built**
+- Show the board in a space over several projects, then in one project's space: the first shows the cards of all, the second only its own. **Not built**
+- Open the `All` view: it holds only the cards that the space's board hides. **Not built**
+- Give a space a space-patrol folder that differs from Herdr's: the board filters by space-patrol's. **Not built**
+- Add a card: its folder is the space's folder, and the picker changes it. In a remote space, type it. **Not built**
+- Choose `Spec flow board` in the command palette: the board tab opens in the current space. **Not built**
+  Choose it again: the same tab shows, and no second one opens. **Not built**
+- Drag a card to `Planning`: a new tab opens in its folder without focus, and runs `/spec-flow:feature` with its title and description. **Not built**
+- Do the same with an issue card: the command gets the issue number. **Not built**
+- Launch in a space with a space-patrol Claude command and settings, then in one without: the first uses them, the second runs `claude`. **Not built**
+- Make a launch fail: the card goes back to its column, and an error shows. **Not built**
+- Start a launch whose session does not appear: after 60 seconds it counts as failed. **Not built**
+  The tab stays open. Let the session appear then: the card ties to it and moves forward again. **Not built**
+- Do the same with the log off: the session file alone decides. **Not built**
+- After a failed planning or build launch, drag again with its tab open: that tab shows, and no second run starts. **Not built**
+- Make a land launch fail: the card stays in `Built`. Drag again with its tab open: that tab shows. **Not built**
+  Let its session appear: the card shows `landing` again, and moves to `Done` only on the land event. **Not built**
+  Do the same with the log off: the card goes back to `Built`, and moves to `Done` again when the session appears. **Not built**
+- End a new session before its first stage task: the card goes back, and an error shows. **Not built**
+- Drag a card to `Planning` or `Building` with the log on: it moves at once and shows `starting`, until the log confirms it. **Not built**
+- Launch from `All`: the tab opens in the best matching space, else in the current one. **Not built**
+- Launch a card whose machine has no Herdr space: a space appears on that machine, and focus stays where it was. **Not built**
+  The new space starts in the card's folder. **Not built**
+- From a space on another machine, launch a card whose machine has spaces but none matches: its first space takes it, and none is made. **Not built**
+  The first space is the first in Herdr's space order. **Not built**
+- Land a branch, then make a new card whose run uses the same branch name: the old land event does not move it to `Done`. **Not built**
+- Give a card's run a progress log over 1 MiB: the board shows the read-failure state. **Not built**
+- Plan a card, end the session, then drag to `Building` with a new session: `/spec-flow:build` finds the plan. **Not built**
+  `git status` in the project does not show the plan file. **Not built**
+- Log a `clarify` task in progress, `hand-over` completed, a `build` task in progress, the build's end mark and the land event. **Not built**
+  The card moves to `Planning`, `Planned`, `Building`, `Built` and `Done` in turn. **Not built**
+- Complete the `report` task of one step: the card stays in `Building`. **Not built**
+- Let every task pause or complete with no new column mark: the card stays in its column. **Not built**
+- Reopen a `review-spec` task on a `Planned` card: the card stays in `Planned`. **Not built**
+- Drag a card backwards, then log a mark for an earlier column: it stays. Log one further on: it moves. **Not built**
+- Start a run by hand: it shows as `not on the board` with `Add`, and no card appears by itself. **Not built**
+  Add it: the card follows that session's run, and no other run in the same folder. **Not built**
+  Its title is the Claude session title, and its folder is the log's `project`. **Not built**
+  Both can be edited in the `Add` step, and later only while the card is in `Backlog`. **Not built**
+  It stands in the column that the log gives. **Not built**
+- Add a run with no session title: the card takes the folder name. **Not built**
+- Have a run with no column mark: it is not offered as `not on the board`. **Not built**
+- Remove or clear a card: its run does not show as `not on the board`. **Not built**
+- Look at a space's board and at `All`: each lists only its own runs, remote machines included. **Not built**
+- Start a session from the board: its id in the log is the one the board chose. **Not built**
+  Resume it: the card still follows it. Type `/clear`: the new run shows as `not on the board`. **Not built**
+- Have a live and an ended run with no card, each last written in the last 7 days, and an older one: only the first two are offered. **Not built**
+  A run that started earlier but wrote in the last 7 days is offered. **Not built**
+- Log a build for a card: the log has the feature branch, though the main checkout stays on its own branch. **Not built**
+- Turn the log off: the card names `/spec-flow:progress-log on`, moves by hand, and the profile does not change. **Not built**
+- With the log off, drag to `Planning` and to `Building`: each launches, and the card moves at once. **Not built**
+- With the log off, drag to `Done`: the confirm names the project and the push, and says that `land` will ask for the branch. **Not built**
+  Confirm it: `/spec-flow:land` is sent with no branch, `land` asks, and the card moves at once. **Not built**
+- With the log off, drag to `Building`: `/spec-flow:build` is sent with no branch, and the skill asks. **Not built**
+- Drag to `Building` with a live planning session: it gets `/spec-flow:build <branch>`. **Not built**
+  With none, the board offers to resume it or start a new one. **Not built**
+- Drag while the session is busy, then while it waits: it gets no text, and the card says `busy` or `needs you`. **Not built**
+  The card does not move. **Not built**
+- Drag to `Done` with the log on: a confirm names the project, the branch and the push. **Not built**
+  Cancel it: nothing is sent. **Not built**
+  Confirm it with the log on: a new tab in the main checkout gets `/spec-flow:land <branch>`. **Not built**
+  The card stays in `Built`, marked `landing`, and moves to `Done` when the log has the land event. **Not built**
+- Make a land stop before its end: the card does not move to `Done`. **Not built**
+  Drag it again while that session is open: the session shows, and no second one starts. **Not built**
+  End the session: `landing` clears, and the card can be dragged again. **Not built**
+- Type `/spec-flow:land <branch>` by hand: the card with that machine, main checkout and branch moves to `Done`. **Not built**
+  After a land from the board, a click on the card still shows its planning or build session. **Not built**
+  A card with the same branch name in another project or on another machine does not move. **Not built**
+- Make a push fail: the log gets no land event. **Not built**
+- Drag two columns forward: the card does not move. **Not built**
+- With the log on, drag to `Planned` or `Built`: the board refuses. **Not built**
+- Drag backwards with a live session: the card does not move. **Not built**
+  With none, it moves, and nothing starts or stops. **Not built**
+  It stays there until the log gets a new column mark, and other log lines do not move it. **Not built**
+- Add `#123` in a folder with a github.com `origin`: the mod runs `gh issue view` once. **Not built**
+  The card gets the issue's title, and its body when the description is empty. **Not built**
+- Do the same for a remote project: `origin` is read on that machine, and `gh` runs on this Mac. **Not built**
+- Make that lookup fail: the title stays `#123`, and a retry is offered. **Not built**
+- Edit a card's title to `#123`: no lookup runs. **Not built**
+- Add `Fix #123`, and `#123` in a folder with no github.com `origin`: no lookup runs. **Not built**
+- Launch from a remote space: the agent runs on that machine, and the card stays on this Mac. **Not built**
+- Do every drag with its button and with the keyboard: each gives the same result. **Not built**
+- Click a card: its session shows. With an ended session, it offers to resume it. With none, the card editor opens. **Not built**
+- Open the card editor outside `Backlog`: only the description can be changed. **Not built**
+- Press the chart button on a card with a run: the page opens in the browser, with its planning and build sessions. **Not built**
+  It holds no other session. A card with only a build session gets a page too. **Not built**
+  Do it after the session ended, and for a remote card: each opens. A card with no run has no button. **Not built**
+- Make the chart script fail: the board shows its error line. **Not built**
+- Look at the agent states in grayscale: each has its own shape. **Not built**
+- Press `Clear Done`: the Done cards go with no confirm, and until then they stay. **Not built**
+- Remove a card outside `Backlog` with no live session: it asks first. With a live session, it cannot be removed. **Not built**
+- Turn demo mode on: the board shows made-up cards. **Not built**
+- Run a whole card: the board posts no notification. **Not built**
+- Add a card with no title: the add button is off, with its reason. Clear a Backlog title: it cannot be saved. **Not built**
+- Edit a Backlog card's folder: it changes. Outside `Backlog`, only the description changes. **Not built**
+- Narrow the window: the board scrolls sideways, and a drag near an edge scrolls it. **Not built**
+- Look at a card's edit, chart and session controls: small icons, each with a 28 px target, a tooltip and a name with the card title. **Not built**
+- Press the pointer on a card and move 3 px: it is a click. Move 4 px: a drag starts. **Not built**
+- Open a card menu: it has the items for its column, and refused items are dimmed with the reason. **Not built**
+- Choose `Move back to` two columns earlier on a card with no live session: it moves there. **Not built**
+- Look at the move buttons with the log on and off, and after a launch with no session: the labels are as given. **Not built**
+- Open a land session: its card shows its state, and `Show land session` shows it, from the card and the menu. **Not built**
+- Press `Clear Done` with a land session open: that card stays and says why. `Move back` and `Remove` are refused. **Not built**
+- Look at an agent that Herdr reports as `done`: the card says `finished`. **Not built**
+- Tab through the board: no card stops, and after a move or an add focus is on the card's first button. **Not built**
+- Cut a long word in a title: the tooltip and the accessible name give it all. **Not built**
+- Have five runs not on the board: three show, newest first. Press `Show all 5`, then `Show 3`. **Not built**
+- Look at a run row: title, project, column, age, agent state and `Add…`. **Not built**
+  Its age counts from the run's last log write. **Not built**
+- Press `Hide`: one row stays at the bottom, with the heading and `Show`. **Not built**
+- Scroll a tall board: the columns and the list move together, and no column or list scrolls on its own. **Not built**
+- Look at each column header: it shows the card count, and `Done` holds `Clear Done`. **Not built**
+- Open each dialog: its buttons read as given. **Not built**
+- Open the land confirm with the log on, on a remote card and with the log off: each shows its text. **Not built**
+- Tab through the columns: left to right, top to bottom, and in a card the move button before the icons. **Not built**
+- Look at an agent that Herdr reports as `blocked`: the card says `waiting`. **Not built**
+- With the log off, drag two columns forward, and drag back with a land session open: nothing moves, and no text shows. **Not built**
+- Make each launch error: its text is as given, naming the move button that failed, and `Dismiss` removes it. **Not built**
+- Make a folder missing for a `Backlog` card and for a `Planned` one: only the `Backlog` text says to edit the card. **Not built**
+- Launch or move a card that shows an error: the error clears. **Not built**
+- Let a `busy` or `needs you` agent become free: the text clears. **Not built**
+- Look at `Show land session`, `Show tab` and `Show land tab`: they are text buttons. **Not built**
+- Open the board again after `Hide`: the runs not on the board show. **Not built**
+- Look at the board, then tab through it: the runs not on the board sit below the columns and come after them. **Not built**
+- Raise the text size: the columns grow. **Not built**
+- Open each dialog: focus is on `Cancel`, and `Escape` closes it. **Not built**
+- Drag to `Planned` with the log on: the column says why, and the line after the drop has `Dismiss`. **Not built**
+- Open the board with no cards, while it loads, with an unreadable log and with a machine off: each shows its text. **Not built**
+- Press `Retry` after a read failure, and `Retry now` for a machine: the board reads again. **Not built**
