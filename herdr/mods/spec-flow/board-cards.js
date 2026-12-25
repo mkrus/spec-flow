@@ -37,11 +37,14 @@ export function projectName(card, home) {
 
 export const without = ({ launch, ...card }) => card;
 
+// True when a launch started a new session, and not one that the card had.
+export const fresh = (launch) => launch.kind !== "resume" && !launch.prior;
+
 // A move by hand ends the launch's text and `starting`. A new session that may still show stays on record.
 export function byHand(card) {
   const l = card.launch;
   if (!l) return card;
-  const mayShow = l.kind === "plan" && !l.appeared && (!l.failed || l.failed === "timeout");
+  const mayShow = fresh(l) && !l.appeared && (!l.failed || l.failed === "timeout");
   return mayShow ? { ...card, launch: { ...l, stopped: true } } : without(card);
 }
 

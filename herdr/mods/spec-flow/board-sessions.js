@@ -5,7 +5,7 @@ import { inBatches } from "./load.js";
 import { sessionState } from "./board-launch.js";
 import { watching } from "./board-launch-rules.js";
 import { lands, readLog } from "./board-log.js";
-import { DAYS_MS, at, branchOf, cardState, logOf, offered, sessionsOf, takenBy } from "./board-runs.js";
+import { DAYS_MS, at, branchOf, cardState, liveSession, logOf, offered, sessionsOf, takenBy } from "./board-runs.js";
 import { trimFolder } from "./board-cards.js";
 import { FUNCTIONS, Source } from "./source.js";
 import { parseLines } from "./log.js";
@@ -150,14 +150,15 @@ export class Sessions {
     });
   }
 
-  // "live", "ended" or "unknown" for one card, asked anew. `agents` are Herdr's Claude agents, each with its `machine`.
-  async presence(card, agents, targets, tabs) {
+  // { presence, live } of one card, asked anew: "live", "ended" or "unknown", and its live session or null.
+  // `agents` are Herdr's Claude agents, each with its `machine`.
+  async look(card, agents, targets, tabs) {
     const machine = card.machine ?? "";
     const facts = { sessions: new Map(), machines: new Set([machine]), unreachable: new Set(), probeFailed: new Set() };
     // A machine with no agent is not probed, so ask whether it answers at all.
     if (machine) await exec("true", [], { on: machine, timeout: CALL_MS }).catch(() => facts.unreachable.add(machine));
     if (!facts.unreachable.has(machine)) await this.probe(facts, machine, targets);
-    return cardState(card, facts, agents, tabs).presence;
+    return { presence: cardState(card, facts, agents, tabs).presence, live: liveSession(card, facts, agents) };
   }
 
   async machine(cx, facts, machine, { cards, targets, now, tabs }) {

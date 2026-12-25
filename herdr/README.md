@@ -71,6 +71,10 @@ The picture shows demo data.
   `Clear Done` clears the Done cards.
   `Plan` starts a Claude session in a new background tab, which runs `/spec-flow:feature` with the card's text.
   It uses the Claude command and settings that space-patrol has for the space.
+  `Build` in `Planned` runs `/spec-flow:build` in the card's session.
+  Before it types into a live session, it warns that unsent text there is sent along.
+  A busy session gets nothing.
+  With no live session, it offers to resume the session or to start a new one.
   A failed launch puts the card back and says why.
   A card whose session ended offers to resume it.
   A card with a run follows spec-flow's progress log to the right column, and only moves forward by itself.

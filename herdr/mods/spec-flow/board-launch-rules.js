@@ -1,14 +1,21 @@
 // The rules of a launch: the space, the command, and what a card's launch record becomes.
 // Pure: no herdr or gpui import.
 //
-// `card.launch` holds { id, kind: "plan" | "resume", at, from, to, log, button } of the last launch, and also
+// `card.launch` holds { id, kind: "plan" | "resume" | "build", at, from, to, log, button } of the last launch, and also
 // `tab` and `dir` (the Claude config folder of the command), `appeared` and `seenAt`, `failed` and `detail`,
 // `dismissed` (its text is hidden) and `stopped` (a move by hand ended it).
+// A build with `prior` uses a session that the card had, and `after` counts the log lines read before it.
+// `sending` is set while the command is on its way to a live session.
 
-import { COLUMNS, columnOf, dismiss, without } from "./board-cards.js";
+import { COLUMNS, columnOf, dismiss, fresh, without } from "./board-cards.js";
 export { dismiss };
 
 export const WAIT_MS = 60000;
+// Longer than the calls of one send. A record still `sending` after it was left by a board copy that went away.
+export const STALE_MS = 45000;
+// `hc send` can wait about 3 s for quiet, and about 5 s more for a turn. One still running after this waits for a draft.
+const SEND_LIMIT_MS = 10000;
+const GET_MS = 8000;
 const NAME_CHARS = 40;
 
 const order = (column) => COLUMNS.findIndex(([id]) => id === column);
@@ -56,26 +63,110 @@ export const tabName = (title) => [...title].slice(0, NAME_CHARS).join("").trim(
 
 export const featureTask = (card) => `/spec-flow:feature ${card.title}${card.description ? `\n\n${card.description}` : ""}`;
 
+// A branch from a log goes into a command only as one word that is no option.
+export const buildTask = (branch) => (/^[^-\s]\S*$/.test(branch ?? "") ? `/spec-flow:build ${branch}` : "/spec-flow:build");
+
+// Why a live session gets no text now, by its agent's status, or null when it is free.
+export const busyWord = (status) => (["idle", "done", "error"].includes(status) ? null : status === "blocked" ? "needs you" : "busy");
+
+// A stopped call may have typed its text, so its words claim nothing.
+export function busyText(word, stopped) {
+  if (stopped) return `${word}. Show the session to check what was typed, and press Build when it is free.`;
+  return `${word}. Nothing was sent. Show the session, ${word === "busy" ? "and press Build when it is free" : "answer, then press Build"}.`;
+}
+
+// What `hc` says went wrong: the message of its JSON line on stderr, else the first line it printed.
+export function hcError({ stderr, stdout }) {
+  const text = String(stderr || stdout || "").trim();
+  try {
+    const message = JSON.parse(text)?.error?.message;
+    if (message) return message;
+  } catch {}
+  return text.split("\n")[0] || "hc gave no answer";
+}
+
+// Types `text` into a terminal only while its agent is free: "sent", "busy" or "needs you", or "stopped"
+// for a call that may or may not have typed. Throws with `hc`'s reason.
+// `run(args, timeout)` runs `hc`, and gives null when it stopped the call, which cancels a send that still waits.
+// A send that waits for the owner's draft is stopped, and types nothing later.
+// `--if` cannot name `done`, so a finished session is sent with `--if idle` first, and plain after that refusal.
+export async function typeWhenFree(run, address, text) {
+  const state = async () => {
+    const r = await run(["get", address, "--json"], GET_MS);
+    if (r?.code !== 0) throw new Error(r ? hcError(r) : "hc did not answer");
+    return JSON.parse(r.stdout)?.status?.state;
+  };
+  const outcome = async (r) => {
+    if (!r) return "stopped";
+    if (r.code === 0) return "sent";
+    // Exit 9 is a session that waits for an answer, and 10 one whose status is not the one asked for.
+    if (r.code === 9) return "needs you";
+    if (r.code === 10) return "busy";
+    throw new Error(hcError(r));
+  };
+  const before = await state();
+  const guarded = ["send", address, text, "--if", "idle"];
+  if (busyWord(before)) return busyWord(before);
+  const first = await run(guarded, SEND_LIMIT_MS);
+  if (before === "idle" || first?.code !== 10) return outcome(first);
+  const now = await state();
+  if (busyWord(now)) return busyWord(now);
+  return outcome(await run(["send", address, text], SEND_LIMIT_MS));
+}
+
+// What a press of `Build` does: `busy` for a live session that is not free, `confirm` before typing into a free one,
+// `send` when that was confirmed, `ask` to offer a resume or a new session, or `launch` one of those.
+// `presence` is as `cardState` gives it, and `live` is { session, status } of the live session or null.
+// `choice` is a dialog's answer, or null: { send } names the confirmed session, and { prior, said } is the build dialog's,
+// with `prior` for the resume and `said` the presence that it showed.
+export function buildStep(card, { presence, live }, choice) {
+  if (live) {
+    if (busyWord(live.status)) return { do: "busy" };
+    return { do: choice?.send === live.session ? "send" : "confirm" };
+  }
+  if (choice && !choice.send) {
+    // An unknown state must be shown before a session starts.
+    if (presence === "unknown" && choice.said !== "unknown") return { do: "ask" };
+    return { do: "launch", prior: choice.prior };
+  }
+  return presence === "ended" && sessions(card).length === 0 ? { do: "launch", prior: false } : { do: "ask" };
+}
+
 // True while a launch waits for its session.
 export const awaiting = (card) => Boolean(card.launch && !card.launch.appeared && !card.launch.failed && !card.launch.stopped);
 
-// True while a card shows `starting`.
-export const starting = (card) => Boolean(card.launch?.kind === "plan" && card.launch.log && !card.launch.failed && !card.launch.stopped);
+// True while a card shows `starting`: it moved for new work, and the log does not say so yet.
+export const starting = (card) => {
+  const l = card.launch;
+  return Boolean(l && l.to !== l.from && l.log && !l.failed && !l.stopped);
+};
 
 // True while a new session that the board has not seen can still start, so the card's state is not known.
 // Without `tabs`, the launch's tab counts as open.
 export function mayStart(card, tabs) {
   const l = card.launch;
-  return awaiting(card) || starting(card) || Boolean(l?.kind === "plan" && !l.appeared && l.tab && (!tabs || tabs.has(l.tab)));
+  return awaiting(card) || starting(card) || Boolean(l && fresh(l) && !l.appeared && l.tab && (!tabs || tabs.has(l.tab)));
 }
 
-// The card with a new launch. The new session joins the card's sessions only once it shows.
-export function begin(card, { id, kind, at, log, button }) {
-  if (awaiting(card)) return card;
+// The card with a new launch. A new session joins the card's sessions only once it shows.
+// With `sent`, the command goes to a live session, so no session is waited for.
+export function begin(card, { id, kind, at, log, button, prior, sent }) {
+  if (!sent && awaiting(card)) return card;
   const from = columnOf(card);
-  const to = kind === "plan" ? "planning" : from;
-  return { ...card, column: to, launch: { id, kind, at, from, to, log, button } };
+  const to = { plan: "planning", build: "building" }[kind] ?? from;
+  const more = { ...(prior && { prior, after: card.seen?.[id] ?? 0 }), ...(sent && { appeared: true, seenAt: at, sending: true }) };
+  return { ...card, column: to, launch: { id, kind, at, from, to, log, button, ...more } };
 }
+
+// The command of launch `id` arrived.
+export function sent(card, id, at) {
+  if (card.launch?.id !== id) return card;
+  const { sending, ...launch } = card.launch;
+  return { ...card, launch: { ...launch, seenAt: at } };
+}
+
+// Nothing was typed for launch `id`, so the card goes back with no record.
+export const unsent = (card, id) => (card.launch?.id === id && card.launch.sending ? without(back(card, {})) : card);
 
 // The session that a resume takes: the card's latest, or null.
 export const resumeId = (card) => sessions(card).at(-1) ?? null;
@@ -113,7 +204,15 @@ export const resumeRefusal = (state) =>
 export function settle(card, found) {
   let l = card.launch;
   if (!l) return card;
-  const seen = found.session === "alive" || (l.kind === "plan" && (found.session === "dead" || found.logged));
+  if (l.sending) {
+    if (found.at - l.at < STALE_MS) return card;
+    // The copy that sent it went away, so only the log can say that the command arrived.
+    const { sending, ...rest } = l;
+    l = rest;
+    card = { ...card, launch: l };
+    if (!found.marked) return back(card, { failed: "lost" });
+  }
+  const seen = found.session === "alive" || (fresh(l) && (found.session === "dead" || found.logged));
   let next = card;
   if (!l.appeared) {
     if (seen) {
@@ -125,7 +224,7 @@ export function settle(card, found) {
       }
       l = { ...l, appeared: true, seenAt: found.at };
       next = { ...next, launch: l };
-      if (l.kind === "plan" && !sessions(card).includes(l.id)) next.sessions = [...sessions(card), l.id];
+      if (fresh(l) && !sessions(card).includes(l.id)) next.sessions = [...sessions(card), l.id];
     } else {
       // Judged by when the session was asked for, so a slow load fails no launch.
       if (l.failed || l.stopped || found.session === null || found.at - l.at < WAIT_MS) return card;
@@ -162,6 +261,7 @@ export function errorText(card, folder) {
     return `Folder not found: ${folder}. Restore it,${edit} ${press}`;
   }
   if (l.failed === "claude") return `claude was not found on ${card.machine ?? "this Mac"}. Install it or fix the Claude command of the space, ${press}`;
+  if (l.failed === "lost") return `The board cannot tell whether the command was typed. Show the session, or press ${l.button}.`;
   if (l.failed === "ended") return `The session ended before its first stage task. Resume it to read why, or press ${l.button}.`;
   if (l.failed === "timeout") return "No Claude session after 60 seconds. The tab may wait at a prompt.";
   return `The launch failed: ${l.detail}. Press ${l.button} to try again.`;

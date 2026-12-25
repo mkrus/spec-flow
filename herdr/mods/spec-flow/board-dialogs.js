@@ -1,6 +1,6 @@
 import { div } from "gpui-kit";
 import { Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { closeOverlay, home, pickFolder, spaces, theme } from "herdr";
+import { closeOverlay, home, pickFolder, run, spaces, theme } from "herdr";
 import { claudeAgents, targets } from "./agents.js";
 import { COLUMNS, columnOf, editCard, moveBack, removeCard, shortFolder, trimFolder } from "./board-cards.js";
 import { Sessions } from "./board-sessions.js";
@@ -32,7 +32,8 @@ class Dialog {
     closeOverlay(this.props.overlay);
   }
 
-  frame(name, t, body, action) {
+  // `first` stands before `Cancel`.
+  frame(name, t, body, action, first) {
     return v_flex().id("board-dialog").w_full().p(16).gap(10).rounded(8).bg(t.popover).text_size(13).text_color(t.foreground)
       .role("dialog").accessibility_label(name)
       .on_key_down((e, cx) => {
@@ -43,6 +44,7 @@ class Dialog {
       .child(div().text_size(15).font_semibold().child(name))
       .children(body.filter(Boolean))
       .child(h_flex().justify_end().gap(4)
+        .when(first, (el) => el.child(first))
         .child(control("cancel", "Cancel", t, () => this.close(), button("Cancel", plain(t))).track_focus(this.cancel))
         .child(action));
   }
@@ -191,7 +193,7 @@ export class ConfirmDialog extends Dialog {
       cx.notify();
       const agents = claudeAgents();
       const tabs = new Set(spaces().flatMap((s) => s.tabs.map((t) => t.id)));
-      const presence = await this.sessions.presence(card, agents, targets(agents), tabs).catch(() => "unknown");
+      const { presence } = await this.sessions.look(card, agents, targets(agents), tabs).catch(() => ({ presence: "unknown" }));
       // `Cancel` or `Escape` during the check stops the change.
       if (this.closed) return;
       this.checking = false;
@@ -227,7 +229,7 @@ export class ConfirmDialog extends Dialog {
 export class ResumeDialog extends Dialog {
   resume() {
     const { card, demo, opener } = this.props;
-    if (!demo) askFocus(opener, card.id, true);
+    if (!demo) askFocus(opener, card.id, "resume");
     this.close();
   }
 
@@ -235,5 +237,51 @@ export class ResumeDialog extends Dialog {
     const t = theme();
     return this.frame("Resume the session?", t, [div().child(`The session of “${this.props.card.title}” has ended.`)],
       control("resume", "Resume session", t, () => this.resume(), button("Resume session", primary(t))));
+  }
+}
+
+// Offers a session for a build, when no live one can take it. Its props are { card, presence, opener }.
+// The board copy does the launch.
+export class BuildDialog extends Dialog {
+  choose(start) {
+    const { card, demo, opener, presence } = this.props;
+    if (!demo) askFocus(opener, card.id, start, presence);
+    this.close();
+  }
+
+  render() {
+    const t = theme();
+    const { card, presence } = this.props;
+    const text = presence === "unknown" ? MAY_RUN : `The session of “${card.title}” has ended.`;
+    const offer = (id, label, start, look) => control(id, label, t, () => this.choose(start), button(label, look(t)));
+    const resume = card.sessions?.length > 0;
+    const action = h_flex().gap(4)
+      .child(offer("new", "New session", "new", resume ? plain : primary))
+      .when(resume, (el) => el.child(offer("continue", "Resume session", "continue", primary)));
+    return this.frame("Start the build", t, [div().child(text)], action);
+  }
+}
+
+// Asks before the build command is typed into a live session. Its props are { card, session, address, opener }.
+// The board copy does the send, and checks the session again before it types.
+export class SendDialog extends Dialog {
+  send() {
+    const { card, demo, opener, session } = this.props;
+    if (!demo) askFocus(opener, card.id, "send", session);
+    this.close();
+  }
+
+  show() {
+    const { demo, address } = this.props;
+    this.close();
+    if (!demo) run("agent.focus", { terminal: address });
+  }
+
+  render() {
+    const t = theme();
+    const text = `Unsent text in the session of “${this.props.card.title}” is sent along with the command.`;
+    return this.frame("Send the build command?", t, [div().child(text)],
+      control("send", "Send", t, () => this.send(), button("Send", primary(t))),
+      control("show", "Show session", t, () => this.show(), button("Show session", plain(t))));
   }
 }

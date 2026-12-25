@@ -11,7 +11,8 @@ import { sessionsOf, takenBy } from "./board-runs.js";
 const KEY = "spec-flow.board";
 // The pane ids that board copies claimed as their own, which tells a board from a panel pane.
 const PANES = "spec-flow.board-panes";
-// The last request from a dialog to its board copy: focus a card, and with `resume` also resume its session.
+// The last request from a dialog to its board copy: focus a card, and with `start` also start a session.
+// "resume" resumes the card's session, "new" or "continue" starts its build, and "send" types the build command.
 const FOCUS = "spec-flow.board-focus";
 
 export function board() {
@@ -48,7 +49,7 @@ export function addCard({ title, description, folder, machine, column = "backlog
 }
 
 // Asks the board copy `opener` to focus a card's first button.
-export const askFocus = (opener, id, resume = false) => setShared(FOCUS, { opener, id, resume, at: Date.now() });
+export const askFocus = (opener, id, start = null, said = null) => setShared(FOCUS, { opener, id, start, said, at: Date.now() });
 
 export const focusRequest = () => shared(FOCUS);
 

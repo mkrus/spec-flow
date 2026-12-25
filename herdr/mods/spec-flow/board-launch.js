@@ -3,9 +3,10 @@
 
 import { exec, shared, spaces } from "herdr";
 import {
-  awaiting, begin, chooseSpace, claudeCommand, expandHome, featureTask, launchArgv, madeTab, refused, resumeId, resumeRefusal, spaceArgs,
-  tabName, update,
+  awaiting, begin, buildStep, buildTask, busyWord, chooseSpace, claudeCommand, expandHome, featureTask, launchArgv, madeTab, refused, resumeId,
+  resumeRefusal, sent, spaceArgs, tabName, typeWhenFree, unsent, update,
 } from "./board-launch-rules.js";
+import { columnOf, dismiss } from "./board-cards.js";
 import { board, changeCards, spaceOf } from "./board-store.js";
 import { FUNCTIONS } from "./source.js";
 
@@ -95,15 +96,68 @@ async function open(space, card, argv, task) {
   return madeTab(r.code, r.stdout);
 }
 
-// Starts a new planning session for a card ("plan"), or resumes its latest one ("resume").
+const BUTTONS = { plan: "Plan", resume: "Resume session", build: "Build" };
+
+// `exec` rejects a call that it stops at its timeout.
+const runHc = (args, timeout) => exec("hc", args, { timeout })
+  .catch((e) => (/took longer than .* was stopped/.test(String(e?.message ?? e)) ? null : { code: -1, stderr: String(e?.message ?? e) }));
+
+// Moves the card, then types the build command into a free live session, and puts the card back when it cannot.
+// Gives what `typeWhenFree` said when the card went back for a session that is not free, else null.
+async function send(cx, cardId, { session, agent }, branch, log, moved) {
+  const made = { id: session, kind: "build", at: Date.now(), log, button: BUTTONS.build, prior: true, sent: true };
+  if (!onCard(cardId, (c) => begin(c, made))) return null;
+  moved();
+  cx.notify();
+  let outcome = null;
+  try {
+    outcome = await typeWhenFree(runHc, agent.address, buildTask(branch));
+    onCard(cardId, (c) => (outcome === "sent" ? sent(c, session, Date.now()) : unsent(c, session)));
+  } catch (e) {
+    const why = String(e?.message ?? e).split("\n")[0];
+    onCard(cardId, (c) => refused(sent(c, session, Date.now()), session, "other", why));
+  }
+  cx.notify();
+  return outcome === "sent" ? null : outcome;
+}
+
+// What `Build` does for a card in `Planned`. `sessions` is the board's Sessions, and `choice` the dialog's answer.
+// Gives { ask: presence } or { confirm: { session, address } } when the owner must answer first,
+// { busy: address, word, stopped } when the session did not take the command, or null.
+// `look` gives Herdr's Claude agents, their targets and the open tabs, and `moved` is called when a send moves the card.
+export async function build(cx, { cardId, choice, sessions, look, branch, log, here, noFolder, moved = () => {} }) {
+  const card = cardOf(cardId);
+  if (!card || columnOf(card) !== "planned") return null;
+  // The last launch's error goes, also when this one sends nothing.
+  onCard(cardId, dismiss);
+  const { agents, targets, tabs } = look();
+  const found = await sessions.look(card, agents, targets, tabs).catch(() => ({ presence: "unknown", live: null }));
+  const now = cardOf(cardId);
+  if (!now || columnOf(now) !== "planned") return null;
+  const live = found.live && { ...found.live, status: found.live.agent.status };
+  const step = buildStep(now, { presence: found.presence, live }, choice);
+  if (step.do === "ask") return { ask: found.presence };
+  if (step.do === "confirm") return { confirm: { session: live.session, address: live.agent.address } };
+  if (step.do === "launch") {
+    await launch(cx, { cardId, kind: "build", prior: step.prior, branch, here, log, noFolder });
+    return null;
+  }
+  const said = step.do === "busy" ? busyWord(live.status) : await send(cx, cardId, live, branch, log, moved);
+  if (!said) return null;
+  const stopped = said === "stopped";
+  return { busy: live.agent.address, word: stopped ? "busy" : said, stopped };
+}
+
+// Starts a new planning session for a card ("plan"), resumes its latest one ("resume"), or starts its build ("build"),
+// in a new session or with `prior` in its latest one. `branch` is the feature branch for the build, or null.
 // `here` is the board's space. `log` is what the board knows of the progress log, and `noFolder` that the machine has none.
-export async function launch(cx, { cardId, kind, here, log, noFolder }) {
+export async function launch(cx, { cardId, kind, here, log, noFolder, prior = false, branch = null }) {
   const card = cardOf(cardId);
   if (!card || awaiting(card)) return;
-  const id = kind === "plan" ? uuid() : resumeId(card);
+  const resumes = kind === "resume" || prior;
+  const id = resumes ? resumeId(card) : uuid();
   if (!id) return;
-  const button = kind === "plan" ? "Plan" : "Resume session";
-  if (!onCard(cardId, (c) => begin(c, { id, kind, at: Date.now(), log, button }))) return;
+  if (!onCard(cardId, (c) => begin(c, { id, kind, at: Date.now(), log, button: BUTTONS[kind], prior }))) return;
   cx.notify();
   const stop = (reason, detail) => {
     onCard(cardId, (c) => refused(c, id, reason, detail));
@@ -114,7 +168,7 @@ export async function launch(cx, { cardId, kind, here, log, noFolder }) {
     const space = chooseSpace(list, here, card);
     const command = claudeCommand(shared("space-patrol"), space);
     const dir = command.env.CLAUDE_CONFIG_DIR ?? "";
-    const r = await exec("sh", ["-c", PREFLIGHT, "sh", card.folder, command.run[0], dir, kind === "resume" ? id : ""],
+    const r = await exec("sh", ["-c", PREFLIGHT, "sh", card.folder, command.run[0], dir, resumes ? id : ""],
       { on: card.machine || null, timeout: PREFLIGHT_MS });
     const [answer, ...lines] = String(r.stdout).split("\n");
     if (answer === "folder" || answer === "claude") return stop(answer);
@@ -122,7 +176,7 @@ export async function launch(cx, { cardId, kind, here, log, noFolder }) {
     const value = (key) => lines.find((l) => l.startsWith(`${key} `))?.slice(key.length + 1);
     const home = value("home") ?? "";
     const env = { ...command.env };
-    if (kind === "resume") {
+    if (resumes) {
       const why = resumeRefusal(await sessionState(card.machine, id, dir));
       if (why) return stop("other", why);
       // Claude resumes from the config folder that holds the session. The default folder is named by no variable.
@@ -137,8 +191,9 @@ export async function launch(cx, { cardId, kind, here, log, noFolder }) {
       at: Date.now(), log: lines.includes("log") && !noFolder,
       ...(env.CLAUDE_CONFIG_DIR && { dir: expandHome(env.CLAUDE_CONFIG_DIR, home) }),
     }));
-    const tail = kind === "plan" ? ["--session-id", id] : ["--resume", id];
-    const tab = await open(space, card, launchArgv({ run: command.run, env }, home, tail), kind === "plan" ? featureTask(card) : null);
+    const tail = resumes ? ["--resume", id] : ["--session-id", id];
+    const task = kind === "plan" ? featureTask(card) : kind === "build" ? buildTask(branch) : null;
+    const tab = await open(space, card, launchArgv({ run: command.run, env }, home, tail), task);
     onCard(cardId, (c) => update(c, id, { tab }));
     cx.notify();
   } catch (e) {

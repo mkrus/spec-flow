@@ -1,6 +1,7 @@
 // Made-up cards for demo mode. Pure: no herdr or gpui import.
 // Each scenario stands in for the space, the store and what a load finds: { space, cards, all }.
-// `states` are agent states by card id, `off` the cards with the log off, `runs` the runs with no card,
+// `states` are agent states by card id, `off` the cards with the log off, `busy` why a card's session got no text,
+// `runs` the runs with no card,
 // and `banners` and `loading` are as board-notices.js draws them.
 // `menu` is a card whose menu is open, `dialog` a dialog and its card, and `adding` a run in its Add step.
 
@@ -60,6 +61,16 @@ const LAUNCHES = [
   launched(card("f5", "backlog", "Recipe cards", "moss-garden"), "timeout"),
 ];
 
+const PLANNED = [
+  card("g1", "planned", "Keyboard help sheet", "paper-kite"),
+  { ...card("g2", "planned", "Sorting for the plant list", "moss-garden"), sessions: ["s-g2"] },
+  card("g3", "planned", "Saved searches", "lantern-api"),
+  card("g4", "planned", "Offline map tiles", "paper-kite"),
+  { ...card("g5", "building", "Shared tags", "paper-kite"), launch: { id: "l-g5", kind: "build", at: 0, from: "planned", to: "building", log: true, button: "Build" } },
+];
+
+const PLANNED_STATES = { g1: "working", g2: "session ended", g3: "waiting", g4: "idle", g5: "working" };
+
 const SCENARIOS = [
   scenarioOf({}),
   scenarioOf({ all: true }),
@@ -81,6 +92,9 @@ const SCENARIOS = [
   scenarioOf({ dialog: ["back", "d6", "planned"], states: { ...STATES, d6: "state unknown" } }),
   scenarioOf({ cards: LAUNCHES, all: false, states: { f1: "state unknown", f4: "session ended" }, runs: [] }),
   scenarioOf({ dialog: ["resume", "d8"] }),
+  scenarioOf({ cards: PLANNED, runs: [], states: PLANNED_STATES, busy: { g1: "busy", g3: "needs you" } }),
+  scenarioOf({ cards: PLANNED, runs: [], states: PLANNED_STATES, dialog: ["build", "g2"] }),
+  scenarioOf({ cards: PLANNED, runs: [], states: PLANNED_STATES, dialog: ["send", "g4"] }),
 ];
 
 // Scenario `n`, from 1 up; past the last it is the last.

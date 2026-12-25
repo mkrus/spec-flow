@@ -96,7 +96,7 @@ export function settleAll(cards, facts) {
     const asked = l && facts.launches.get(l.id);
     if (!asked) return c;
     const run = logOf(facts.logs, c.machine, l.id);
-    const marked = Boolean(run?.run?.marks.some((m) => order(m.column) >= order(l.to)));
+    const marked = Boolean(run?.run?.marks.some((m) => m.line >= (l.after ?? 0) && order(m.column) >= order(l.to)));
     return settle(c, { ...asked, logged: Boolean(run), marked });
   });
   return next.some((c, i) => c !== cards[i]) ? next : cards;
@@ -117,6 +117,15 @@ export function agentState(facts, agents, machine, session) {
   // An agent with no known session can be the one that runs it.
   if (here.some((a) => !facts.sessions.has(a.address))) return unknown;
   return { word: "session ended", agent: null, presence: "ended" };
+}
+
+// The latest session of the card that an agent runs: { session, agent }, or null.
+export function liveSession(card, facts, agents) {
+  for (const session of [...sessionsOf(card)].reverse()) {
+    const { agent } = agentState(facts, agents, card.machine, session);
+    if (agent) return { session, agent };
+  }
+  return null;
 }
 
 // The card shows its latest session. It is live when any of its sessions is, else unknown when any is.

@@ -4,11 +4,11 @@ import { agents, focused, home, nextCommand, openOverlay, panes, run, spaces, th
 import { claudeAgents, isClaude, targets } from "./agents.js";
 import { COLUMNS, clearDone, columnOf, moveBack, moveStep, moveTo, projectName, shortFolder, visible } from "./board-cards.js";
 import { boardScenario } from "./board-demo.js";
-import { launch } from "./board-launch.js";
-import { awaiting, begin, dismiss, errorText, showTab, starting } from "./board-launch-rules.js";
+import { build, launch } from "./board-launch.js";
+import { awaiting, begin, busyText, busyWord, dismiss, errorText, showTab, starting } from "./board-launch-rules.js";
 import { menu, menuItems, nextItem } from "./board-menu.js";
 import { banners, textButton, tray } from "./board-notices.js";
-import { STATES, advanceAll, at, cardState, offered, runsInView, settleAll } from "./board-runs.js";
+import { STATES, advanceAll, at, branchOf, cardState, offered, runsInView, settleAll } from "./board-runs.js";
 import { Sessions } from "./board-sessions.js";
 import { board, boardPanes, changeCards, claimPane, focusRequest, isBoardPane, spaceOf } from "./board-store.js";
 import { control } from "./control.js";
@@ -26,6 +26,8 @@ const LOAD_MS = 5000;
 const REMOTE_LOAD_MS = 10000;
 // How often a waiting launch's session is asked for.
 const ASK_MS = 2000;
+// How long a press of `Build` waits for the first load, in steps of 200 ms.
+const LOAD_STEPS = 150;
 // The moves by hand with the log off, by the card's column.
 const MARKS_BY_HAND = { planning: ["planned", "Mark planned"], building: ["built", "Mark built"] };
 
@@ -44,6 +46,12 @@ const title = (card) => h_flex().id(`title-${card.id}`).flex_wrap().min_w(0).gap
 const icon = (id, file, tip, label, t, onClick) => control(id, label, t, onClick,
   div().size(20).flex().items_center().justify_center().rounded(4).hover((s) => s.bg(t.hover))
     .child(svg(`mods/spec-flow/${file}`).size(16).text_color(t.foreground))).min_w(28).tooltip(tip);
+
+// Why the session did not take `Build`. One text takes one weight, so each word is its own element, as in the title.
+const busyNote = (card, { word, stopped }, t) => h_flex().items_start().gap(6).text_size(12).child(mark("warning", t))
+  .child(h_flex().id(`busy-${card.id}`).flex_1().min_w(0).flex_wrap().gap_x(3).accessibility_label(busyText(word, stopped))
+    .child(h_flex().child(div().font_semibold().child(word)).child("."))
+    .children(busyText(word, stopped).slice(word.length + 2).split(" ").map((w) => div().child(w))));
 
 const openTabs = () => new Set(spaces().flatMap((s) => s.tabs.map((tab) => tab.id)));
 
@@ -85,6 +93,10 @@ export class Board {
     this.loadedFor = null;
     this.showAll = false;
     this.hidden = false;
+    // The cards whose `Build` is under way, and by card the live session that did not take it,
+    // as { address, column, word, stopped, seq }.
+    this.building = new Set();
+    this.busy = new Map();
     cx.timer.after(0, (cx) => this.tick(cx));
     cx.timer.every(TICK_MS, (cx) => this.tick(cx));
     cx.spawn(async (cx) => {
@@ -180,6 +192,7 @@ export class Board {
         },
         tabs: new Set(["demo-tab"]),
         off: (card) => Boolean(d.off?.includes(card.id)),
+        busy: (card) => (d.busy?.[card.id] ? { word: d.busy[card.id] } : null),
         manual: (card) => Boolean(d.off?.includes(card.id)),
         runs: runsInView(d.runs ?? [], space, this.all, ["attic-box"]),
         banners: d.banners ?? [],
@@ -195,6 +208,7 @@ export class Board {
       tabs,
       state: (card) => cardState(card, facts, live, tabs),
       off,
+      busy: (card) => this.busyOf(card, live),
       manual: (card) => off(card) || Boolean(facts?.noFolder.has(card.machine ?? "")),
       runs: facts
         ? runsInView(offered(cards, board().gone, facts, Date.now()), space, this.all, machines)
@@ -242,6 +256,65 @@ export class Board {
         cardId: card.id, kind, here: this.spaceId(),
         log: !facts?.off.has(at(card.machine, card.folder)), noFolder: Boolean(facts?.noFolder.has(card.machine ?? "")),
       });
+    });
+  }
+
+  // Why the card's session did not take `Build`, until its agent is free or the card moves.
+  busyOf(card, live) {
+    const held = this.busy.get(card.id);
+    if (!held) return null;
+    const agent = live.find((a) => a.address === held.address);
+    // An agent that reads as free keeps the word until its status changes, as with an unfinished draft.
+    const word = agent && (busyWord(agent.status) ?? (agent.seq === held.seq ? held.word : null));
+    if (word && columnOf(card) === held.column) return { word, stopped: held.stopped };
+    this.busy.delete(card.id);
+    return null;
+  }
+
+  // Starts a card's build. `choice` is a dialog's answer, or null for a press of `Build`.
+  build(card, choice, cx) {
+    if (this.demo) {
+      const made = { id: "demo", kind: "build", at: Date.now(), log: true, button: "Build" };
+      this.change((cards) => cards.map((c) => (c.id === card.id ? begin(c, made) : c)), cx);
+      return;
+    }
+    if (this.building.has(card.id)) return;
+    this.building.add(card.id);
+    this.busy.delete(card.id);
+    cx.spawn(async (cx) => {
+      try {
+        // The first load gives the branch and the state of the log.
+        for (let i = 0; !this.facts && i < LOAD_STEPS; i++) await cx.sleep(200);
+        const facts = this.facts;
+        const noFolder = Boolean(facts?.noFolder.has(card.machine ?? ""));
+        const log = !facts?.off.has(at(card.machine, card.folder));
+        let moved = false;
+        const done = await build(cx, {
+          cardId: card.id, choice, sessions: this.sessions, here: this.spaceId(), log: log && !noFolder, noFolder,
+          branch: facts && log && !noFolder ? branchOf(card, facts.logs) : null,
+          moved: () => {
+            moved = true;
+            this.focusCard(card.id, cx);
+          },
+          look: () => {
+            const agents = claudeAgents();
+            return { agents, targets: targets(agents), tabs: openTabs() };
+          },
+        });
+        // A dialog takes the keyboard, so no card does.
+        if (done?.ask) return this.openDialog("build", card, { presence: done.ask, opener: this.key });
+        if (done?.confirm) return this.openDialog("send", card, { ...done.confirm, opener: this.key });
+        if (done?.busy) {
+          const seq = claudeAgents().find((a) => a.address === done.busy)?.seq;
+          this.busy.set(card.id, { address: done.busy, column: "planned", word: done.word, stopped: done.stopped, seq });
+        }
+        // A card that the send moved took the keyboard then, so only one that went back takes it again.
+        const now = board().cards.find((c) => c.id === card.id);
+        if (!moved || (now && columnOf(now) === "planned")) this.focusCard(card.id, cx);
+      } finally {
+        this.building.delete(card.id);
+        cx.notify();
+      }
     });
   }
 
@@ -417,6 +490,8 @@ export class Board {
         this.start(card, "plan", cx);
         this.focusCard(card.id, cx);
       });
+    } else if (columnOf(card) === "planned" && !awaiting(card)) {
+      move = button("move", "Build", `Build: ${card.title}`, (_e, cx) => this.build(card, null, cx));
     } else if (hand) {
       move = button("move", hand[1], `${hand[1]}: ${card.title}`, (_e, cx) => {
         this.change((cards) => moveTo(cards, card.id, hand[0]), cx);
@@ -424,6 +499,7 @@ export class Board {
       });
     }
     const error = errorText(card, shortFolder(card.folder, card.machine, home()));
+    const busy = found.busy(card);
     const session = Boolean(state.agent);
     const first = session
       ? icon(`session-${card.id}`, "session.svg", "Show session", `Show session of ${card.title}`, t, own(() => this.show(card, state)))
@@ -461,6 +537,7 @@ export class Board {
         .when(state.word, (el) => el.child(agentMark(state.word, t)))
         .child(div().text_color(state.word ? t.foreground : t.muted).child(word)))
       .when(starting(card), (el) => el.child(div().text_size(12).text_color(t.muted).child("starting")))
+      .when(busy, (el) => el.child(busyNote(card, busy, t)))
       .when(error, (el) => el.child(v_flex().gap(4).px(6).py(4).rounded(6).border(1).border_color(t.blocked)
         .child(h_flex().items_start().gap(6).child(mark("warning", t)).child(div().flex_1().min_w(0).text_size(12).child(error)))
         .child(h_flex().justify_end().child(button("dismiss", "Dismiss", `Dismiss the launch error of ${card.title}`, (_e, cx) => {
@@ -517,8 +594,12 @@ export class Board {
       this.seen = request.at;
       this.aim(request.id, cx);
       // `render` must not change the store, so the launch starts after it.
-      const card = request.resume && board().cards.find((c) => c.id === request.id);
-      if (card) cx.timer.after(0, (cx) => this.start(card, "resume", cx));
+      const card = request.start && board().cards.find((c) => c.id === request.id);
+      if (card) {
+        cx.timer.after(0, (cx) => (request.start === "resume"
+          ? this.start(card, "resume", cx)
+          : this.build(card, request.start === "send" ? { send: request.said } : { prior: request.start === "continue", said: request.said }, cx)));
+      }
     }
     const { space, cards, shown } = this.inView();
     const found = this.found(space, cards);
