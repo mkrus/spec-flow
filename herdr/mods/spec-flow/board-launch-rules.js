@@ -9,6 +9,7 @@
 // `card.land` holds { id, kind: "land", at, log, button } of the card's land session, with `tab`, `dir`, `appeared`,
 // `seenAt`, `failed`, `detail` and `dismissed` as in a launch. It goes when the session ends.
 // `log` is false when the log can give no land event, so the card moves to `Done` at once.
+// A land that is typed into the card's live session has a record only when the send failed.
 
 import { COLUMNS, columnOf, dismiss, fresh, without } from "./board-cards.js";
 export { dismiss };
@@ -81,9 +82,9 @@ export const parseCheckout = (stdout) => /^worktree (.+)$/m.exec(String(stdout ?
 export const busyWord = (status) => (["idle", "done", "error"].includes(status) ? null : status === "blocked" ? "needs you" : "busy");
 
 // A stopped call may have typed its text, so its words claim nothing.
-export function busyText(word, stopped) {
-  if (stopped) return `${word}. Show the session to check what was typed, and press Build when it is free.`;
-  return `${word}. Nothing was sent. Show the session, ${word === "busy" ? "and press Build when it is free" : "answer, then press Build"}.`;
+export function busyText(word, stopped, button = "Build") {
+  if (stopped) return `${word}. Show the session to check what was typed, and press ${button} when it is free.`;
+  return `${word}. Nothing was sent. Show the session, ${word === "busy" ? `and press ${button} when it is free` : `answer, then press ${button}`}.`;
 }
 
 // What `hc` says went wrong: the message of its JSON line on stderr, else the first line it printed.
@@ -141,6 +142,14 @@ export function buildStep(card, { presence, live }, choice) {
     return { do: "launch", prior: choice.prior };
   }
   return presence === "ended" && sessions(card).length === 0 ? { do: "launch", prior: false } : { do: "ask" };
+}
+
+// What a confirmed land does: `busy`, `send` into the confirmed live session, `confirm` again when the live session
+// is not the one that the confirm named, or `launch` a new one. `confirmed` is that session, or null for a new tab.
+export function landStep(live, confirmed) {
+  if (live && busyWord(live.status)) return "busy";
+  if ((live?.session ?? null) !== confirmed) return "confirm";
+  return live ? "send" : "launch";
 }
 
 // True while a launch waits for its session.

@@ -83,7 +83,7 @@ const LANDS = [
 ];
 
 const landsOf = (more) => scenarioOf({
-  cards: LANDS, runs: [], states: { h1: "finished", h2: "finished", h3: "finished", h4: "finished", h5: "idle" },
+  cards: LANDS, runs: [], states: { h1: "finished", h2: "finished", h3: "finished", h4: "finished", h5: "session ended" },
   lands: { h1: "waiting", h4: "working" }, branches: { h2: "audit-log-filters", h5: "tide-chart" }, ...more,
 });
 
