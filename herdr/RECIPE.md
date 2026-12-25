@@ -274,6 +274,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Agent state**: a card shows the state of its agent as a shape, never only a color.
 - **Card click**: a click on a card shows its session.
   - When the session has ended, the click offers to resume it.
+  - A card stands for its latest session, also when an older one still runs.
   - A card with no session opens the card editor.
   - Outside `Backlog`, the card editor changes only the description.
 - **Chart button**: a card with a run has a button that opens the run's gantt page in the browser. **Not built**
@@ -284,6 +285,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   The whole board scrolls up and down, and no column scrolls on its own.
 - **Column header**: each shows its name and its card count.
   The `Done` header holds `Clear Done`, which clears the Done cards that the column shows.
+  It shows while the column has cards.
 - **Toolbar**: `This space` and `All` choose the view, and `Add card…` adds a card.
 - **A card** shows its title and its project.
   A remote project shows as `name on machine`.
@@ -335,7 +337,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The runs stand newest first.
   - The list shows three runs and `Show all N`, and `Show 3` folds it again.
   - `Hide` leaves one row at the bottom, with the heading and `Show`.
-  - The list starts open, and `Hide` is not stored.
+  - The list starts open.
+  - `Hide` is not stored, and lasts while the board tab is open.
 - **Keyboard order**: `This space`, `All` and `Add card…` come first, then a banner's button.
   - The columns follow from left to right, each from top to bottom.
   - In a card, `Show land session` comes first, then the move button, the session or edit icon, and the menu.
@@ -1558,7 +1561,7 @@ The rule's text is above.
   The card stays in `Built`, marked `landing`, and moves to `Done` when the log has the land event.
 - Make a land stop before its end: the card does not move to `Done`.
   Drag it again while that session is open: the session shows, and no second one starts. **Not built**
-  End the session: `landing` clears, and the card can be dragged again.
+  End the session: `landing` clears, and `Land…` shows again.
 - Type `/spec-flow:land <branch>` by hand: the card with that machine, main checkout and branch moves to `Done`.
   After a land from the board, a click on the card still shows its planning or build session.
   A card with the same branch name in another project or on another machine does not move.
@@ -1618,7 +1621,7 @@ The rule's text is above.
   Its age counts from the run's last log write.
 - Press `Hide`: one row stays at the bottom, with the heading and `Show`.
 - Scroll a tall board: the columns and the list move together, and no column or list scrolls on its own.
-- Look at each column header: it shows the card count, and `Done` holds `Clear Done`.
+- Look at each column header: it shows the card count, and a `Done` with cards holds `Clear Done`.
 - Open each dialog: its buttons read as given.
 - Open the land confirm with the log on, on a remote card and with the log off: each shows its text.
 - Tab through the columns: left to right, top to bottom, and in a card the move button before the icons.
@@ -1632,7 +1635,7 @@ The rule's text is above.
 - Let a `busy` or `needs you` agent become free: the text clears.
 - Look at `Show tab`: it is a text button.
 - Look at `Show land session` and `Show land tab`: they are text buttons.
-- Open the board again after `Hide`: the runs not on the board show.
+- Close the board tab after `Hide` and open the board again: the runs not on the board show.
 - Look at the board, then tab through it: the runs not on the board sit below the columns and come after them.
 - Raise the text size: the columns grow.
 - Open the add dialog: focus is on `Cancel`, and `Escape` closes it.
