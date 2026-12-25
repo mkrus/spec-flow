@@ -56,6 +56,9 @@ export const earlier = (card) => COLUMNS.slice(0, COLUMNS.findIndex(([id]) => id
 export const moveBack = (cards, id, column) =>
   swap(cards, id, (c) => (earlier(c).some(([e]) => e === column) ? { ...c, column } : c));
 
+// A move by hand with the log off.
+export const moveTo = (cards, id, column) => swap(cards, id, (c) => ({ ...c, column }));
+
 // Outside `Backlog` only the description changes. A Backlog card keeps its title when the new one is empty.
 export const editCard = (cards, id, { title, description, folder }) =>
   swap(cards, id, (c) => (columnOf(c) === "backlog" && title && folder !== undefined

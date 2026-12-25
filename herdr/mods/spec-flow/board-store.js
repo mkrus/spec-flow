@@ -1,9 +1,12 @@
 // The board's cards, in Herdr's shared store, and the space the board stands in.
-// `spec-flow.board` holds { cards: [{ id, title, description, folder, machine, column, added }] }.
+// `spec-flow.board` holds { cards: [{ id, title, description, folder, machine, column, added }], gone }.
+// A card with a run also has `sessions`, its Claude session ids with the latest last, `seen` and `landed`.
+// `gone` holds the sessions of removed cards, so their runs are not offered again.
 // The order of `cards` is the order in a column. A reader keeps the keys it does not know.
 
 import { home, panes, setShared, shared, spaces } from "herdr";
 import { trimFolder } from "./board-cards.js";
+import { sessionsOf } from "./board-runs.js";
 
 const KEY = "spec-flow.board";
 // The pane ids that board copies claimed as their own, which tells a board from a panel pane.
@@ -14,7 +17,7 @@ const FOCUS = "spec-flow.board-focus";
 export function board() {
   const stored = shared(KEY);
   const cards = Array.isArray(stored?.cards) ? stored.cards.filter((c) => c?.id && typeof c.title === "string" && typeof c.folder === "string") : [];
-  return { ...stored, cards };
+  return { ...stored, cards, gone: Array.isArray(stored?.gone) ? stored.gone : [] };
 }
 
 // Stores what `change` makes of the stored list, so an entry that `board()` skips stays.
@@ -23,15 +26,25 @@ export function changeCards(change) {
   const stored = shared(KEY) ?? {};
   const cards = stored.cards ?? [];
   if (typeof stored !== "object" || Array.isArray(stored) || !Array.isArray(cards)) return false;
-  setShared(KEY, { ...stored, cards: change(cards) });
+  const next = change(cards);
+  if (next === cards) return true;
+  const kept = new Set(next.map((c) => c?.id));
+  const dropped = cards.filter((c) => c?.id && !kept.has(c.id)).flatMap(sessionsOf);
+  setShared(KEY, { ...stored, cards: next, ...(dropped.length > 0 && { gone: [...(Array.isArray(stored.gone) ? stored.gone : []), ...dropped] }) });
   return true;
 }
 
-// The new card's id, or null when it was not stored.
-export function addCard({ title, description, folder, machine }) {
+// The new card's id, or the id of the card that has the session, or null when the store cannot be changed.
+// A card for a run also takes its `column`, `sessions`, `seen` and `landed`. A session that has a card gets no second one.
+export function addCard({ title, description, folder, machine, column = "backlog", ...run }) {
   const id = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-  const card = { id, title, description, folder, machine, column: "backlog", added: Date.now() };
-  return changeCards((cards) => [...cards, card]) ? id : null;
+  const card = { id, title, description, folder, machine, column, added: Date.now(), ...run };
+  let has = null;
+  const stored = changeCards((cards) => {
+    has = cards.find((c) => c?.id && sessionsOf(c).some((s) => sessionsOf(card).includes(s)));
+    return has ? cards : [...cards, card];
+  });
+  return stored ? has?.id ?? id : null;
 }
 
 // Asks the board copy `opener` to focus a card's first button.

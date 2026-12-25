@@ -5,23 +5,28 @@ import { v_flex } from "gpui-base";
 import { columnOf, earlier } from "./board-cards.js";
 
 // Items are { id, label, off }; null draws a line. `shown` is the ids of the Backlog cards in view.
-export function menuItems(card, shown) {
+// A card with a live session can be shown. It is not moved back, removed or deleted, and the item says why.
+export function menuItems(card, shown, live) {
+  const show = live ? [{ id: "show", label: "Show session" }] : [];
+  const unlessLive = (item) => (live ? { ...item, label: `${item.label} (session is live)`, off: true } : item);
   if (columnOf(card) === "backlog") {
     const at = shown.indexOf(card.id);
     return [
+      ...show,
       { id: "edit", label: "Edit…" },
       { id: "up", label: "Move up", off: at <= 0 },
       { id: "down", label: "Move down", off: at < 0 || at === shown.length - 1 },
       null,
-      { id: "delete", label: "Delete…" },
+      unlessLive({ id: "delete", label: "Delete…" }),
     ];
   }
   return [
+    ...show,
     { id: "edit", label: "Edit description…" },
     null,
-    ...earlier(card).map(([column, name]) => ({ id: "back", column, label: `Move back to ${name}` })),
+    ...earlier(card).map(([column, name]) => unlessLive({ id: "back", column, label: `Move back to ${name}` })),
     null,
-    { id: "remove", label: "Remove…" },
+    unlessLive({ id: "remove", label: "Remove…" }),
   ];
 }
 
@@ -40,6 +45,8 @@ const chooses = (e) => e.key === "enter" || e.key === "space";
 export const menu = (items, on, t) => v_flex().id("card-menu").track_focus(on.handle)
   .min_w(200).p(4).mt(4).rounded(8).border(1).border_color(t.border).bg(t.popover).text_size(12).text_color(t.foreground)
   .role("menu").accessibility_label("Card actions")
+  // The card under the menu takes clicks too.
+  .on_click((_e, cx) => cx.stop_propagation())
   .on_mouse_down_out((_e, cx) => on.close(false, cx))
   .on_key_down((e, cx) => {
     if (e.key === "down") on.point(nextItem(items, on.at, 1), cx);
@@ -63,5 +70,8 @@ export const menu = (items, on, t) => v_flex().id("card-menu").track_focus(on.ha
     if (item.off) return row.disabled(true).text_color(t.dim);
     // A screen reader follows the active item, while the menu holds the keyboard.
     return row.when(i === on.at, (el) => el.bg(t.selected).aria_active_descendant()).hover((s) => s.bg(t.hover))
-      .on_click((_e, cx) => on.choose(item, cx));
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        on.choose(item, cx);
+      });
   }));

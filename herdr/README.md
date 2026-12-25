@@ -67,8 +67,15 @@ The picture shows demo data.
   `Spec flow board` in the command palette opens a Herdr tab with six columns, from `Backlog` to `Done`.
   `Add card…` puts a card in `Backlog`, with a title, a description and a folder.
   The board shows the cards of the space's folder and below, and `All` shows the others.
-  Each card has an edit button and a menu: reorder or delete in `Backlog`, move back or remove elsewhere.
+  Each card has an edit or session button and a menu: reorder or delete in `Backlog`, move back or remove elsewhere.
   `Clear Done` clears the Done cards.
+  A card with a run follows spec-flow's progress log to the right column, and only moves forward by itself.
+  It shows its agent's state as a shape and a word, and a click shows the session.
+  A card with a live session cannot be removed or moved back.
+  When the board cannot tell whether the session runs, both ask first and say that it may.
+  Runs of the last 7 days with no card are listed below the columns, and `Add…` makes a card of one.
+  With the log off, `Mark planned` and `Mark built` move a card by hand.
+  The moves to `Built` and `Done` need a spec-flow that logs the branch, the build end and the land.
   It stores the cards in Herdr's shared store, on this Mac.
   A remote folder is typed as a full path.
 - **Demo mode.**

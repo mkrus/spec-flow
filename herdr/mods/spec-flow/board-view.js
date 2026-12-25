@@ -1,11 +1,16 @@
 import { div, svg } from "gpui-kit";
 import { Popup, Scrollbar, h_flex, v_flex } from "gpui-base";
-import { focused, home, nextCommand, openOverlay, panes, run, spaces, theme } from "herdr";
-import { COLUMNS, clearDone, columnOf, moveBack, moveStep, projectName, shortFolder, visible } from "./board-cards.js";
+import { agents, focused, home, nextCommand, openOverlay, panes, run, spaces, theme, window } from "herdr";
+import { claudeAgents, isClaude, targets } from "./agents.js";
+import { COLUMNS, clearDone, columnOf, moveBack, moveStep, moveTo, projectName, shortFolder, visible } from "./board-cards.js";
 import { boardScenario } from "./board-demo.js";
 import { menu, menuItems, nextItem } from "./board-menu.js";
+import { banners, textButton, tray } from "./board-notices.js";
+import { STATES, advanceAll, at, cardState, offered, runsInView } from "./board-runs.js";
+import { Sessions } from "./board-sessions.js";
 import { board, boardPanes, changeCards, claimPane, focusRequest, isBoardPane, spaceOf } from "./board-store.js";
 import { control } from "./control.js";
+import { agentMark } from "./marks.js";
 
 const COLUMN_W = 184;
 // A new tab shows in `focused()` and `panes()` only a while after it opens.
@@ -14,6 +19,11 @@ const TRIES = 5;
 const DIALOG_W = 420;
 // How long after a move or an add a "focus" command still means that card.
 const PENDING_MS = 2000;
+const TICK_MS = 1000;
+const LOAD_MS = 5000;
+const REMOTE_LOAD_MS = 10000;
+// The moves by hand with the log off, by the card's column.
+const MARKS_BY_HAND = { planning: ["planned", "Mark planned"], building: ["built", "Mark built"] };
 
 const heading = (name, count, t) => h_flex().items_center().gap(6).min_h(28).px(3)
   .child(div().font_semibold().child(name))
@@ -60,6 +70,16 @@ export class Board {
     this.aimed = 0;
     // A request from before this copy started is not its own.
     this.seen = focusRequest()?.at;
+    // What the last load found; null until the first one ends.
+    this.sessions = new Sessions();
+    this.facts = null;
+    this.loading = false;
+    this.loadedAt = 0;
+    this.loadedFor = null;
+    this.showAll = false;
+    this.hidden = false;
+    cx.timer.after(0, (cx) => this.tick(cx));
+    cx.timer.every(TICK_MS, (cx) => this.tick(cx));
     cx.spawn(async (cx) => {
       for (;;) {
         const name = String(await nextCommand()).split(".").pop();
@@ -72,6 +92,109 @@ export class Board {
     });
   }
 
+  // What a load looks at: the cards, the space, and the machines of both.
+  wanted() {
+    const { cards, gone } = board();
+    const space = spaceOf(this.spaceId());
+    const machines = new Set(["", space.machine ?? "", ...cards.map((c) => c.machine ?? "")]);
+    if (this.all) for (const s of spaces()) machines.add(s.machine ?? "");
+    const claude = agents().filter(isClaude);
+    const sig = JSON.stringify([
+      cards.map((c) => [c.id, c.machine, c.folder, c.sessions]), [...machines], claude.map((a) => [a.address, a.status]),
+    ]);
+    return { cards, gone, machines: [...machines], claude, sig };
+  }
+
+  // Loads again when what it looks at changed, or the last load is old. A board out of sight waits.
+  tick(cx) {
+    if (this.demo || this.loading || window()?.visible === false) return;
+    const tab = panes().find((p) => p.pane === this.pane)?.tab;
+    if (this.facts && tab && focused()?.tab !== tab) return;
+    const now = this.wanted();
+    const every = now.machines.some(Boolean) ? REMOTE_LOAD_MS : LOAD_MS;
+    if (now.sig !== this.loadedFor || Date.now() - this.loadedAt >= every) this.load(cx, now);
+  }
+
+  load(cx, { cards, gone, machines, claude, sig }) {
+    this.loading = true;
+    this.loadedFor = sig;
+    this.loadedAt = Date.now();
+    cx.spawn(async (cx) => {
+      try {
+        this.facts = await this.sessions.load(cx, { cards, gone, machines, targets: targets(claude), now: Date.now() });
+        const facts = this.facts;
+        changeCards((all) => advanceAll(all, facts));
+      } finally {
+        this.loading = false;
+        cx.notify();
+      }
+    });
+  }
+
+  retry(cx) {
+    this.loadedAt = 0;
+    this.tick(cx);
+  }
+
+  // What the board shows of the last load, or of the demo scenario.
+  found(space, cards) {
+    if (this.demo) {
+      const d = this.demo;
+      return {
+        loading: Boolean(d.loading),
+        state: (card) => {
+          const word = d.states?.[card.id] ?? null;
+          const live = Object.values(STATES).includes(word);
+          const presence = live ? "live" : word === "state unknown" ? "unknown" : "ended";
+          return { word, presence, agent: live ? { address: null } : null };
+        },
+        off: (card) => Boolean(d.off?.includes(card.id)),
+        manual: (card) => Boolean(d.off?.includes(card.id)),
+        runs: runsInView(d.runs ?? [], space, this.all, ["attic-box"]),
+        banners: d.banners ?? [],
+      };
+    }
+    const facts = this.facts;
+    const machines = spaces().map((s) => s.machine).filter(Boolean);
+    const live = claudeAgents();
+    const off = (card) => Boolean(facts?.off.has(at(card.machine, card.folder)));
+    return {
+      loading: !facts,
+      state: (card) => cardState(card, facts, live),
+      off,
+      manual: (card) => off(card) || Boolean(facts?.noFolder.has(card.machine ?? "")),
+      runs: facts
+        ? runsInView(offered(cards, board().gone, facts, Date.now()), space, this.all, machines)
+          .map((r) => ({ ...r, ...cardState({ machine: r.machine, sessions: [r.session] }, facts, live) }))
+        : [],
+      banners: facts ? [
+        ...[...facts.unreachable].map((machine) => ({ machine })),
+        ...facts.errors.map((e) => ({
+          project: e.project ? projectName({ folder: e.project, machine: e.machine || null }, home()) : "this computer",
+          reason: e.reason,
+        })),
+      ] : [],
+    };
+  }
+
+  // Opens the Add step for a run with no card.
+  addRun(found) {
+    const title = found.title ?? projectName({ folder: found.folder, machine: null }, home());
+    openOverlay({
+      mod: "spec-flow", kind: "dialog", modal: true, width: DIALOG_W,
+      props: {
+        dialog: "add", folder: found.folder, machine: found.machine, opener: this.key, demo: Boolean(this.demo),
+        run: { session: found.session, title, column: found.column, seen: found.seen, landed: found.landed },
+      },
+    });
+  }
+
+  // A click on a card does what its session or edit icon does.
+  show(card, state) {
+    if (state.agent?.address) run("agent.focus", { terminal: state.agent.address });
+    else if (!state.agent && state.word === null) this.openDialog("edit", card);
+  }
+
   setDemo(n, cx) {
     this.demo = n === 0 ? null : boardScenario(n);
     this.menu = null;
@@ -80,9 +203,14 @@ export class Board {
     if (this.demo?.menu) {
       const card = find(this.demo.menu);
       const shown = visible(this.demo.cards, this.demo.space, this.all).filter((c) => columnOf(c) === "backlog").map((c) => c.id);
-      this.openMenu(card, menuItems(card, shown), cx);
+      this.openMenu(card, menuItems(card, shown, this.found(this.demo.space, this.demo.cards).state(card).presence === "live"), cx);
     }
-    if (this.demo?.dialog) this.openDialog(this.demo.dialog[0], find(this.demo.dialog[1]));
+    if (this.demo?.dialog) {
+      const [dialog, id, column] = this.demo.dialog;
+      const card = find(id);
+      this.openDialog(dialog, card, { column, presence: this.found(this.demo.space, this.demo.cards).state(card).presence });
+    }
+    if (this.demo?.adding !== undefined) this.addRun(this.demo.runs[this.demo.adding]);
   }
 
   // The cards that the board draws, and the space it stands in.
@@ -146,8 +274,8 @@ export class Board {
     });
   }
 
-  openDialog(dialog, card) {
-    openOverlay({ mod: "spec-flow", kind: "dialog", modal: true, width: DIALOG_W, props: { dialog, card, demo: Boolean(this.demo) } });
+  openDialog(dialog, card, more) {
+    openOverlay({ mod: "spec-flow", kind: "dialog", modal: true, width: DIALOG_W, props: { dialog, card, ...more, demo: Boolean(this.demo) } });
   }
 
   // In demo mode the made-up cards change, and the store does not.
@@ -205,43 +333,73 @@ export class Board {
   }
 
   // Runs a menu item on a card. `shown` is the ids of the Backlog cards in view.
-  act(card, item, shown, cx) {
+  // A move back asks first when the board cannot tell whether the session runs.
+  act(card, item, shown, presence, cx) {
     this.closeMenu(true, cx);
-    if (item.id === "edit" || item.id === "delete" || item.id === "remove") return this.openDialog(item.id, card);
+    if (item.id === "edit") return this.openDialog("edit", card);
+    if (item.id === "delete" || item.id === "remove") return this.openDialog(item.id, card, { presence });
+    if (item.id === "back" && presence === "unknown") return this.openDialog("back", card, { column: item.column, presence, opener: this.key });
     if (item.id === "back") this.change((cards) => moveBack(cards, card.id, item.column), cx);
     else this.change((cards) => moveStep(cards, card.id, item.id === "up" ? -1 : 1, shown), cx);
     this.focusCard(card.id, cx);
   }
 
-  card(card, column, shown, t) {
-    const items = menuItems(card, shown);
+  card(card, column, shown, found, t) {
+    const state = found.state(card);
+    const items = menuItems(card, shown, state.presence === "live");
     const open = this.menu?.id === card.id;
     const project = projectName(card, home());
-    const edit = icon(`edit-${card.id}`, "edit.svg", "Edit card", `Edit ${card.title}`, t, () => this.openDialog("edit", card))
-      .when(this.target === card.id, (el) => el.track_focus(this.first));
-    const more = icon(`more-${card.id}`, "menu.svg", "More actions", `More actions for ${card.title}`, t, (_e, cx) => this.toggleMenu(card, items, cx))
+    // A button's click is not a click on the card.
+    const own = (act) => (e, cx) => {
+      cx.stop_propagation();
+      act(e, cx);
+    };
+    const hand = found.manual(card) ? MARKS_BY_HAND[columnOf(card)] : null;
+    const move = hand && control(`move-${card.id}`, `${hand[1]}: ${card.title}`, t, own((_e, cx) => {
+      this.change((cards) => moveTo(cards, card.id, hand[0]), cx);
+      this.focusCard(card.id, cx);
+    }), textButton(hand[1], t));
+    const session = Boolean(state.agent);
+    const first = session
+      ? icon(`session-${card.id}`, "session.svg", "Show session", `Show session of ${card.title}`, t, own(() => this.show(card, state)))
+      : icon(`edit-${card.id}`, "edit.svg", "Edit card", `Edit ${card.title}`, t, own(() => this.openDialog("edit", card)));
+    if (this.target === card.id) (move || first).track_focus(this.first);
+    const more = icon(`more-${card.id}`, "menu.svg", "More actions", `More actions for ${card.title}`, t, own((_e, cx) => this.toggleMenu(card, items, cx)))
       .on_mouse_down("left", () => this.pressMenu(card))
       .when(this.lastMenu === card.id, (el) => el.track_focus(this.more));
     const popup = Popup.new(`menu-of-${card.id}`, more).anchor("top_right").flex_none()
       .when(open, (el) => el.content(menu(items, {
         at: this.menu.at,
         handle: this.menuFocus,
-        choose: (item, cx) => this.act(card, item, shown, cx),
+        choose: (item, cx) => {
+          if (item.id !== "show") return this.act(card, item, shown, state.presence, cx);
+          this.closeMenu(true, cx);
+          this.show(card, state);
+        },
         point: (at, cx) => {
           this.menu = { ...this.menu, at };
           cx.notify();
         },
         close: (back, cx) => this.closeMenu(back, cx),
       }, t)));
+    const word = state.word ?? "No session";
+    const clicks = session || state.word === null;
     return v_flex().id(`card-${card.id}`).flex_none().min_w(0).overflow_hidden().p(8).gap(5)
       .rounded(8).border(1).border_color(t.border).bg(t.raised)
-      .role("group").accessibility_label(`${card.title}, ${project}, ${column}`)
+      .when(clicks, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover).border_color(t.input)).on_click((_e, cx) => this.show(card, state)))
+      .role("group").accessibility_label([card.title, project, column, state.word && `agent ${state.word}`].filter(Boolean).join(", "))
       .child(title(card))
       .child(div().min_w(0).text_size(12).text_color(t.muted).child(project))
-      .child(h_flex().justify_end().items_center().child(edit).child(popup));
+      .child(h_flex().items_center().gap(6).text_size(12)
+        .when(state.word, (el) => el.child(agentMark(state.word, t)))
+        .child(div().text_color(state.word ? t.foreground : t.muted).child(word)))
+      .when(found.off(card), (el) => el.child(div().min_w(0).text_size(12).text_color(t.muted).child("Log off. Run /spec-flow:progress-log on.")))
+      .child(h_flex().flex_wrap().items_center().gap(4)
+        .when(move, (el) => el.child(move))
+        .child(h_flex().ml_auto().items_center().child(first).child(popup)));
   }
 
-  column([id, name], shown, firstRun, t) {
+  column([id, name], shown, firstRun, found, t) {
     const cards = shown.filter((card) => columnOf(card) === id);
     const ids = cards.map((c) => c.id);
     const clear = id === "done" && cards.length > 0
@@ -252,7 +410,7 @@ export class Board {
       .rounded(8).border(1).border_color(t.border).bg(t.surface)
       .role("list").accessibility_label(name)
       .child(heading(name, cards.length, t).when(clear, (el) => el.child(div().flex_1()).child(clear)))
-      .children(cards.map((c) => this.card(c, name, id === "backlog" ? ids : [], t)))
+      .children(cards.map((c) => this.card(c, name, id === "backlog" ? ids : [], found, t)))
       .when(cards.length === 0, (el) => el.child(empty(t)))
       .when(firstRun && id === "backlog", (el) => el.child(div().px(3).text_size(12).text_color(t.muted).child("Add a card to start.")));
   }
@@ -286,16 +444,24 @@ export class Board {
       this.aim(request.id, cx);
     }
     const { space, cards, shown } = this.inView();
-    const columns = COLUMNS.map((c) => this.column(c, shown, cards.length === 0, t));
+    const found = this.found(space, cards);
+    const columns = COLUMNS.map((c) => this.column(c, shown, cards.length === 0, found, t));
+    const runs = tray(found.runs, { all: this.showAll, hidden: this.hidden }, {
+      add: (r) => this.addRun(r),
+      showAll: (want, cx) => { this.showAll = want; cx.notify(); },
+      hide: (want, cx) => { this.hidden = want; cx.notify(); },
+    }, t);
     return v_flex().id("board").size_full().bg(t.chrome).text_size(13).text_color(t.foreground)
       .track_focus(this.focus)
       .on_size_change((_size, cx) => this.place(cx))
       .on_mouse_down("left", (_e, cx) => this.place(cx))
       .child(this.toolbar(space, t))
+      .children(banners(found, (cx) => this.retry(cx), t))
       .child(div().flex_1().min_h(0).child(v_flex().id("board-scroll").size_full().overflow_y_scrollbar()
         // A scrollbar of its own, since `overflow_x_scrollbar` sizes the columns by their text.
         .child(div().relative().flex_none().w_full()
           .child(h_flex().id("columns").w_full().items_stretch().gap(8).px(12).pb(12).overflow_x_scroll().children(columns))
-          .child(Scrollbar.horizontal("columns").absolute().inset_0()))));
+          .child(Scrollbar.horizontal("columns").absolute().inset_0()))
+        .when(runs, (el) => el.child(runs))));
   }
 }

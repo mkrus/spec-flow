@@ -1,7 +1,9 @@
 import { div } from "gpui-kit";
 import { Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
 import { closeOverlay, home, pickFolder, theme } from "herdr";
-import { columnOf, editCard, removeCard, shortFolder, trimFolder } from "./board-cards.js";
+import { claudeAgents, targets } from "./agents.js";
+import { COLUMNS, columnOf, editCard, moveBack, removeCard, shortFolder, trimFolder } from "./board-cards.js";
+import { Sessions } from "./board-sessions.js";
 import { addCard, askFocus, changeCards } from "./board-store.js";
 import { control } from "./control.js";
 
@@ -26,6 +28,7 @@ class Dialog {
   }
 
   close() {
+    this.closed = true;
     closeOverlay(this.props.overlay);
   }
 
@@ -46,11 +49,12 @@ class Dialog {
 }
 
 // Adds a card, or edits one. Outside `Backlog` the editor changes only the description.
-// Add takes { folder, machine, opener }, and edit takes { card }.
+// Add takes { folder, machine, opener }, and also { run } for a run with no card. Edit takes { card }.
 export class CardDialog extends Dialog {
   constructor(props) {
     super(props);
     this.card = props.card ?? null;
+    this.from = props.run ?? null;
     this.short = Boolean(this.card) && columnOf(this.card) !== "backlog";
     this.machine = (this.card ? this.card.machine : props.machine) ?? null;
     this.folder = trimFolder(this.card ? this.card.folder : props.folder);
@@ -59,7 +63,7 @@ export class CardDialog extends Dialog {
   init(cx) {
     super.init(cx);
     const card = this.card;
-    this.title = InputState.new({ placeholder: "A title, or an issue such as #42", value: card?.title ?? "" });
+    this.title = InputState.new({ placeholder: "A title, or an issue such as #42", value: card?.title ?? this.from?.title ?? "" });
     this.title.on("change", (_e, cx) => cx.notify());
     this.title.on("submit", (_e, cx) => this.save(cx));
     this.description = TextareaState.new({ placeholder: "What should it do?", rows: 4, value: card?.description ?? "" });
@@ -92,7 +96,11 @@ export class CardDialog extends Dialog {
   // False when the store cannot be changed.
   store(values) {
     if (this.card) return changeCards((cards) => editCard(cards, this.card.id, values));
-    const id = addCard(values);
+    const run = this.from && {
+      column: this.from.column, sessions: [this.from.session], seen: this.from.seen,
+      ...(this.from.landed && { landed: this.from.landed }),
+    };
+    const id = addCard({ ...values, ...run });
     if (id) askFocus(this.props.opener, id);
     return Boolean(id);
   }
@@ -131,7 +139,7 @@ export class CardDialog extends Dialog {
     const refusal = this.refusal(this.values());
     const unreadable = this.card ? "saved" : "added";
     const reason = refusal ?? (this.failed ? `The stored board cannot be read, so the card was not ${unreadable}.` : null);
-    const verb = this.card ? "Save" : "Add to Backlog";
+    const verb = this.card ? "Save" : `Add to ${columnName(this.from?.column ?? "backlog")}`;
     const action = refusal
       // Off: no tab stop, and a dashed edge.
       ? div().id("save-off").role("button").accessibility_label(verb).disabled(true).p(2).border(2).border_color("#00000000")
@@ -143,10 +151,11 @@ export class CardDialog extends Dialog {
       ? [muted(this.machine ? `${folder} on ${this.machine}` : folder, t), description]
       : [
         field("Title (required)", framed(Input.new(this.title).accessibility_label("Title (required)").min_h(30), t), t),
-        description,
+        // A run is added with its title and folder only.
+        !this.from && description,
         this.folderField(t),
       ];
-    const name = !this.card ? "Add card" : this.short ? this.card.title : "Edit card";
+    const name = this.from ? verb : !this.card ? "Add card" : this.short ? this.card.title : "Edit card";
     return this.frame(name, t, [...body, reason && muted(reason, t)], action);
   }
 }
@@ -154,18 +163,48 @@ export class CardDialog extends Dialog {
 const field = (label, child, t) => v_flex().gap(3).child(muted(label, t)).child(child);
 const framed = (el, t) => el.px(9).rounded(6).border(1).border_color(t.input).bg(t.surface);
 
+const columnName = (column) => COLUMNS.find(([id]) => id === column)[1];
+
 const ASKS = {
   delete: ["Delete this card?", "Delete card", (title) => `“${title}” and its description are deleted.`],
   remove: ["Remove this card?", "Remove card", (title) => `“${title}” leaves the board. The branch and the log stay. Its run is not offered again.`],
+  back: ["Move this card back?", "Move back", (title, column) => `“${title}” moves back to ${columnName(column)}. Nothing starts or stops.`],
 };
 
-// Asks before a card is deleted or removed. Its props are { card }.
+const MAY_RUN = "The board cannot tell the state of its session, which may still run.";
+
+// Asks before a card is deleted, removed or moved back. Its props are { card, presence }, and `column` and `opener` for a move back.
+// It asks again for the session's state before it acts: a live session is refused, and an unknown one must be shown first.
 export class ConfirmDialog extends Dialog {
-  confirm(cx) {
-    if (!this.props.demo && !changeCards((cards) => removeCard(cards, this.props.card.id))) {
-      this.failed = true;
+  constructor(props) {
+    super(props);
+    this.presence = props.presence;
+    this.sessions = new Sessions();
+    this.checking = false;
+  }
+
+  async confirm(cx) {
+    if (this.checking) return;
+    const { card, column, demo, dialog } = this.props;
+    if (!demo) {
+      this.checking = true;
       cx.notify();
-      return;
+      const agents = claudeAgents();
+      const presence = await this.sessions.presence(card, agents, targets(agents)).catch(() => "unknown");
+      // `Cancel` or `Escape` during the check stops the change.
+      if (this.closed) return;
+      this.checking = false;
+      const unsaid = presence === "unknown" && this.presence !== "unknown";
+      this.presence = presence;
+      cx.notify();
+      if (presence === "live" || unsaid) return;
+      const change = dialog === "back" ? (cards) => moveBack(cards, card.id, column) : (cards) => removeCard(cards, card.id);
+      if (!changeCards(change)) {
+        this.failed = true;
+        cx.notify();
+        return;
+      }
+      if (dialog === "back") askFocus(this.props.opener, card.id);
     }
     this.close();
   }
@@ -173,8 +212,12 @@ export class ConfirmDialog extends Dialog {
   render() {
     const t = theme();
     const [name, verb, text] = ASKS[this.props.dialog];
+    const notice = this.checking ? "Checking the session…"
+      : this.failed ? "The stored board cannot be read, so the card stays."
+      : this.presence === "live" ? "The session is live, so the card stays."
+      : null;
     return this.frame(name, t,
-      [div().child(text(this.props.card.title)), this.failed && muted("The stored board cannot be read, so the card stays.", t)],
-      control("confirm", verb, t, (_e, cx) => this.confirm(cx), button(verb, plain(t))));
+      [div().child(text(this.props.card.title, this.props.column)), this.presence === "unknown" && div().child(MAY_RUN), notice && muted(notice, t)],
+      control("confirm", verb, t, (_e, cx) => { cx.spawn((cx) => this.confirm(cx)); }, button(verb, plain(t))));
   }
 }

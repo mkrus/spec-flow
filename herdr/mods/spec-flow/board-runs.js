@@ -1,0 +1,144 @@
+// Joins the cards with what the load found: card moves, agent states and the runs with no card.
+// Pure: no herdr or gpui import.
+//
+// `facts` holds, with "" as this computer's machine:
+//   logs: [{ machine, session, project, mtimeMs, run }], where `run` is from `readLog`, or null when the log was not read
+//   lands: machine -> [{ branch, checkout, at }]
+//   checkouts: `machine|folder` -> the main checkout of the folder
+//   titles: `machine|session` -> the Claude session title
+//   sessions: agent address -> session id, for the agents whose probe found one
+//   machines: set of the machines looked at
+//   unreachable, probeFailed: sets of machines
+//   noFolder: set of machines with no progress folder; off: set of `machine|folder` with the log off
+//   errors: [{ machine, project, reason }], where `project` is null when the logs of this computer could not be listed
+
+import { COLUMNS, columnOf, inSpace, trimFolder } from "./board-cards.js";
+
+export const DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+const order = (column) => COLUMNS.findIndex(([id]) => id === column);
+export const at = (machine, rest) => `${machine ?? ""}|${rest}`;
+
+export const sessionsOf = (card) => (Array.isArray(card.sessions) ? card.sessions : []);
+
+// The newest log of a session on a machine.
+export function logOf(logs, machine, session) {
+  return logs.filter((l) => (l.machine ?? "") === (machine ?? "") && l.session === session)
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)[0] ?? null;
+}
+
+// The latest session that names a branch gives it.
+export function branchOf(card, logs) {
+  for (const session of [...sessionsOf(card)].reverse()) {
+    const branch = logOf(logs, card.machine, session)?.run?.branch;
+    if (branch) return branch;
+  }
+  return null;
+}
+
+// The time of the newest land of `branch` in `folder` that is later than `after`, or null.
+function landOf(facts, machine, folder, branch, after) {
+  const checkout = facts.checkouts.get(at(machine, folder));
+  if (!branch || !checkout || after === null) return null;
+  const times = (facts.lands.get(machine ?? "") ?? [])
+    .filter((l) => l.branch === branch && trimFolder(l.checkout) === trimFolder(checkout) && l.at > after)
+    .map((l) => l.at);
+  return times.length > 0 ? Math.max(...times) : null;
+}
+
+// The card as its logs leave it, or the same card. A column mark only moves a card forward.
+// `seen` holds, per session, the lines read up to the last mark, and `landed` the last land read,
+// so a correction by hand holds until a new mark.
+export function advance(card, facts) {
+  let column = columnOf(card);
+  let changed = false;
+  const seen = { ...card.seen };
+  const forward = (next) => {
+    if (order(next) > order(column)) column = next;
+  };
+  for (const session of sessionsOf(card)) {
+    const run = logOf(facts.logs, card.machine, session)?.run;
+    for (const mark of run?.marks ?? []) {
+      if (mark.line < (seen[session] ?? 0)) continue;
+      forward(mark.column);
+      seen[session] = mark.line + 1;
+      changed = true;
+    }
+  }
+  const first = logOf(facts.logs, card.machine, sessionsOf(card)[0])?.run?.first ?? null;
+  const after = card.landed !== undefined && first !== null ? Math.max(first, card.landed) : first;
+  const landed = landOf(facts, card.machine, card.folder, branchOf(card, facts.logs), after);
+  if (landed !== null) {
+    forward("done");
+    changed = true;
+  }
+  if (!changed) return card;
+  return { ...card, column, seen, ...(landed !== null && { landed }) };
+}
+
+// Every card after `advance`, or the same list when none changed. An entry it cannot read stays.
+export function advanceAll(cards, facts) {
+  const next = cards.map((c) => (c?.id && typeof c.folder === "string" ? advance(c, facts) : c));
+  return next.some((c, i) => c !== cards[i]) ? next : cards;
+}
+
+export const STATES = { working: "working", blocked: "waiting", done: "finished", idle: "idle" };
+
+// The state of a session and the agent that runs it: { word, agent, presence }.
+// `presence` is "live", "ended", or "unknown" when no load can tell whether the session runs.
+// `agents` are Herdr's, each with its `machine`. `facts` is null while the first load runs.
+export function agentState(facts, agents, machine, session) {
+  const key = machine ?? "";
+  const unknown = { word: "state unknown", agent: null, presence: "unknown" };
+  if (!facts || !facts.machines.has(key) || facts.unreachable.has(key) || facts.probeFailed.has(key)) return unknown;
+  const here = agents.filter((a) => (a.machine ?? "") === key);
+  const agent = here.filter((a) => facts.sessions.get(a.address) === session).sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0))[0];
+  if (agent) return { word: STATES[agent.status] ?? "state unknown", agent, presence: "live" };
+  // An agent with no known session can be the one that runs it.
+  if (here.some((a) => !facts.sessions.has(a.address))) return unknown;
+  return { word: "session ended", agent: null, presence: "ended" };
+}
+
+// The card shows its latest session. It is live when any of its sessions is, else unknown when any is.
+export function cardState(card, facts, agents) {
+  const sessions = sessionsOf(card);
+  if (sessions.length === 0) return { word: null, agent: null, presence: "ended" };
+  const states = sessions.map((s) => agentState(facts, agents, card.machine, s));
+  const presence = ["live", "unknown", "ended"].find((p) => states.some((s) => s.presence === p));
+  return { ...states.at(-1), presence };
+}
+
+// The runs that have no card, newest first: those of the last 7 days with a column mark.
+// `gone` holds the sessions of removed cards.
+export function offered(cards, gone, facts, now) {
+  const taken = new Set([...cards.flatMap(sessionsOf), ...gone]);
+  const newest = new Map();
+  for (const log of facts.logs) {
+    const key = at(log.machine, log.session);
+    if (!newest.has(key) || newest.get(key).mtimeMs < log.mtimeMs) newest.set(key, log);
+  }
+  return [...newest.values()]
+    .filter((l) => !taken.has(l.session) && l.project && l.run?.marks.length > 0 && now - l.mtimeMs <= DAYS_MS)
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)
+    .map((l) => {
+      const landed = landOf(facts, l.machine, l.project, l.run.branch, l.run.first);
+      const column = landed !== null ? "done"
+        : l.run.marks.map((m) => m.column).reduce((a, b) => (order(b) > order(a) ? b : a));
+      return {
+        session: l.session,
+        machine: l.machine || null,
+        folder: trimFolder(l.project),
+        title: facts.titles.get(at(l.machine, l.session)) || null,
+        column,
+        mtimeMs: l.mtimeMs,
+        seen: { [l.session]: l.run.marks.at(-1).line + 1 },
+        ...(landed !== null && { landed }),
+      };
+    });
+}
+
+// A space's board lists its own runs, and `all` the others, from this computer and each machine with a space.
+export const runsInView = (runs, space, all, spaceMachines) => runs.filter((r) => {
+  const own = inSpace({ folder: r.folder, machine: r.machine }, space);
+  return all ? !own && (r.machine === null || spaceMachines.includes(r.machine)) : own;
+});

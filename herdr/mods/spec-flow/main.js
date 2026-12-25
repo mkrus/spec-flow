@@ -53,7 +53,7 @@ export default class SpecFlow extends View {
     if (checking()) return;
     // The board tab and its dialogs are copies of this mod too; their props say so.
     const p = props() ?? {};
-    const Dialog = p.dialog === "delete" || p.dialog === "remove" ? ConfirmDialog : CardDialog;
+    const Dialog = ["delete", "remove", "back"].includes(p.dialog) ? ConfirmDialog : CardDialog;
     this.sub = p.dialog ? new Dialog(p) : p.board ? new Board() : null;
     if (this.sub) {
       this.sub.init(cx);
