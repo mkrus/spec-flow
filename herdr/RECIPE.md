@@ -282,7 +282,6 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The columns follow from left to right, each from top to bottom. **Not built**
   - In a card, the move button comes first, then the session or edit icon, the chart icon and the menu. **Not built**
   - The list comes last: `Hide` or `Show`, each `Add…`, then `Show all N` or `Show 3`. **Not built**
-  - The board scrolls to show the control that has focus. **Not built**
 - **Dialogs**: focus starts on `Cancel`, and `Escape` closes the dialog. **Not built**
   - The add buttons read `Add to Backlog`, or `Add to <column>` for a run, and `Choose…` picks a folder. **Not built**
   - The other buttons read `Save`, `Delete card`, `Remove card`, `Land and push`, `New session` and `Resume session`. **Not built**
@@ -929,8 +928,6 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   The panel gives no hint of it.
 - `readTextFile` reads one file, and the `herdr` module has no call that lists a folder.
 - `terminals()` is typed `Record<string, any>`, so its `foreground.pid` field is untyped; space-patrol reads it in `agents.js`.
-- It was never checked whether a remote terminal's `foreground.pid` is a pid on the remote machine, since no remote machine was at hand.
-  If it is not, the probe finds no file and the folder match applies.
 - `watchFolder` takes no machine, is shared by every mod with at most 64 at once, and an idle watch can be reclaimed.
 - Timers run while the mod is hidden.
   Herdr gives a mod no call that tells whether its tab is the shown one in a stack, so a hidden tab may still tick.
@@ -943,16 +940,48 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 
 - `run("tab.new", …)` returns null, so a launch gets no terminal or session id from it. **Not built**
   The board ties the card by the session id it chooses. **Not built**
-- `claude --session-id` exists; that `/clear` gives the session a new id is not checked. **Not built**
+- `claude --session-id <uuid>` keeps the id on `--resume <uuid>`, and `/clear` gives the same process a new id.
+- A resumed session keeps its id also while the first one is live, so two session files can hold one id.
+- `<config>/sessions/<pid>.json` shows within about a second, before any message, with `sessionId` and a `status`.
+  The transcript shows only at the first message.
+- The session file goes at `/exit` and `hc kill`.
+  After `SIGKILL` it can stay, so it proves that a session existed, not that it is live.
+- At a trust prompt there is no session file, and `hc get` shows `blocked` with the kind `permission`.
+- `tab.new {argv, task}` puts `task` last in `argv`, and keeps quotes, newlines, `$` and backticks.
+  `argv` can start with `env K=V`.
+- The tab starts the agent through an interactive login shell, so a prompt from that shell holds the launch.
+  An oh-my-zsh update question is such a prompt.
+- `hc send --if idle` matches the core's state.
+  An agent that the app shows as `idle` can still be `done` there, and `--if idle` then refuses it.
+- `hc send` without `--if` types to a `done` agent, and Claude queues it for a `working` one.
+  It refuses a `blocked` one.
+- `hc send` run inside a Herdr terminal wraps the text in `<hc from>`, so a slash command does not run.
+  Sent by the mod, it runs as typed.
+- `foreground.pid` in `terminals()` is the pid in the session file, and for a remote terminal the remote pid.
+- `agent.focus` shows the terminal's space and tab.
+- `run("space.new", …)` returns null, and the new space shows in `spaces()` within a moment.
+  Find it as the one that was not there before, with the wanted machine and folder.
+  `focus: false` keeps the shown space.
+- space-patrol gives a new local space its active profile and records its folder, and adds no home tab.
+- A remote `exec` has a plain `PATH`, so `claude` in `~/.local/bin` is not found without a login shell.
 - space-patrol's `sessionTitle` reads on this machine only, so a remote run's title is read on its machine. **Not built**
 - The chart script charts from a `clarify` task today, so a build session alone gives no chart. **Not built**
-- Whether Claude writes its session file while it still waits at a first prompt is not checked. **Not built**
-- Not tried in gpui-kit: buttons inside a clickable card, tooltips on them, and a drag that scrolls the columns. **Not built**
+- A click on a button inside a clickable card, and a drag made from mouse events, are not tried by hand.
+- A tooltip shows for the pointer only, not on keyboard focus.
+- To scroll, `ScrollHandle` only has `scroll_to_item`, on direct children, so an edge drag can scroll by whole columns only.
+  It cannot reveal one card inside a row that is a single child.
+- `focus()` on an element that is out of view does not scroll to it.
+- A mod tab starts only when it is first shown, and `<mod>.<command>` reaches every shown copy and no hidden one.
+  With no shown copy the command fails, so the palette entry that opens the board is `tab.new {mod, props}`.
+- A copy gets no id of its own tab.
+  In `init`, `focused()` and `panes()` can still show the state from before the new tab.
 - The mod does not get `CLAUDE_PLUGIN_ROOT`, so it has to find the installed chart script. **Not built**
+  `claude plugin list --json` gives `installPath`, and `readFromFolder` for a plugin that Claude reads from a folder.
+  A session then uses `readFromFolder`, and the older copy in `installPath` can lack the script.
   A session with its own `CLAUDE_CONFIG_DIR` logs in that folder, which the script must be told. **Not built**
 - `/spec-flow:land` and `/spec-flow:feature` are slash commands. **Not built**
-  Whether one sent by `hc send`, or given as a first message, runs as typed is not checked. **Not built**
-  `land` sets `disable-model-invocation: true`, so the model cannot call it in its place. **Not built**
+  A slash command as `task`, or sent by the mod with `hc send`, runs as typed, with its arguments over several lines.
+  This holds also with `disable-model-invocation: true`, which `land` sets, so the model cannot call it in its place.
 - `/spec-flow:land` refuses to run from the feature worktree. **Not built**
   It stops when the profile's "Merge" line holds a command, and it may ask the owner before it goes on. **Not built**
 - The coordinator runs in the main checkout and builds in worktrees, so its checked-out branch is not the feature's branch. **Not built**
