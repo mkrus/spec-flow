@@ -272,6 +272,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Not on the board, shown**: the list sits below the columns and scrolls with the board. **Not built**
   - Its heading reads `Not on the board` with the number of runs. **Not built**
   - Each row shows the run's title, its project, its column, its age and its agent state, then `Add…`. **Not built**
+  - The age counts from the run's last log write. **Not built**
   - A remote project shows as `name on machine`. **Not built**
   - The runs stand newest first. **Not built**
   - The list shows three runs and `Show all N`, and `Show 3` folds it again. **Not built**
@@ -293,6 +294,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Loading**: the board says `Reading the progress logs and sessions… Cards show as stored.` **Not built**
   Agent states read `state unknown`, and stored `starting`, `landing` and `Show land session` stay. **Not built**
 - **Read failure**: `Could not read the progress log of <project>: <reason>. Its cards may be out of date.` with `Retry`. **Not built**
+  A progress log over 1 MiB shows this state too. **Not built**
 - **Machine not reachable**: `<machine> is not reachable. The state of its cards is unknown. The board tries again.` with `Retry now`. **Not built**
   Its cards' agents read `state unknown`. **Not built**
 - **No new notifications**: the board posts none. **Not built**
@@ -676,6 +678,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     The run of the new session shows as `not on the board`. **Not built**
   - The land event is the exception: it ties to a card by machine, branch and main checkout, also for a land that the owner types. **Not built**
     They are the card's machine, its run's feature branch and the main checkout of its folder. **Not built**
+    It counts only when it is later than the card's first session, so a reused branch name moves no new card. **Not built**
 - **Work started by hand**: the board offers a run with no card under `not on the board`. **Not built**
   It offers runs of the last 7 days, live or ended. **Not built**
   It offers only runs that have a column mark. **Not built**
@@ -717,6 +720,11 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     With the log off, the card then moves to `Done` again, as on the confirm. **Not built**
     The land session never becomes the card's session. **Not built**
   - A launch from `All` uses the space whose folder matches the card's folder best, else the current space. **Not built**
+  - A launch for a card whose machine has no Herdr space first makes a space on that machine, without taking focus. **Not built**
+    It does not use the current space, which is on another machine. **Not built**
+    The new space starts in the card's folder. **Not built**
+  - When that machine has spaces but none matches, and the current space is on another machine, its first space takes the launch. **Not built**
+    That is the first one in Herdr's space order. **Not built**
   - The agent is the space-patrol mod's Claude command, with its settings for that space. **Not built**
     With none, it is plain `claude`. **Not built**
 - **To `Planning`**: the drag launches a session that runs `/spec-flow:feature` with the card's title and description. **Not built**
@@ -870,6 +878,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 
 - Precondition: `~/Code/spec-flow` gets a `/spec-flow:build` skill before the drag to `Building` is built. **Not built**
   It gives fixed stages that the board reads, and the owner can also run it by hand. **Not built**
+- Precondition: in spec-flow, `/spec-flow:feature` writes its plan to a local file that git ignores. **Not built**
+  `/spec-flow:build` reads that file, also in a new session, so the board can start a build in one. **Not built**
+  spec-flow chooses the file path, and the board does not read the file. **Not built**
 - Precondition: the log contract in `~/Code/spec-flow/README.md`, "Progress log", gains the branch, a land event and a build end mark. **Not built**
   The end mark is one distinct mark that says that `/spec-flow:build` ended the whole build. **Not built**
   The branch is the feature branch, not the checked-out branch. **Not built**
@@ -890,6 +901,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - A space's folder follows `folderOf` in space-patrol's `store.js`. **Not built**
 - The session title of an added card is the one that `sessionTitle` in space-patrol's `launch.js` reads. **Not built**
 - The mod gets new icon files: the `state unknown` mark, and the card's edit, chart and session buttons. **Not built**
+- A machine with no space gets one from `space.new`, with its `machine` and `focus: false`. **Not built**
 
 ## Watch out
 
@@ -1257,6 +1269,14 @@ The rule's text is above.
 - End a new session before its first stage task: the card goes back, and an error shows. **Not built**
 - Drag a card to `Planning` or `Building` with the log on: it moves at once and shows `starting`, until the log confirms it. **Not built**
 - Launch from `All`: the tab opens in the best matching space, else in the current one. **Not built**
+- Launch a card whose machine has no Herdr space: a space appears on that machine, and focus stays where it was. **Not built**
+  The new space starts in the card's folder. **Not built**
+- From a space on another machine, launch a card whose machine has spaces but none matches: its first space takes it, and none is made. **Not built**
+  The first space is the first in Herdr's space order. **Not built**
+- Land a branch, then make a new card whose run uses the same branch name: the old land event does not move it to `Done`. **Not built**
+- Give a card's run a progress log over 1 MiB: the board shows the read-failure state. **Not built**
+- Plan a card, end the session, then drag to `Building` with a new session: `/spec-flow:build` finds the plan. **Not built**
+  `git status` in the project does not show the plan file. **Not built**
 - Log a `clarify` task in progress, `hand-over` completed, a `build` task in progress, the build's end mark and the land event. **Not built**
   The card moves to `Planning`, `Planned`, `Building`, `Built` and `Done` in turn. **Not built**
 - Complete the `report` task of one step: the card stays in `Building`. **Not built**
@@ -1336,6 +1356,7 @@ The rule's text is above.
 - Cut a long word in a title: the tooltip and the accessible name give it all. **Not built**
 - Have five runs not on the board: three show, newest first. Press `Show all 5`, then `Show 3`. **Not built**
 - Look at a run row: title, project, column, age, agent state and `Add…`. **Not built**
+  Its age counts from the run's last log write. **Not built**
 - Press `Hide`: one row stays at the bottom, with the heading and `Show`. **Not built**
 - Scroll a tall board: the columns and the list move together, and no column or list scrolls on its own. **Not built**
 - Look at each column header: it shows the card count, and `Done` holds `Clear Done`. **Not built**
