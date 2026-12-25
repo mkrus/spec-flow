@@ -241,9 +241,11 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A mark and a chevron keep their 100% size (14 px and 12 px) when the text is larger. **Not built**
   - The row grows with the text. **Not built**
   - A control with text on screen, such as `Sessions` or `Close`, never becomes an icon alone, and its target is at least 28 px high. **Not built**
-  - The board's edit, chart, session and menu controls are icon buttons by design, with no text to lose. **Not built**
+  - The board's edit, session and menu controls are icon buttons by design, with no text to lose.
+  - The chart control is one too. **Not built**
 - **Not shown**: tokens, cost, kanban, gantt, and any other view.
-  This is the panel's rule: the board is a kanban view, and its chart button opens a gantt page. **Not built**
+  This is the panel's rule: the board is a kanban view.
+  Its chart button opens a gantt page. **Not built**
 
 ### The board
 
@@ -287,7 +289,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   A remote project shows as `name on machine`.
   It also shows its agent state, and its log-off notice.
   It shows `starting`, and a launch error with `Dismiss`.
-  It shows its other notices. **Not built**
+  It also shows `busy` or `needs you`, `landing` and its land session.
+  It shows its issue lookup and chart notices. **Not built**
 - **Card controls**: the edit control is a small icon button.
   The session control is too.
   The chart control is too. **Not built**
@@ -385,7 +388,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - When the logs of this computer cannot be listed, the line names `this computer`, also with no card.
 - **Machine not reachable**: `<machine> is not reachable. The state of its cards is unknown. The board tries again.` with `Retry now`.
   Its cards' agents read `state unknown`.
-- **No new notifications**: the board posts none. **Not built**
+- **No new notifications**: the board posts none.
 
 ## How it behaves
 
@@ -745,7 +748,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   A remote folder is typed, as a full path from `/`.
 - **Storage**: cards are kept in Herdr's shared store, on this Mac only.
   A card stores its machine with its folder.
-- **Remote spaces**: the agent and its log run on the space's machine, and the card stays on this Mac. **Not built**
+- **Remote spaces**: the agent and its log run on the space's machine, and the card stays on this Mac.
 - **The log moves cards**: a card's column follows its run in the progress log.
   A drag only starts work. **Not built**
   The column is progress, not what runs now: a column mark moves a card only forward from the column it stands in.
@@ -929,7 +932,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     Then they show the log off, the first load, failed reads and the Add step of a run.
     After those come the remove confirm and the move back confirm for a card with an unknown session.
     Then they show cards after a launch and the resume confirm.
-    The last three show `Planned` cards with the busy texts, the build dialog and the send confirm.
+    Then come `Planned` cards with the busy texts, the build dialog and the send confirm.
+    The last five show the land states, a card menu there and the land confirm.
   - A scenario stands in for the focused tab, the probe, the listing, the logs and the profile, so the focused tab does not matter.
   - Its tab is a remote one, so the panel reads again every 10 seconds and shows a failed read as the error line.
   - Scenarios 23 to 25 show an active box below the fold, a box taller than the list, and a log that grows by one step at each read.
@@ -960,9 +964,11 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The other changes the bullet that says the Herdr reader "reads local files only".
   - It must say the reader reads the log on the agent's machine, through Herdr, and writes nothing.
 - The panel's `exec` programs are `sh`, `cat`, `stat` and `printf`, plus the `read` builtin, and all of them only read.
-  - The board's programs are the exception: `gh`, `open` and the chart script. **Not built**
-    Not all of them only read. **Not built**
-  - They work on macOS and Linux, since a remote machine may be either. **Not built**
+  - The board also runs `herdr-app` and `hc`, as said below.
+    `herdr-app do` and `hc send` do not only read.
+  - It runs `git` and `true`, and its scripts run `find`, `grep`, `tail`, `kill -0`, `command -v` and `sleep`.
+  - Its chart button adds `open` and the chart script, and its issue lookup adds `gh`. **Not built**
+  - The scripts are for macOS and Linux, since a remote machine may be either.
   - Pids, folders and session ids pass to `exec` as arguments, never inside a shell string.
 - State is in memory only, with no `shared(...)` store.
   - The board is the exception: its cards are in the `shared(...)` key `spec-flow.board`.
@@ -1000,6 +1006,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The waits of the watch are 300 ms to join a burst, 2 s before a new watch, and 10 s after a watch that fails.
   - The 500 ms check reads Herdr state only, and starts a load only while the window is visible.
   - The guard races each `readTextFile` call against `cx.sleep(8000)`, and `exec` takes an 8 s timeout.
+  - The board gives its check before a launch 20 s, `herdr-app do` 30 s and `hc send` 10 s.
+  - A board copy also ticks each second.
+    It waits 800 ms to find its pane, and in steps of 200 ms for the first load.
   - The build holds every other load while the window is hidden, and runs it when the window is visible again. **Not built**
 - Toolkit points behind the rules above:
   - The two-line cut of a subject and a `description`: gpui-kit has no line-clamp, only `text_ellipsis` and `truncate`.
@@ -1034,10 +1043,13 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     A box is one task, or the tasks of one step; a late review, verify or report task joins the run of its step there.
   - `follow.js` holds the follow rules.
   - `boxes.js`, `agents-view.js`, `runs-view.js`, `picker.js`, `strip.js`, `messages.js`, `marks.js` and `control.js` draw; `box-text.js`, `runs-text.js` and `fmt.js` make their text.
+  - `wait-toggle.js` draws the waiting toggle.
   - `agents.js` finds the tab's agents; `demo.js` holds the demo scenarios and a fake `Source`.
 - A copy of the mod is the board, one of its dialogs or the panel, by its `props()`: `{ board }`, `{ dialog }` or neither.
   - `board-view.js` draws the board, and `board-menu.js` the card menu, in a `Popup`.
-  - `board-dialogs.js` draws the add dialog, the card editor and the confirms, in `openOverlay` dialogs that write the store themselves.
+  - `board-dialogs.js` draws each dialog of the board in an `openOverlay` copy.
+    The add dialog, the card editor and the delete, remove and move back confirms write the store themselves.
+    The land, resume, build and send dialogs ask their board copy to act, through `spec-flow.board-focus`.
   - `board-store.js` reads and writes the cards, and reads the space; `board-cards.js` picks and changes the cards; `board-demo.js` holds made-up cards.
   - `board-sessions.js` reads the logs, the agents' sessions, session titles and main checkouts.
     `board-log.js` reads the column marks, the branch and the land events from a log.
@@ -1054,24 +1066,21 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 
 ### The board
 
-- Precondition: `~/Code/spec-flow` gets a `/spec-flow:build` skill before the drag to `Building` is built. **Not built**
-  It gives fixed stages that the board reads, and the owner can also run it by hand. **Not built**
-- Precondition: in spec-flow, `/spec-flow:feature` writes its plan to a local file that git ignores. **Not built**
-  `/spec-flow:build` reads that file, also in a new session, so the board can start a build in one. **Not built**
-  spec-flow chooses the file path, and the board does not read the file. **Not built**
-- Precondition: the log contract in `~/Code/spec-flow/README.md`, "Progress log", gains the branch, a land event and a build end mark. **Not built**
-  The end mark is one distinct mark that says that `/spec-flow:build` ended the whole build. **Not built**
-  The branch is the feature branch, not the checked-out branch. **Not built**
-  The land event is written only after the push succeeds, and carries the feature branch and the main checkout. **Not built**
+- spec-flow's `/spec-flow:build` skill gives fixed stages that the board reads, and the owner can also run it by hand.
+- spec-flow's `/spec-flow:feature` writes its plan to a local file that git ignores.
+  `/spec-flow:build` reads that file, also in a new session, so the board can start a build in one.
+  spec-flow chooses the file path, and the board does not read the file.
+- The log contract in `~/Code/spec-flow/README.md`, "Progress log", has the branch, a land event and a build end mark.
+  The end mark is one distinct mark that says that `/spec-flow:build` ended the whole build.
+  The branch is the feature branch, not the checked-out branch.
+  The land event is written only after the push succeeds, and carries the feature branch and the main checkout.
   The board reads that event for `Done`, and reads the end mark for `Built`.
   The board lands that branch.
-  spec-flow chooses the key and event names, and how its hook learns the feature branch. **Not built**
-  All three land in spec-flow before the board's code that reads them. **Not built**
-- Precondition: `scripts/progress-chart-html.sh` in spec-flow gets a session argument. **Not built**
-  It takes several sessions, so that one page covers a card's planning and build sessions. **Not built**
-  It charts the given sessions, also with no `clarify` task, and nothing outside them. **Not built**
-  Today it charts only the last run of a project. **Not built**
-  It lands in spec-flow before the chart button is built. **Not built**
+  spec-flow chooses the key and event names, and how its hook learns the feature branch.
+- spec-flow's `scripts/progress-chart-html.sh` takes session ids.
+  It takes several sessions, so that one page covers a card's planning and build sessions.
+  It charts the given sessions, also with no `clarify` task, and nothing outside them.
+  With no session it charts only the last run of a project.
 - The store also keeps what stops a removed or cleared card's run from coming back.
 - The board adds `gh issue view` for a lookup, and a read of the folder's `origin` remote. **Not built**
   It picks a folder with `pickFolder`.
@@ -1082,7 +1091,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - The agent command and its settings come from space-patrol's shared store, as its `launch.js` and `store.js` read them.
 - A space's folder follows `folderOf` in space-patrol's `store.js`.
 - The session title of an added card is the one that `sessionTitle` in space-patrol's `launch.js` reads.
-- The mod has icon files for the `state unknown` mark and the card's edit, session and resume buttons.
+- The mod has icon files for the `state unknown` mark and the card's edit, session, resume and menu buttons.
 - It gets the icon file for the chart button. **Not built**
 - A machine with no space gets one from `space.new`, with its `machine` and `focus: false`.
 
@@ -1160,7 +1169,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - space-patrol gives a new local space its active profile and records its folder, and adds no home tab.
 - A remote `exec` has a plain `PATH`, so `claude` in `~/.local/bin` is not found without a login shell.
 - space-patrol's `sessionTitle` reads on this machine only, so a remote run's title is read on its machine.
-- The chart script charts from a `clarify` task today, so a build session alone gives no chart. **Not built**
+- With no session id, the chart script charts from a `clarify` task, so a build session alone gives no chart there.
 - A click on a button inside a clickable card, and a drag made from mouse events, are not tried by hand.
 - A tooltip shows for the pointer only, not on keyboard focus.
 - To scroll, `ScrollHandle` only has `scroll_to_item`, on direct children, so an edge drag can scroll by whole columns only.
@@ -1179,15 +1188,15 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   A slash command as `task`, or sent by the mod with `hc send`, runs as typed, with its arguments over several lines.
   This holds also with `disable-model-invocation: true`, which `land` sets, so the model cannot call it in its place.
 - `/spec-flow:land` refuses to run from the feature worktree.
-  It stops when the profile's "Merge" line holds a command, and it may ask the owner before it goes on. **Not built**
-- The coordinator runs in the main checkout and builds in worktrees, so its checked-out branch is not the feature's branch. **Not built**
-- A space has two folders: Herdr's `folder`, and the one space-patrol keeps for it. **Not built**
-  Herdr's is where the space was made, often another project, so the board uses space-patrol's. **Not built**
+  It stops when the profile's "Merge" line holds a command, and it may ask the owner before it goes on.
+- The coordinator runs in the main checkout and builds in worktrees, so its checked-out branch is not the feature's branch.
+- A space has two folders: Herdr's `folder`, and the one space-patrol keeps for it.
+  Herdr's is where the space was made, often another project, so the board uses space-patrol's.
 - With no branch argument, `/spec-flow:land` lists the branches and asks, even when there is only one.
 - `land` runs in a new tab, so its event comes from another session than the card's run.
   So the board ties that event by machine, branch and main checkout.
 - gpui-kit's `on_drop` takes only files, so a card drag is built from mouse events. **Not built**
-- A card holds project text, so `preview.png` uses made-up cards. **Not built**
+- A card holds project text, so `preview.png` uses made-up cards.
 
 ## Done when
 
@@ -1505,7 +1514,7 @@ The rule's text is above.
 - Land a branch, then make a new card whose run uses the same branch name: the old land event does not move it to `Done`.
 - Give a card's run a progress log over 1 MiB: the board shows the read-failure state.
 - Plan a card, end the session, then drag to `Building` with a new session: `/spec-flow:build` finds the plan. **Not built**
-  `git status` in the project does not show the plan file. **Not built**
+  `git status` in the project does not show the plan file.
 - Log a `clarify` task in progress, `hand-over` completed, a `build` task in progress, the build's end mark and the land event.
   The card moves to `Planning`, `Planned`, `Building`, `Built` and `Done` in turn.
 - Complete the `report` task of one step: the card stays in `Building`.
@@ -1525,7 +1534,7 @@ The rule's text is above.
   Resume it: the card still follows it. Type `/clear`: the new run shows as `not on the board`.
 - Have a live and an ended run with no card, each last written in the last 7 days, and an older one: only the first two are offered.
   A run that started earlier but wrote in the last 7 days is offered.
-- Log a build for a card: the log has the feature branch, though the main checkout stays on its own branch. **Not built**
+- Log a build for a card: the log has the feature branch, though the main checkout stays on its own branch.
 - Turn the log off: the card names `/spec-flow:progress-log on`, moves by hand, and the profile does not change.
 - With the log off, press `Plan`: it launches, and the card moves at once.
 - With the log off, drag to `Planning` and to `Building`: each launches, and the card moves at once. **Not built**
@@ -1544,7 +1553,7 @@ The rule's text is above.
 - Type in an idle session and in a finished one, then press `Build` and `Send` within 30 seconds: the card says `busy`.
 - Do the same with a drag. **Not built**
 - Press `Land…` in `Built` with the log on: a confirm names the project, the branch and the push.
-  Cancel it: nothing is sent. **Not built**
+  Cancel it: nothing is sent.
   Confirm it with the log on: a new tab in the main checkout gets `/spec-flow:land <branch>`.
   The card stays in `Built`, marked `landing`, and moves to `Done` when the log has the land event.
 - Make a land stop before its end: the card does not move to `Done`.
@@ -1553,7 +1562,7 @@ The rule's text is above.
 - Type `/spec-flow:land <branch>` by hand: the card with that machine, main checkout and branch moves to `Done`.
   After a land from the board, a click on the card still shows its planning or build session.
   A card with the same branch name in another project or on another machine does not move.
-- Make a push fail: the log gets no land event. **Not built**
+- Make a push fail: the log gets no land event.
 - Drag two columns forward: the card does not move. **Not built**
 - With the log on, drag to `Planned` or `Built`: the board refuses. **Not built**
 - Drag backwards with a live session: the card does not move. **Not built**
@@ -1583,16 +1592,17 @@ The rule's text is above.
 - Confirm a move back: focus is on the card's first button.
 - Press `Cancel` or `Escape` while a confirm says `Checking the session…`: nothing changes.
 - Turn demo mode on: the board shows made-up cards.
-- Run a whole card: the board posts no notification. **Not built**
+- Run a whole card: the board posts no notification.
 - Add a card with no title: the add button is off, with its reason.
 - Clear a Backlog title: it cannot be saved.
 - Edit a Backlog card's folder: it changes. Outside `Backlog`, only the description changes.
 - Narrow the window: the board scrolls sideways.
 - Drag near an edge of a narrow board: it scrolls. **Not built**
-- Look at a card's edit, chart and session controls: small icons, each with a 28 px target, a tooltip and a name with the card title. **Not built**
+- Look at a card's edit and session controls: small icons, each with a 28 px target, a tooltip and a name with the card title.
+- Look at a card's chart control: it is the same. **Not built**
 - Press the pointer on a card and move 3 px: it is a click. Move 4 px: a drag starts. **Not built**
 - Open a card menu: it has the items for its column.
-  Refused items are dimmed with the reason. **Not built**
+  Refused items are dimmed with the reason.
 - Choose `Move back to` two columns earlier on a card with no live session: it moves there.
 - Look at the move buttons with the log on and off: `Plan`, then `Mark planned` and `Mark built` with the log off.
 - After a launch with no session, `Show tab` takes the place of the move button.
@@ -1609,7 +1619,7 @@ The rule's text is above.
 - Press `Hide`: one row stays at the bottom, with the heading and `Show`.
 - Scroll a tall board: the columns and the list move together, and no column or list scrolls on its own.
 - Look at each column header: it shows the card count, and `Done` holds `Clear Done`.
-- Open each dialog: its buttons read as given. **Not built**
+- Open each dialog: its buttons read as given.
 - Open the land confirm with the log on, on a remote card and with the log off: each shows its text.
 - Tab through the columns: left to right, top to bottom, and in a card the move button before the icons.
 - Look at an agent that Herdr reports as `blocked`: the card says `waiting`.
@@ -1624,7 +1634,7 @@ The rule's text is above.
 - Look at `Show land session` and `Show land tab`: they are text buttons.
 - Open the board again after `Hide`: the runs not on the board show.
 - Look at the board, then tab through it: the runs not on the board sit below the columns and come after them.
-- Raise the text size: the columns grow. **Not built**
+- Raise the text size: the columns grow.
 - Open the add dialog: focus is on `Cancel`, and `Escape` closes it.
 - Open the card editor and the delete, remove and move back confirms: focus is on `Cancel`, and `Escape` closes each.
 - Open each other dialog: focus is on `Cancel`, and `Escape` closes it.

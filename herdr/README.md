@@ -5,11 +5,11 @@ It follows the active tab and shows where that tab's [spec-flow](https://github.
 It reads spec-flow's progress log.
 The panel writes nothing, and the board stores its cards in Herdr's shared store.
 
-The mod also has a board tab, which holds upcoming features as cards.
+The mod also has a [board](#the-board) tab, which holds upcoming features as cards.
 
 ![Spec Flow](preview.png)
 
-The picture shows demo data.
+The picture shows the board and the panel, with demo data.
 
 ## Features
 
@@ -67,33 +67,6 @@ The picture shows demo data.
 - **Light and dark.**
   Colors come from Herdr's theme.
   Each stage box, agent row and button has an accessibility label.
-- **Board.**
-  `Spec flow board` in the command palette opens a Herdr tab with six columns, from `Backlog` to `Done`.
-  `Add card…` puts a card in `Backlog`, with a title, a description and a folder.
-  The board shows the cards of the space's folder and below, and `All` shows the others.
-  Each card has an edit or session button and a menu: reorder or delete in `Backlog`, move back or remove elsewhere.
-  `Clear Done` clears the Done cards.
-  `Plan` starts a Claude session in a new background tab, which runs `/spec-flow:feature` with the card's text.
-  It uses the Claude command and settings that space-patrol has for the space.
-  `Build` in `Planned` runs `/spec-flow:build` in the card's session.
-  Before it types into a live session, it warns that unsent text there is sent along.
-  A busy session gets nothing.
-  With no live session, it offers to resume the session or to start a new one.
-  `Land…` in `Built` asks first, then runs `/spec-flow:land` in a new background tab in the main checkout.
-  Land merges and pushes, and the board cannot undo it.
-  The card shows `landing` until the log has the land, and `Show land session` shows the session.
-  With the log off, `land` asks for the branch, and the card moves to `Done` at once.
-  A failed launch puts the card back and says why.
-  A card whose session ended offers to resume it.
-  A card with a run follows spec-flow's progress log to the right column, and only moves forward by itself.
-  It shows its agent's state as a shape and a word, and a click shows the session.
-  A card with a live session cannot be removed or moved back.
-  When the board cannot tell whether the session runs, both ask first and say that it may.
-  Runs of the last 7 days with no card are listed below the columns, and `Add…` makes a card of one.
-  With the log off, `Mark planned` and `Mark built` move a card by hand.
-  The moves to `Built` and `Done` need a spec-flow that logs the branch, the build end and the land.
-  It stores the cards in Herdr's shared store, on this Mac.
-  A remote folder is typed as a full path.
 - **Demo mode.**
   `herdr-app do spec-flow.demo` shows made-up data, and again hides it.
   `herdr-app do spec-flow.demoN` shows scenario N, from 1 up.
@@ -101,6 +74,53 @@ The picture shows demo data.
 
 The panel shows only what the log holds: subjects, agent types, descriptions and folder names.
 It does not show tokens, cost or a gantt chart.
+
+## The board
+
+- **A tab of its own.**
+  `Spec flow board` in the command palette opens a Herdr tab with six columns:
+  `Backlog`, `Planning`, `Planned`, `Building`, `Built` and `Done`.
+  A space has one board tab.
+- **Cards.**
+  `Add card…` puts a card in `Backlog`, with a title, a description and a folder.
+  `This space` shows the cards of the space's folder and below, and `All` shows the others.
+  The pencil button of a card with no session, or `Edit` in the menu, edits it.
+  Outside `Backlog`, only the description can be changed.
+  The menu also reorders or deletes in `Backlog`, and moves back or removes elsewhere.
+  `Clear Done` clears the Done cards.
+  Cards are kept in Herdr's shared store, on this Mac.
+  A remote folder is typed as a full path.
+- **Plan.**
+  `Plan` starts a Claude session in a new background tab, which runs `/spec-flow:feature` with the card's text.
+  It uses the Claude command and settings that space-patrol has for the space.
+- **Build.**
+  `Build` in `Planned` runs `/spec-flow:build` in the card's session.
+  Before it types into a live session, it warns that unsent text there is sent along.
+  A busy session gets nothing.
+  With no live session, it offers to resume the session or to start a new one.
+  A card with no session starts a new one.
+- **Land.**
+  `Land…` in `Built` asks first, then runs `/spec-flow:land` in a new background tab in the main checkout.
+  Land merges and pushes, and the board cannot undo it.
+  The card shows `landing` until the log has the land, and `Show land session` shows the session.
+  With the log off, or with no branch in the log, `land` asks for the branch, and the card moves to `Done` at once.
+- **Following a run.**
+  A card follows spec-flow's progress log to the right column, and the log only moves it forward.
+  It shows its agent's state as a shape and a word.
+  A click shows its session, or offers to resume an ended one.
+  A failed launch puts the card back and says why.
+  A card with a live session or an open land session cannot be removed, moved back or deleted.
+  When the board cannot tell whether the session runs, it says so and asks first.
+- **Runs with no card.**
+  Runs of the last 7 days with no card are listed below the columns, and `Add…` makes a card of one.
+- **Log off.**
+  `Plan` and `Build` still start their sessions.
+  `Mark planned` and `Mark built` move a card by hand.
+- **Needs.**
+  `Build`, and the moves to `Built` and `Done`, need spec-flow 0.10.0 or later.
+  It has the build skill, and logs the branch, the build end and the land.
+- **Not built yet.**
+  Dragging cards, filling a card from a GitHub issue, and a button that opens a run's gantt page.
 
 ## Install
 
