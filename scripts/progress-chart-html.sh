@@ -1,6 +1,7 @@
 #!/bin/bash
-# Usage: progress-chart-html.sh <project-folder>
+# Usage: progress-chart-html.sh <project-folder> [<session-id>...]
 # Writes an HTML progress page of the last feature run in the progress log, and prints its path.
+# With session ids, the page holds those sessions only.
 # Exit 0: page written. Exit 3: no log data. Exit 2: bad call, no jq, or a folder that cannot be used.
 # Writes nothing on exit 2 or 3.
 prog=progress-chart-html
@@ -8,7 +9,11 @@ here=${BASH_SOURCE[0]:-$0}
 case $here in */*) here=${here%/*} ;; *) here=. ;; esac
 . "$here/progress-lib.sh"
 proj=${1%/}
-[ -n "$proj" ] || fail 2 "usage: progress-chart-html.sh <project-folder>"
+[ -n "$proj" ] || fail 2 "usage: progress-chart-html.sh <project-folder> [<session-id>...]"
+shift
+for id; do
+  [[ $id =~ ^[A-Za-z0-9_-]+$ ]] || fail 2 "not a session id: '${id//[[:cntrl:]]/ }'"
+done
 need_jq
 find_data
 
@@ -40,7 +45,7 @@ else
     *) folder=$proj/$first ;;
   esac
 fi
-find_files "$proj"
+if [ $# -gt 0 ]; then find_session_files "$proj" "$@"; else find_files "$proj"; fi
 
 read -r -d '' css <<'CSS'
 :root {
@@ -226,7 +231,9 @@ js=$js$'\n'$zoomjs
 hash=$(printf '%s' "$js" | openssl dgst -sha256 -binary 2>/dev/null | base64 2>/dev/null)
 [ -n "$hash" ] || js=
 
-out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg proj "$proj" --arg css "$css" --arg js "$js" --arg hash "$hash" '
+errf=$(mktemp "${TMPDIR:-/tmp}/progress-page.XXXXXX" 2>/dev/null) || fail 2 "cannot make a temporary file"
+trap 'rm -f "$errf"' EXIT
+out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg proj "$proj" --arg css "$css" --arg js "$js" --arg hash "$hash" --arg chosen "$#" '
   include "progress-read";
 
   def norm: (. // "" | tostring) | gsub("[[:cntrl:]\u0085\u2028\u2029]"; " ") | sub("^ +"; "") | sub(" +$"; "");
@@ -246,8 +253,10 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
 
   readlog($proj) | . as $all
   | if length == 0 then "!no line for the project \($proj)" else
-    ($all | span_from) as $from
-    | if $from == null then "!no clarify task for the project \($proj)" else
+    ($chosen != "0") as $picked
+    | ($all | if $picked then stage_from else span_from end) as $from
+    | if $from == null then
+        "!no \(if $picked then "stage task in the chosen sessions" else "clarify task" end) for the project \($proj)" else
       $all[$from:] as $k | ($k | first | .s) as $t0
       | [$k[] | select((.event == "task_create" or .event == "task_update") and .task_id != null)] as $tl
       | (reduce ($tl[] | select(.event == "task_create")) as $c ({seen: {}, l: []};
@@ -312,7 +321,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
           | reduce .[] as $x ([]; if index([$x]) != null then . else . + [$x] end)) as $openl
       | ($proj | split("/") | last | esc) as $name
       | ($t0 | strftime("%Y%m%dT%H%M%SZ")) as $stamp
-      | (($proj | split("/") | last | gsub("[^A-Za-z0-9_-]"; "-")) + "-" + $stamp + ".html") as $file
+      | (($proj | split("/") | last | gsub("[^A-Za-z0-9_-]"; "-")) + "-" + $stamp + (if $picked then "-sessions" else "" end) + ".html") as $file
 
       | def card($label; $fig; $sub): h("div"; {class: "card"};
           [h("h3"; {}; $label), h("div"; {class: "big"}; $fig), h("div"; {class: "sub"}; $sub)]);
@@ -426,7 +435,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
           "</body></html>"
         ] as $page
       | ([$file] + $page) | join("\n")
-    end end')
+    end end' 2>"$errf") || { IFS= read -r why < "$errf"; fail 2 "jq failed: $why"; }
 case "$out" in
   '!'*) fail 3 "no log data: ${out#!}" ;;
   '') fail 2 "jq failed" ;;
@@ -435,8 +444,8 @@ name=${out%%$'\n'*}
 page=${out#*$'\n'}
 mkdir -p "$folder" 2>/dev/null || fail 2 "cannot make the folder $folder"
 tmp=$(mktemp "$folder/.progress-page.XXXXXX" 2>/dev/null) || fail 2 "cannot write in the folder $folder"
-trap 'rm -f "$tmp"' EXIT
+trap 'rm -f "$errf" "$tmp"' EXIT
 printf '%s\n' "$page" > "$tmp" || fail 2 "cannot write in the folder $folder"
-chmod 644 "$tmp"
-mv -f "$tmp" "$folder/$name" || fail 2 "cannot write the page in $folder"
+chmod 644 "$tmp" 2>/dev/null
+mv -f "$tmp" "$folder/$name" 2>/dev/null || fail 2 "cannot write the page in $folder"
 printf '%s\n' "$folder/$name"

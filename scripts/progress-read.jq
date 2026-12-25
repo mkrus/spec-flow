@@ -111,6 +111,12 @@ def span_from:
   . as $all
   | [range(0; length) | select($all[.].event == "task_create" and $all[.].metadata.stage? == "clarify")] | last;
 
+# The index of the first create of a task with a stage in the sorted lines, or null.
+def stage_from:
+  . as $all
+  | ([.[] | select(.metadata.stage? != null and .task_id != null) | {(tk): true}] | add // {}) as $staged
+  | first(range(0; length) | select($all[.] | .event == "task_create" and .task_id != null and $staged[tk])) // null;
+
 # Takes the sorted lines. $from is the index of the first line in the span.
 # Returns numbers and flags, with runs even when no turn is logged; the caller writes the text.
 # agent_time counts the moments with an agent running once.

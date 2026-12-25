@@ -486,7 +486,31 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The Mermaid script and this script share one copy of their log-reading code under `scripts/`.
   That code covers the data folder, the session files, the span and the busy time figures.
   The output of the Mermaid chart stays as it is.
-- The page goes to `<folder>/<project>-<time>.html`.
+- The script also takes session ids after the project folder: `progress-chart-html.sh <project-folder> [<session-id>...]`.
+  With ids, the page charts those sessions only.
+  Without ids, it charts the last `feature` run, as the other rules here say.
+- With ids, the script needs no `clarify` task, so a build session charts alone.
+  The run starts at the first `task_create` of a task with a stage in the chosen sessions.
+  It ends as for any page: at the last line of the tagged tasks and of the agents on rows.
+  The page goes to `<folder>/<project>-<time>-sessions.html`, with that start as `<time>`.
+  So it never replaces the page of a `feature` run.
+  Chosen sessions with the same start share one name, and making the page again replaces it.
+  It still keeps only the lines of the given project folder.
+- With ids, the script looks for each `<session-id>.jsonl` in more than one data folder.
+  These are the data folder above, then the one in each config folder.
+  The config folders are `$CLAUDE_CONFIG_DIR`, `~/.claude` and each `~/.claude-*`.
+  When `CLAUDE_CODE_PLUGIN_CACHE_DIR` is set, it is the only plugins root besides the data folder above.
+  A config folder with another name is found only through `CLAUDE_CONFIG_DIR`.
+  A linked, copied or backed up config folder can hold the same log again.
+  A log that is a byte prefix of another log is left out, so those lines count once.
+  The page folder does not change with the ids.
+- An id with no log file is left out, and the page charts the rest.
+  With no log file for any id, or no stage task in them, there is no page.
+  The script then exits with 3.
+  A value that is not a session id exits with 2.
+  So does a log file that cannot be read, or a `progress` folder that cannot be entered.
+  Each failure prints one line on stderr.
+- Without ids, the page goes to `<folder>/<project>-<time>.html`.
   The default folder is `charts/` in the plugin data folder, next to the `progress/` folder.
   A profile line under "Progress log" can change the folder, such as `- Progress chart folder: ~/charts`.
   The line names the folder that holds the pages itself, with no `charts/` added under it.
@@ -505,7 +529,8 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   Lines with the same value are not an error.
   `<project>` is the project's folder name, with each character other than a letter, digit, `_` or `-` replaced by `-`.
   `<time>` is the start of the run, from the log: the `ts` of the `clarify` task that opens the span, in UTC, as `YYYYMMDDTHHMMSSZ`.
-  Each feature run has one page, and making it again replaces it.
+  Each feature run has one page without ids, and making it again replaces it.
+  A page with ids has its own name, and the same folder.
   Two projects with the same folder name get pages that differ by the start of their runs.
 - The command `/spec-flow:progress-chart` makes the page for the current project's last feature run.
   It works with the "Progress chart" option on or off, and needs only log data.
