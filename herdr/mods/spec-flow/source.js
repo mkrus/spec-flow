@@ -14,7 +14,7 @@ const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
 // Shell functions for both scripts. `configs` prints each config folder once, by real path:
 // `$CLAUDE_CONFIG_DIR` as Herdr's environment sees it, `~/.claude`, then each `~/.claude-*`.
 // `progress` prints the progress folder of a config folder.
-const FUNCTIONS = [
+export const FUNCTIONS = [
   "configs() {",
   "  seen=",
   '  for d in ${CLAUDE_CONFIG_DIR:+"$CLAUDE_CONFIG_DIR"} "$HOME/.claude" "$HOME"/.claude-*; do',

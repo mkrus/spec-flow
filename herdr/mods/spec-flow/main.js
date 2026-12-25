@@ -1,8 +1,10 @@
 import { View, div } from "gpui-kit";
 import { ScrollHandle, v_flex } from "gpui-base";
-import { checking, nextCommand, settings, theme, window } from "herdr";
+import { checking, nextCommand, props, settings, theme, window } from "herdr";
 import { followed, targets } from "./agents.js";
 import { otherAgents } from "./agents-view.js";
+import { BuildDialog, CardDialog, ConfirmDialog, LandDialog, ResumeDialog, SendDialog } from "./board-dialogs.js";
+import { Board } from "./board-view.js";
 import { foldable } from "./box-text.js";
 import { folded, initial, moved, settled, step } from "./follow.js";
 import { stageBox } from "./boxes.js";
@@ -49,6 +51,14 @@ const list = (scroll, onSize, ...children) => v_flex().id("list").size_full().ov
 export default class SpecFlow extends View {
   init(_props, cx) {
     if (checking()) return;
+    // The board tab and its dialogs are copies of this mod too; their props say so.
+    const p = props() ?? {};
+    const Dialog = p.dialog === "resume" ? ResumeDialog : p.dialog === "build" ? BuildDialog : p.dialog === "send" ? SendDialog : p.dialog === "land" ? LandDialog : ["delete", "remove", "back"].includes(p.dialog) ? ConfirmDialog : CardDialog;
+    this.sub = p.dialog ? new Dialog(p) : p.board ? new Board() : null;
+    if (this.sub) {
+      this.sub.init(cx);
+      return;
+    }
     this.source = new Source();
     this.view = null;
     this.failed = false;
@@ -84,8 +94,10 @@ export default class SpecFlow extends View {
     });
     cx.spawn(async (cx) => {
       for (;;) {
-        const c = /^demo(\d*)$/.exec(String(await nextCommand()).split(".").pop());
+        const name = String(await nextCommand()).split(".").pop();
+        const c = /^demo(\d*)$/.exec(name);
         if (c) this.setDemo(c[1] === "" ? (this.demo ? 0 : 1) : Number(c[1]));
+        else if (name === "focus") this.focus.focus();
         cx.notify();
       }
     });
@@ -272,6 +284,7 @@ export default class SpecFlow extends View {
   }
 
   render(cx) {
+    if (this.sub) return this.sub.render(cx);
     const t = theme();
     const now = this.follow();
     this.watchLook();

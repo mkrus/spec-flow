@@ -14,6 +14,12 @@ export function followed() {
   return { tab, kind, agents: focus ? [focus] : claude };
 }
 
+// Herdr's Claude agents, each with the machine of its space.
+export function claudeAgents() {
+  const machines = new Map(spaces().map((s) => [s.id, s.machine ?? null]));
+  return agents().filter(isClaude).map((a) => ({ ...a, machine: machines.get(a.space) ?? null }));
+}
+
 // What the probe and the folder match need for each agent taken:
 // { key, machine, pid, cwd, focused }. `machine` is null for this computer.
 export function targets(taken) {

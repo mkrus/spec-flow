@@ -8,7 +8,7 @@ const READ_AT_ONCE = 8;
 const local = (machine) => machine || null;
 
 // Runs `fn` over `list`, `READ_AT_ONCE` at a time.
-async function inBatches(list, fn) {
+export async function inBatches(list, fn) {
   for (let i = 0; i < list.length; i += READ_AT_ONCE) await Promise.all(list.slice(i, i + READ_AT_ONCE).map(fn));
 }
 
