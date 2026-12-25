@@ -110,6 +110,10 @@ Run the stages in this order.
    Never split `<remote>/<branch>` at the first `/`, because a remote name can hold a slash.
    Never use `git loom push`, because it pushes feature branches and opens pull requests.
    A rejected push stops the run.
+   Only after the push succeeds, mark the land, before the cleanup:
+   `TaskCreate` a task "Landed <branch>", with `metadata.mark` set to `land`,
+   `metadata.branch` to the feature branch, and `metadata.checkout` to the main checkout's absolute path.
+   Set no `metadata.stage`, and set the task to `completed` at once.
 8. **Cleanup.**
    A tip passes when it is an ancestor of the target.
    - Local rule.

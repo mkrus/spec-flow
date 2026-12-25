@@ -41,7 +41,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
     ($all | span_from) as $from
     | if $from == null then "!no clarify task for the project \($proj)" else
       $all[$from:] as $k | ($k | first | .s) as $t0 | ($k | last | .s) as $end
-      | (reduce ($k[] | select(.event == "task_create" and .task_id != null)) as $c ({seen: {}, l: []};
+      | (reduce ($k[] | select(.event == "task_create" and .task_id != null and .metadata.mark? == null)) as $c ({seen: {}, l: []};
           if .seen[$c | tk] then . else .seen[$c | tk] = true | .l += [$c] end) | .l) as $creates
       | ($creates | map(. as $c
           | segs($c; [$k[] | select(.event == "task_update" and tk == ($c | tk))]; $end) as $r

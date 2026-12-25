@@ -49,6 +49,7 @@ Steps with commits and no `start` line share one range: record the parent of the
 Before the first agent call, `TaskCreate` four tasks for each step left, in this order.
 Set `metadata.stage` to `build`, `review`, `verify` or `report`.
 Set `metadata.step` to the plan's name for the step, or `s1`, `s2` and so on.
+Set `metadata.branch` to the feature branch.
 Set a task to `in_progress` when its stage starts, and to `completed` when it ends, for any reason.
 A skipped stage is `completed`, with "skipped" in its subject.
 Make no second review task for a step, even when the "Progress" note says that a review loop creates one.
@@ -77,6 +78,12 @@ Run the steps one at a time, in the plan's order, and stop where the plan says t
    Record the `done` line, only after a clean round and a passed gate.
 
 ## End
+
+The whole build has ended when each step has a `done` line.
+Steps that the plan gives to another repository or to the owner do not count.
+Only then, mark the end, once:
+`TaskCreate` a task "Build ended", with `metadata.mark` set to `build-end` and `metadata.branch` to the feature branch.
+Set no `metadata.stage`, and set the task to `completed` at once.
 
 Hand the branch over as the profile's "Pull requests" line says, and ask before a push.
 Never merge: the owner can run `/spec-flow:land <branch>`.

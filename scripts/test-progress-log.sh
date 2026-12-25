@@ -65,6 +65,10 @@ run "$(tu 9 ',"metadata":{"step":"s2","zz":"x"}')"; ok step-update "$(last .meta
 run "$(tm '{"stage":"build","step":""}')"; ok step-empty "$(last .metadata)" '{"stage":"build"}'
 run "$(tm '{"stage":"build","step":null}')"; ok step-null "$(last .metadata)" '{"stage":"build"}'
 run "$(tm '{"stage":"build"}')"; ok step-missing "$(last .metadata)" '{"stage":"build"}'
+run "$(tm '{"mark":"land","branch":"feat/a b","checkout":"/r/main","zz":"x"}')"
+ok mark-create "$(last .metadata)" '{"branch":"feat/a b","mark":"land","checkout":"/r/main"}'
+run "$(tu 9 ',"metadata":{"branch":"feat/a","zz":"x"}')"; ok branch-update "$(last .metadata)" '{"branch":"feat/a"}'
+run "$(tm '{"mark":"build-end","branch":"","checkout":null}')"; ok mark-empty "$(last .metadata)" '{"mark":"build-end"}'
 run "$(tu 6 ',"status":"in_progress"')"
 run "$(tu 6 ',"status":""')"; run "$ag"
 ok empty-status-keeps-stamp "$(last .stamped_task_id)" '"6"'

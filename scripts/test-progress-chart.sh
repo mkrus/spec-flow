@@ -142,6 +142,12 @@ cr s1 10:00:00 1 "Clarify" clarify; up s1 10:00:05 1 completed; cr s1 10:00:07 2
 chart "$P"
 has zero-bar "$out" "    0s Last :t2, 2026-03-01 10:00:07, 2026-03-01 10:00:07"
 
+# A build-end or land mark is a task of its own, and the chart leaves it out.
+fresh mark; cr s1 10:00:00 1 "Clarify" clarify; up s1 10:00:01 1 in_progress; up s1 10:00:09 1 completed; chart "$P"; plain=$out
+m s1 10:00:05 '"event":"task_create","task_id":"2","subject":"Landed x","metadata":{"mark":"land","branch":"x"}'
+up s1 10:00:06 2 completed; chart "$P"
+ok mark-ignored "$rc:$out" "0:$plain"
+
 # 18: no data.
 nodata() { ok "nodata $1" "$rc:$out:$(printf '%s\n' "$err" | wc -l | tr -d ' ')" "3::1"; }
 DATA=$T/missing; chart "$P"; nodata missing-folder

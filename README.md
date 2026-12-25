@@ -143,15 +143,15 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The turn keys are `prompt_id` and `stop_hook_active`, and the wait key is `wait`.
   `ts` is the time in ISO 8601 UTC, such as `2026-01-31T14:05:09Z`.
   `project` is the project folder.
-  `metadata` holds the stage and the round.
+  `metadata` holds the stage, the round, the step, and the three keys of "Branch and marks".
   `status` is left out on `task_create`, because a new task is pending.
   `status` appears on `task_update` only when that call sets it.
   `subject` and `metadata` appear on `task_update` only when that call sets them.
   So a viewer can tell a rename from a status-only update.
   A `task_update`'s `metadata` holds only the keys that call set.
   A reader merges it into the task's metadata, as `TaskUpdate` merges, and a null key deletes that key.
-  The hook logs only a `stage` and `round` with a value, and no other metadata key.
-  So a `TaskUpdate` that deletes `stage` or `round` leaves no trace in the log.
+  The hook logs a `stage`, `round`, `step`, `branch`, `mark` and `checkout` with a value, and no other metadata key.
+  So a `TaskUpdate` that deletes any of these keys leaves no trace in the log.
   A reader tolerates both: a null key, and a deleted key that the log never shows.
   `description` is the `Agent` call's description, and never a task's description.
   `agent_type` is the agent's name, such as `spec-flow:specification`.
@@ -277,6 +277,23 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   No hook ends a wait when the owner rejects or dismisses a question or a plan.
   `ElicitationResult` does not run when another hook answers the form.
   A foreground agent has no `foreground` key when its call fails, is interrupted or moves to the background.
+- **Branch and marks:** three more `metadata` keys tell a reader which branch a run builds, and how far it got.
+  `branch` is the feature branch, not the checked-out branch.
+  `mark` names an event: `build-end` or `land`.
+  `checkout` is the absolute path of the main checkout.
+  - `feature` sets `branch` with a `task_update`, once the branch exists.
+    `build` sets it on each task that it creates.
+    The run's branch is the last `branch` in the session's log on a task line that is not a mark.
+    A mark is a `task_create` with `mark`, and its `branch` belongs to that mark only.
+  - `build` writes one `build-end` mark when the whole build has ended, with `branch`.
+    Every step has passed, except those that the plan gives to another repository or to the owner.
+    A completed `report` task is not that mark.
+  - `land` writes one `land` mark, only after its push succeeds, with `branch` and `checkout`.
+    A land that stops before the push, or whose push fails, writes none.
+  - A mark is the `metadata` of a `task_create` line, on a task of its own.
+    That task has no `stage`, so it gets no box and no chart row.
+    The coordinator sets it to `completed` at once, and never to `in_progress`.
+  - A skill writes a mark, not the hook, so a session that skips the call leaves no mark.
 - The log is a contract.
   A reader may rely on the file location, the line shape, the keys and the events in this section.
   A change to them is a change to the contract, and this README is where it is stated.
@@ -318,8 +335,6 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   Each run of the loop creates its one review task, with its stage in the metadata.
 - `metadata` also holds the key `step`, a short string.
   It joins the tasks of one build step.
-  `metadata` holds the stage, the round and the step.
-  The hook logs a `stage`, a `round` and a `step` with a value, and no other metadata key.
   A `task_update`'s `step` merges like the other keys.
 - When the coordinator builds a plan, it tags each step's tasks with `metadata.step`.
   The tasks are the build, review, verify and report tasks of that step, and they carry the same value.
@@ -413,6 +428,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 - The script identifies a task by `session` plus `task_id`, because task ids are per session.
   It joins a `task_update` to its `task_create` only inside one session.
   Every task created in the span gets a section of the chart, titled with its latest subject, whether or not it has `metadata.stage`.
+  The exception is a task created with `metadata.mark`, which gets none.
   A task's bars are its segments.
   A segment starts at each `task_update` with status `in_progress`.
   It ends at the next `task_update` of that task with any other status, or at the next `in_progress` update, whichever comes first.
@@ -715,7 +731,9 @@ It asks before a push.
   With neither, it says so and asks for the plan.
   It saves a plan that it found or got in the same file, and adds `.claude/plan/` to `info/exclude` when git does not ignore it.
   With uncommitted or untracked files in the worktree, it lists them and asks the owner.
-- **Tasks:** each step gets one task for each stage `build`, `review`, `verify` and `report`, with `metadata.step`.
+- **Tasks:** each step gets one task for each stage `build`, `review`, `verify` and `report`,
+  with `metadata.step` and `metadata.branch`.
+- **End mark:** when the whole build has ended, it writes the `build-end` mark of "Progress log".
 - **Record:** the saved plan holds a `start` and a `done` line for each step.
   `done` means a clean review round and a passed gate.
   The skill skips only the steps with `done`, and those the plan gives to another repository or to the owner.
@@ -809,6 +827,7 @@ The name is not `ship`, because Claude Code has a built-in `/ship` skill.
   The remote and the branch come from the target's upstream, or the owner's answer in the preflight.
   It never uses a force option, also with git-loom, because `git loom push` pushes feature branches and opens pull requests.
   A rejected push stops the run.
+  After a successful push, it writes the `land` mark of "Progress log".
 - **Cleanup:** after the push, the skill checks the local tip, and then the remote tip.
   A tip passes when it is an ancestor of the target.
   A missing local branch is not a pass.

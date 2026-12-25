@@ -52,6 +52,9 @@ Set `review-design` to `completed` before the owner chooses.
 When step 6 reruns the spec review, set `review-spec` back to `in_progress` as round N+1, before the specification agent commits.
 Create no new task.
 
+As soon as the feature branch exists, send one `TaskUpdate` that sets `metadata.branch` to its name.
+Send it to the task of the step that made the branch.
+
 ## Steps
 
 1. **Find the request.**
