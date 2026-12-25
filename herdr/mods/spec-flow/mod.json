@@ -2,12 +2,19 @@
   "place": "none",
   "title": "Spec flow",
   "icon": "stages.svg",
+  "focusable": true,
   "palette": [
     {
       "title": "Spec flow",
       "command": "mod.open",
       "args": { "name": "spec-flow" },
       "words": "spec flow panel progress stages run"
+    },
+    {
+      "title": "Spec flow board",
+      "command": "tab.new",
+      "args": { "mod": "spec-flow", "name": "Spec flow board", "props": { "board": true } },
+      "words": "spec flow board kanban cards backlog feature"
     },
     {
       "title": "Spec flow demo mode",

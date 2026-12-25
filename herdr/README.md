@@ -2,7 +2,10 @@
 
 A side panel for the [Herdr](https://herdr.dev) app.
 It follows the active tab and shows where that tab's [spec-flow](https://github.com/mkrus/spec-flow) run is.
-It reads spec-flow's progress log and writes nothing.
+It reads spec-flow's progress log.
+The panel writes nothing, and the board stores its cards in Herdr's shared store.
+
+The mod also has a board tab, which holds upcoming features as cards.
 
 ![Spec Flow](preview.png)
 
@@ -60,6 +63,12 @@ The picture shows demo data.
 - **Light and dark.**
   Colors come from Herdr's theme.
   Each stage box, agent row and button has an accessibility label.
+- **Board.**
+  `Spec flow board` in the command palette opens a Herdr tab with six columns, from `Backlog` to `Done`.
+  `Add card…` puts a card in `Backlog`, with a title, a description and a folder.
+  The board shows the cards of the space's folder and below, and `All` shows the others.
+  It stores the cards in Herdr's shared store, on this Mac.
+  A remote folder is typed as a full path.
 - **Demo mode.**
   `herdr-app do spec-flow.demo` shows made-up data, and again hides it.
   `herdr-app do spec-flow.demoN` shows scenario N, from 1 up.
@@ -86,7 +95,8 @@ It does not show tokens, cost or a gantt chart.
    Choose `Spec flow` in the command palette, or run `herdr-app do mod.open --name spec-flow`.
    It opens over the window, in any layout.
    Choose it again to close it.
-   The palette also lists `Spec flow demo mode`, which toggles the demo data.
+   The palette also lists `Spec flow board`, which opens the board tab in the current space,
+   and `Spec flow demo mode`, which toggles the demo data.
 
 ## Other placements
 
