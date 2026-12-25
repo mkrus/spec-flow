@@ -23,18 +23,20 @@ const cut = (box, shape) => box.relative().overflow_hidden().child(shape.absolut
 const block = (color) => div().flex_none().h(BAR).bg(color);
 const ink = (t, text) => h_flex().flex_none().h(BAR).items_center().whitespace_nowrap().text_size(15).font_bold().text_color(t.accent_foreground).child(text);
 
-// A stage box's top bar: the fold triangle, the title in a gap with no fill, and `time` in the end cap.
+// A stage box's top bar: the fold triangle and review round, the title in a gap with no fill, and `time` in the end cap.
 // `open` is null when the box does not fold. A folded bar ends round, and an open one starts the elbow.
 // The title can be taller than the bar, so the elbow's spine runs down beside it to the body.
-export function frameHead(t, { color, title, time, open, body }) {
+export function frameHead(t, { color, title, time, open, body, round }) {
   const glyph = open === null ? "" : open ? "▼" : "▶";
-  const left = h_flex().flex_1().min_w(36).h(BAR).items_center();
-  const elbow = () => v_flex().flex_1().min_w(36)
+  const lead = [glyph, round === null ? "" : `R${round}`].filter(Boolean).join("  ");
+  const width = round === null ? 36 : 64;
+  const left = h_flex().flex_1().min_w(width).h(BAR).items_center();
+  const elbow = () => v_flex().flex_1().min_w(width)
     .child(cut(h_flex().h(BAR).flex_none(), div().top(0).h(40).w(60).bg(color).rounded_tl(20))
-      .child(div().absolute().left(40).right(0).top(0).h(BAR).bg(color)).child(div().absolute().left(12).top(0).child(ink(t, glyph))))
+      .child(div().absolute().left(40).right(0).top(0).h(BAR).bg(color)).child(div().absolute().left(12).top(0).child(ink(t, lead))))
     // The elbow's inner corner, then the spine for as far down as the title goes.
     .child(v_flex().flex_1().min_h(12).pl(10).bg(color).child(div().flex_1().rounded_tl(12).bg(t.surface)));
-  const bar = body ? elbow() : left.bg(color).rounded_l(BAR / 2).pl(10).child(ink(t, glyph));
+  const bar = body ? elbow() : left.bg(color).rounded_l(BAR / 2).pl(10).child(ink(t, lead));
   const cap = h_flex().flex_none().h(BAR).px(8).bg(color).rounded_r(BAR / 2).child(ink(t, time));
   return h_flex().when(!body, (el) => el.items_start()).when(body, (el) => el.items_stretch()).gap(4)
     .child(bar).child(title).child(body ? v_flex().flex_none().child(cap) : cap);

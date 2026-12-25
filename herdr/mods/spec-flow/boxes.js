@@ -40,17 +40,17 @@ function header(box, status, text, t, chevronOpen) {
     .when(chevronOpen !== null, (el) => el.child(chevron(chevronOpen, t)));
 }
 
-// The LCARS header: the mark and the subject in a gap of the top bar, and any round or end line under them.
-function frameTitle(box, status, text, t) {
+// The LCARS header: the mark and the subject in a gap of the top bar, and any end line under them.
+// With no rows under it, the subject is one line with an ellipsis.
+function frameTitle(box, status, text, t, shown) {
   const color = t[SPINES[status]];
   const under = (line) => div().text_size(13).text_color(t.muted).child(line);
   // The title shrinks and wraps, so the end cap stays in the panel.
   return v_flex().min_w(0).items_end()
     .child(h_flex().max_w_full().items_start().gap(5).px(2)
       .child(h_flex().flex_none().h(18).items_center().child(mark(status, t)))
-      .child(div().min_w(0).max_h(38).overflow_hidden().line_height(1.05).text_size(17).font_bold().text_color(color)
-        .child(String(box.subject).toUpperCase())))
-    .when(text.round, (el) => el.child(under(`round ${text.round}`)))
+      .child(div().min_w(0).when(shown, (el) => el.max_h(38).overflow_hidden()).when(!shown, (el) => el.truncate())
+        .line_height(1.05).text_size(17).font_bold().text_color(color).child(String(box.subject).toUpperCase())))
     .when(text.end, (el) => el.child(under(text.end)));
 }
 
@@ -77,7 +77,7 @@ export function stageBox(box, t, cx, now, open, toggle, showWaits) {
   const shown = agents && (folds ? open : showsAgents(status));
   const head = look
     ? v_flex().child(frameHead(t, {
-      color, title: frameTitle(box, status, text, t), open: folds ? open : null, body: Boolean(shown),
+      color, title: frameTitle(box, status, text, t, Boolean(shown)), open: folds ? open : null, body: Boolean(shown), round: text.round,
       time: text.wait ? `WAITING ${text.wait} \u00b7 ${text.tag}` : text.tag,
     }))
     : header(box, status, text, t, folds ? open : null);

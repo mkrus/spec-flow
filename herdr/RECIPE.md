@@ -78,7 +78,10 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A stage box is an elbow frame in a status color: `accent` in progress, `ansi6` done,
     `ansi5` pending or skipped, `blocked` with no end.
   - The mark and the subject stand in a gap of the top bar, with no fill behind them.
-    A round or `no end recorded` line stands under the subject.
+    A `no end recorded` line stands under the subject.
+    The review round is in the left end of the top bar, as `R2`.
+  - A box that shows agents wraps its subject to two lines, then cuts it.
+    A box that shows none has one line, with an ellipsis.
   - The time is in the top bar's end cap, right of the subject.
     With a waiting figure, the cap reads `WAITING <time> · <work time>`.
   - The left end of the top bar shows `▼` for an open box and `▶` for a folded one.
