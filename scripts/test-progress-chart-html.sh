@@ -544,5 +544,84 @@ mkdir "$T/bin"; ln -s "$(command -v bash)" "$T/bin/bash"; ln -s "$(command -v ca
 o=$(PATH=$T/bin CLAUDE_PLUGIN_DATA=$DATA "$T/bin/bash" "$S" "$P" 2>&1); ok no-jq "$?:$o" "2:progress-chart-html: jq is not installed"
 ok no-jq-page "$(ls "$DATA" | grep -c charts)" 0
 
+# Chosen sessions: the planning session in one config folder, the build session in another.
+unset CLAUDE_CONFIG_DIR CLAUDE_CODE_PLUGIN_CACHE_DIR
+H=$T/home; ID=data/spec-flow-spec-flow
+A=$H/.claude/plugins/$ID; W=$H/.claude-work/plugins/$ID; X=$T/cfg-x
+# pgc <ids>: pg for project $P with an empty data folder, so the logs come from the config folders.
+pgc() { fresh empty; pg "$P" "$@"; }
+# one <name>: the error is one line, and no page is written.
+one() { ok "$1-lines" "$(printf '%s\n' "$err" | wc -l | tr -d ' ')" 1; ok "$1-out" "$out" ""; }
+mkdir -p "$A/progress" "$W/progress" "$X/plugins/$ID/progress"
+DATA=$A
+ts plan 09:59:00 p0; cr plan 10:00:00 1 "Clarify" "$C"; up plan 10:00:00 1 in_progress; up plan 10:01:00 1 completed; te plan 10:01:30
+cr other 10:30:00 1 "Other run" "$C"; up other 10:30:00 1 in_progress; up other 10:31:00 1 completed
+DATA=$W
+cr build 11:00:00 1 "Build s1" "$B"; up build 11:00:00 1 in_progress; as build 11:00:00 b1 gp 1; ae build 11:02:00 b1; up build 11:03:00 1 completed
+# A build session alone, with no clarify task.
+pgc build
+ok alone-exit "$rc:$err" "0:"; ok alone-rows "$(rows)" "Build:Build s1"
+ok alone-wall "$(figtxt wall)" "3m 0s"
+ok alone-name "$out" "$DATA/charts/proj-x-20260301T110000Z-sessions.html"
+# Both sessions, from two config folders. The third session stays out, and the run starts at the first stage task.
+pgc plan build
+ok two-exit "$rc:$err" "0:"; ok two-rows "$(rows)" "Planning:Clarify|Build:Build s1"
+ok two-wall "$(figtxt wall)" "1h 3m 0s"
+has two-sessions "$pgx" "2 sessions in the span"
+hasnt two-other "$pgx" "Other run"
+TWO=$pgx
+pgc plan build plan missing
+ok again-exit "$rc:$err" "0:"; ok again-same "$pgx" "$TWO"
+ln -s .claude "$H/.claude-link"; pgc plan build; ok linked-same "$pgx" "$TWO"; rm "$H/.claude-link"
+# A backup copy of a config folder counts once, also when it is older and shorter, or longer.
+cp -R "$H/.claude" "$H/.claude-bak"; pgc plan build; ok copy-same "$pgx" "$TWO"
+head -n 3 "$W/progress/build.jsonl" > "$H/.claude-bak/plugins/$ID/progress/build.jsonl"
+rm -r "$H/.claude-bak/plugins/$ID/progress/plan.jsonl"; mv "$H/.claude-bak" "$H/.claude-zbak"
+pgc plan build; ok short-copy-same "$pgx" "$TWO"
+mv "$H/.claude-zbak" "$H/.claude-bak"
+# The longest copy counts, wherever it is.
+cp "$W/progress/build.jsonl" "$T/build.full"; head -n 2 "$T/build.full" > "$W/progress/build.jsonl"
+mkdir -p "$H/.claude-z/plugins/$ID/progress"; cp "$T/build.full" "$H/.claude-z/plugins/$ID/progress/build.jsonl"
+pgc plan build; ok long-copy-same "$pgx" "$TWO"
+cp "$T/build.full" "$W/progress/build.jsonl"; rm -rf "$H/.claude-bak" "$H/.claude-z"
+# A session with a log in the data folder and in a config folder charts both files.
+fresh split; up build 11:04:00 1 in_progress; up build 11:05:00 1 completed
+pg "$P" build; ok split-row "$(rowc "Build s1")" "open=240;working=120;review=0;rounds="
+# A config folder with another name needs CLAUDE_CONFIG_DIR.
+DATA=$X/plugins/$ID; cr far 12:00:00 1 "Far" "$B"
+pgc far; ok far-unset "$rc" 3
+CLAUDE_CONFIG_DIR=$X pgc far; ok far-set "$rc:$(rows)" "0:Build:Far"
+CLAUDE_CODE_PLUGIN_CACHE_DIR=$X/plugins pgc far; ok cache-set "$rc:$(rows)" "0:Build:Far"
+CLAUDE_CODE_PLUGIN_CACHE_DIR=$X/plugins pgc build; ok cache-only "$rc" 3
+# One feature session gives the same page with its id as without.
+fresh one; cr s1 10:00:00 1 "Clarify" "$C"; up s1 10:00:00 1 in_progress; up s1 10:01:00 1 completed
+pg "$P"; whole=$pgx wout=$out; pg "$P" s1; ok one-same "$rc:$pgx" "0:$whole"
+ok own-name "$out" "${wout%.html}-sessions.html"; ok own-keeps "$([ -f "$wout" ] && echo yes)" yes
+# Errors: one line on stderr, and no page.
+pgc nothing; ok none-exit "$rc" 3; one none; has none-err "$err" "no log file of the chosen sessions"
+DATA=$A; te idle 10:00:00
+pgc idle; ok unstaged-exit "$rc" 3; one unstaged; has unstaged-err "$err" "no stage task in the chosen sessions"
+pgc plan '../x'; ok bad-id-exit "$rc" 2; one bad-id; has bad-id-err "$err" "not a session id"
+pgc $'a\nb'; ok newline-id-exit "$rc" 2; one newline-id
+pgc ''; ok empty-id-exit "$rc" 2; one empty-id
+if [ "$(id -u)" != 0 ]; then
+  chmod 000 "$A/progress/plan.jsonl"; pgc plan build; ok locked-exit "$rc" 2; one locked; has locked-err "$err" "cannot read"
+  # Without ids, an unreadable log still says so.
+  fresh unread; cr s1 10:00:00 1 "Clarify" "$C"; cr s2 10:00:00 1 "X"; chmod 000 "$DATA/progress/s2.jsonl"
+  pg "$P"; has unread-err "$err" "s2.jsonl"; chmod 644 "$DATA/progress/s2.jsonl"
+  chmod 644 "$A/progress/plan.jsonl"
+  chmod 000 "$W/progress"; pgc plan build; ok shut-exit "$rc" 2; one shut; has shut-err "$err" "cannot enter"
+  chmod 755 "$W/progress"
+fi
+# A jq failure keeps the first line that jq printed.
+mkdir -p "$T/badjq"; printf '#!/bin/sh\ncase " $* " in *" -nRr "*) cat >/dev/null; echo "jq: boom" >&2; echo more >&2; exit 5 ;; esac\nexec %s "$@"\n' "$(command -v jq)" > "$T/badjq/jq"; chmod +x "$T/badjq/jq"
+fresh bad; cr s1 10:00:00 1 "Clarify" "$C"
+PATH=$T/badjq:$PATH pg "$P"; ok jq-fail "$rc:$out:$err" "2::progress-chart-html: jq failed: jq: boom"
+# A jq warning on a good run stays out of the page and its name, and no temporary file is left.
+printf '#!/bin/sh\ncase " $* " in *" -nRr "*) echo "jq: warning" >&2 ;; esac\nexec %s "$@"\n' "$(command -v jq)" > "$T/badjq/jq"
+mkdir "$T/tmpdir"; PATH=$T/badjq:$PATH TMPDIR=$T/tmpdir pg "$P"
+ok jq-warn "$rc:$out" "0:$DATA/charts/proj-x-20260301T100000Z.html"; hasnt jq-warn-page "$pgx" "jq: warning"
+ok jq-warn-tmp "$(ls -A "$T/tmpdir")" ""
+
 [ $fail = 0 ] && echo ok
 exit $fail
