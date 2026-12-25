@@ -1,9 +1,10 @@
-import { div } from "gpui-kit";
-import { Scrollbar, h_flex, v_flex } from "gpui-base";
+import { div, svg } from "gpui-kit";
+import { Popup, Scrollbar, h_flex, v_flex } from "gpui-base";
 import { focused, home, nextCommand, openOverlay, panes, run, spaces, theme } from "herdr";
-import { COLUMNS, columnOf, projectName, shortFolder, visible } from "./board-cards.js";
+import { COLUMNS, clearDone, columnOf, moveBack, moveStep, projectName, shortFolder, visible } from "./board-cards.js";
 import { boardScenario } from "./board-demo.js";
-import { board, boardPanes, claimPane, isBoardPane, spaceOf } from "./board-store.js";
+import { menu, menuItems, nextItem } from "./board-menu.js";
+import { board, boardPanes, changeCards, claimPane, focusRequest, isBoardPane, spaceOf } from "./board-store.js";
 import { control } from "./control.js";
 
 const COLUMN_W = 184;
@@ -11,6 +12,8 @@ const COLUMN_W = 184;
 const SETTLE_MS = 800;
 const TRIES = 5;
 const DIALOG_W = 420;
+// How long after a move or an add a "focus" command still means that card.
+const PENDING_MS = 2000;
 
 const heading = (name, count, t) => h_flex().items_center().gap(6).min_h(28).px(3)
   .child(div().font_semibold().child(name))
@@ -19,19 +22,14 @@ const heading = (name, count, t) => h_flex().items_center().gap(6).min_h(28).px(
 const empty = (t) => div().py(18).px(6).rounded(8).border(1).border_dashed().border_color(t.dim)
   .text_size(12).text_color(t.muted).text_center().child("No cards");
 
-const cardBox = (card, name, t) => v_flex().id(`card-${card.id}`).flex_none().min_w(0).overflow_hidden().p(8).gap(5)
-  .rounded(8).border(1).border_color(t.border).bg(t.raised)
-  .role("group").accessibility_label(`${card.title}, ${projectName(card, home())}, ${name}`)
-  .child(div().min_w(0).font_semibold().child(card.title))
-  .child(div().min_w(0).text_size(12).text_color(t.muted).child(projectName(card, home())));
+// The title wraps at words only. A word wider than the column is cut, and the tooltip gives it all.
+const title = (card) => h_flex().id(`title-${card.id}`).flex_wrap().min_w(0).gap_x(4).font_semibold().tooltip(card.title)
+  .children(card.title.split(/\s+/).filter(Boolean).map((word) => div().max_w_full().min_w(0).truncate().child(word)));
 
-const column = ([id, name], cards, firstRun, t) => v_flex().id(`col-${id}`).flex_1().min_w(COLUMN_W).p(6).gap(6)
-  .rounded(8).border(1).border_color(t.border).bg(t.surface)
-  .role("list").accessibility_label(name)
-  .child(heading(name, cards.length, t))
-  .children(cards.map((c) => cardBox(c, name, t)))
-  .when(cards.length === 0, (el) => el.child(empty(t)))
-  .when(firstRun && id === "backlog", (el) => el.child(div().px(3).text_size(12).text_color(t.muted).child("Add a card to start.")));
+// An icon button: a 28 px target with a 16 px icon.
+const icon = (id, file, tip, label, t, onClick) => control(id, label, t, onClick,
+  div().size(20).flex().items_center().justify_center().rounded(4).hover((s) => s.bg(t.hover))
+    .child(svg(`mods/spec-flow/${file}`).size(16).text_color(t.foreground))).min_w(28).tooltip(tip);
 
 // This mod's pane in the shown tab that a board copy is in: a claimed one first, so a split panel is not taken.
 function ownPane(tab) {
@@ -46,20 +44,57 @@ export class Board {
     this.demo = null;
     this.pane = null;
     this.focus = cx.focus_handle();
+    // Names this copy to its add dialog.
+    this.key = `b${Math.random().toString(36).slice(2, 9)}`;
+    // The open menu, as { id, at }. The last one's button tracks `more`, to take the keyboard back.
+    this.menu = null;
+    this.lastMenu = null;
+    this.more = cx.focus_handle();
+    this.menuFocus = cx.focus_handle();
+    // The menu that the press now under way shut, and the one whose button that press is on.
+    this.shut = null;
+    this.pressed = null;
+    // The card whose first button tracks `first`, to take the keyboard after a move or an add.
+    this.target = null;
+    this.first = cx.focus_handle();
+    this.aimed = 0;
+    // A request from before this copy started is not its own.
+    this.seen = focusRequest()?.at;
     cx.spawn(async (cx) => {
       for (;;) {
         const name = String(await nextCommand()).split(".").pop();
         const c = /^demo(\d*)$/.exec(name);
-        if (c) this.setDemo(c[1] === "" ? (this.demo ? 0 : 1) : Number(c[1]));
-        else if (name === "focus") this.focus.focus();
+        if (c) this.setDemo(c[1] === "" ? (this.demo ? 0 : 1) : Number(c[1]), cx);
+        // Herdr sends it after a dialog closes, which can be after the card took the keyboard.
+        else if (name === "focus") (this.pending() ? this.first : this.focus).focus();
         cx.notify();
       }
     });
   }
 
-  setDemo(n) {
+  setDemo(n, cx) {
     this.demo = n === 0 ? null : boardScenario(n);
+    this.menu = null;
     this.all = Boolean(this.demo?.all);
+    const find = (id) => this.demo.cards.find((c) => c.id === id);
+    if (this.demo?.menu) {
+      const card = find(this.demo.menu);
+      const shown = visible(this.demo.cards, this.demo.space, this.all).filter((c) => columnOf(c) === "backlog").map((c) => c.id);
+      this.openMenu(card, menuItems(card, shown), cx);
+    }
+    if (this.demo?.dialog) this.openDialog(this.demo.dialog[0], find(this.demo.dialog[1]));
+  }
+
+  // The cards that the board draws, and the space it stands in.
+  inView() {
+    const space = this.demo?.space ?? spaceOf(this.spaceId());
+    const cards = this.demo?.cards ?? board().cards;
+    return { space, cards, shown: visible(cards, space, this.all) };
+  }
+
+  // True while a move or an add still waits for its card's button to have the keyboard.
+  pending() {
+    return Date.now() - this.aimed < PENDING_MS && this.inView().shown.some((c) => c.id === this.target);
   }
 
   // Finds this copy's pane, which a mod tab's props do not name.
@@ -107,8 +142,119 @@ export class Board {
   addCard(space) {
     openOverlay({
       mod: "spec-flow", kind: "dialog", modal: true, width: DIALOG_W,
-      props: { dialog: "add", folder: space.folder, machine: space.machine, demo: Boolean(this.demo) },
+      props: { dialog: "add", folder: space.folder, machine: space.machine, opener: this.key, demo: Boolean(this.demo) },
     });
+  }
+
+  openDialog(dialog, card) {
+    openOverlay({ mod: "spec-flow", kind: "dialog", modal: true, width: DIALOG_W, props: { dialog, card, demo: Boolean(this.demo) } });
+  }
+
+  // In demo mode the made-up cards change, and the store does not.
+  change(change, cx) {
+    if (this.demo) this.demo = { ...this.demo, cards: change(this.demo.cards) };
+    else changeCards(change);
+    cx.notify();
+  }
+
+  focusCard(id, cx) {
+    this.aim(id, cx);
+    cx.notify();
+  }
+
+  // Gives the card's first button the keyboard after the next render. `render` calls it, so it must not notify.
+  aim(id, cx) {
+    this.target = id;
+    this.aimed = Date.now();
+    // The button tracks the handle only after the render.
+    cx.timer.after(0, () => this.first.focus());
+  }
+
+  // A press on a menu's button. The menu has seen it first, and shut itself if it was open.
+  pressMenu(card) {
+    this.pressed = this.shut === card.id ? card.id : null;
+  }
+
+  // What the menu's button does on a click. The press that shut its menu does not open it again.
+  toggleMenu(card, items, cx) {
+    const shut = this.pressed === card.id;
+    this.pressed = null;
+    if (shut) return;
+    if (this.menu?.id === card.id) return this.closeMenu(true, cx);
+    this.openMenu(card, items, cx);
+  }
+
+  openMenu(card, items, cx) {
+    this.menu = { id: card.id, at: nextItem(items, -1, 1) };
+    this.lastMenu = card.id;
+    cx.notify();
+    cx.timer.after(0, () => this.menuFocus.focus());
+  }
+
+  // `back` gives the keyboard back to the menu's button; a press outside gives it to what it lands on.
+  closeMenu(back, cx) {
+    if (!this.menu) return;
+    if (back) this.more.focus();
+    else {
+      this.shut = this.menu.id;
+      // The button under the press reads it before any timer runs.
+      cx.timer.after(0, () => { this.shut = null; });
+    }
+    this.menu = null;
+    cx.notify();
+  }
+
+  // Runs a menu item on a card. `shown` is the ids of the Backlog cards in view.
+  act(card, item, shown, cx) {
+    this.closeMenu(true, cx);
+    if (item.id === "edit" || item.id === "delete" || item.id === "remove") return this.openDialog(item.id, card);
+    if (item.id === "back") this.change((cards) => moveBack(cards, card.id, item.column), cx);
+    else this.change((cards) => moveStep(cards, card.id, item.id === "up" ? -1 : 1, shown), cx);
+    this.focusCard(card.id, cx);
+  }
+
+  card(card, column, shown, t) {
+    const items = menuItems(card, shown);
+    const open = this.menu?.id === card.id;
+    const project = projectName(card, home());
+    const edit = icon(`edit-${card.id}`, "edit.svg", "Edit card", `Edit ${card.title}`, t, () => this.openDialog("edit", card))
+      .when(this.target === card.id, (el) => el.track_focus(this.first));
+    const more = icon(`more-${card.id}`, "menu.svg", "More actions", `More actions for ${card.title}`, t, (_e, cx) => this.toggleMenu(card, items, cx))
+      .on_mouse_down("left", () => this.pressMenu(card))
+      .when(this.lastMenu === card.id, (el) => el.track_focus(this.more));
+    const popup = Popup.new(`menu-of-${card.id}`, more).anchor("top_right").flex_none()
+      .when(open, (el) => el.content(menu(items, {
+        at: this.menu.at,
+        handle: this.menuFocus,
+        choose: (item, cx) => this.act(card, item, shown, cx),
+        point: (at, cx) => {
+          this.menu = { ...this.menu, at };
+          cx.notify();
+        },
+        close: (back, cx) => this.closeMenu(back, cx),
+      }, t)));
+    return v_flex().id(`card-${card.id}`).flex_none().min_w(0).overflow_hidden().p(8).gap(5)
+      .rounded(8).border(1).border_color(t.border).bg(t.raised)
+      .role("group").accessibility_label(`${card.title}, ${project}, ${column}`)
+      .child(title(card))
+      .child(div().min_w(0).text_size(12).text_color(t.muted).child(project))
+      .child(h_flex().justify_end().items_center().child(edit).child(popup));
+  }
+
+  column([id, name], shown, firstRun, t) {
+    const cards = shown.filter((card) => columnOf(card) === id);
+    const ids = cards.map((c) => c.id);
+    const clear = id === "done" && cards.length > 0
+      && control("clear-done", "Clear Done", t, (_e, cx) => this.change((all) => clearDone(all, ids), cx),
+        div().px(6).min_h(20).flex().items_center().rounded(6).border(1).border_color(t.input).bg(t.raised)
+          .hover((s) => s.bg(t.hover)).text_size(12).text_color(t.foreground).child("Clear Done"));
+    return v_flex().id(`col-${id}`).flex_1().min_w(COLUMN_W).p(6).gap(6)
+      .rounded(8).border(1).border_color(t.border).bg(t.surface)
+      .role("list").accessibility_label(name)
+      .child(heading(name, cards.length, t).when(clear, (el) => el.child(div().flex_1()).child(clear)))
+      .children(cards.map((c) => this.card(c, name, id === "backlog" ? ids : [], t)))
+      .when(cards.length === 0, (el) => el.child(empty(t)))
+      .when(firstRun && id === "backlog", (el) => el.child(div().px(3).text_size(12).text_color(t.muted).child("Add a card to start.")));
   }
 
   setAll(all, cx) {
@@ -132,12 +278,15 @@ export class Board {
           .text_size(12).font_semibold().text_color(t.solid_foreground).child("Add card…")));
   }
 
-  render() {
+  render(cx) {
     const t = theme();
-    const space = this.demo?.space ?? spaceOf(this.spaceId());
-    const cards = this.demo?.cards ?? board().cards;
-    const shown = visible(cards, space, this.all);
-    const columns = COLUMNS.map((c) => column(c, shown.filter((card) => columnOf(card) === c[0]), cards.length === 0, t));
+    const request = focusRequest();
+    if (request && request.opener === this.key && request.at !== this.seen) {
+      this.seen = request.at;
+      this.aim(request.id, cx);
+    }
+    const { space, cards, shown } = this.inView();
+    const columns = COLUMNS.map((c) => this.column(c, shown, cards.length === 0, t));
     return v_flex().id("board").size_full().bg(t.chrome).text_size(13).text_color(t.foreground)
       .track_focus(this.focus)
       .on_size_change((_size, cx) => this.place(cx))

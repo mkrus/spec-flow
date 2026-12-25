@@ -32,3 +32,37 @@ export function projectName(card, home) {
   const name = folder.split("/").filter(Boolean).at(-1) ?? folder;
   return card.machine ? `${name} on ${card.machine}` : name;
 }
+
+// The changes to the list of cards. Each returns a new list, and leaves an entry it cannot read in place.
+
+const swap = (cards, id, change) => cards.map((c) => (c?.id === id ? change(c) : c));
+
+// Swaps a Backlog card with the one above (`step` -1) or below (1) it among `shown`, the ids in view.
+export function moveStep(cards, id, step, shown) {
+  const column = shown.filter((s) => cards.some((c) => c?.id === s && columnOf(c) === "backlog"));
+  const other = column[column.indexOf(id) + step];
+  const a = cards.findIndex((c) => c?.id === id);
+  const b = cards.findIndex((c) => c?.id === other);
+  if (!column.includes(id) || !other || a < 0 || b < 0) return cards;
+  const next = [...cards];
+  [next[a], next[b]] = [next[b], next[a]];
+  return next;
+}
+
+// The columns before the card's own, the nearest first.
+export const earlier = (card) => COLUMNS.slice(0, COLUMNS.findIndex(([id]) => id === columnOf(card))).reverse();
+
+// Moves a card back only. It starts and stops nothing.
+export const moveBack = (cards, id, column) =>
+  swap(cards, id, (c) => (earlier(c).some(([e]) => e === column) ? { ...c, column } : c));
+
+// Outside `Backlog` only the description changes. A Backlog card keeps its title when the new one is empty.
+export const editCard = (cards, id, { title, description, folder }) =>
+  swap(cards, id, (c) => (columnOf(c) === "backlog" && title && folder !== undefined
+    ? { ...c, title, description, folder }
+    : { ...c, description }));
+
+export const removeCard = (cards, id) => cards.filter((c) => c?.id !== id);
+
+// Removes the Done cards among `shown`, the ids in view.
+export const clearDone = (cards, shown) => cards.filter((c) => !(c && shown.includes(c.id) && columnOf(c) === "done"));

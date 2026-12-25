@@ -67,6 +67,8 @@ The picture shows demo data.
   `Spec flow board` in the command palette opens a Herdr tab with six columns, from `Backlog` to `Done`.
   `Add card…` puts a card in `Backlog`, with a title, a description and a folder.
   The board shows the cards of the space's folder and below, and `All` shows the others.
+  Each card has an edit button and a menu: reorder or delete in `Backlog`, move back or remove elsewhere.
+  `Clear Done` clears the Done cards.
   It stores the cards in Herdr's shared store, on this Mac.
   A remote folder is typed as a full path.
 - **Demo mode.**

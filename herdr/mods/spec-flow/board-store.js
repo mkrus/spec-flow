@@ -8,22 +8,36 @@ import { trimFolder } from "./board-cards.js";
 const KEY = "spec-flow.board";
 // The pane ids that board copies claimed as their own, which tells a board from a panel pane.
 const PANES = "spec-flow.board-panes";
+// The last focus request, from an add dialog to its board copy.
+const FOCUS = "spec-flow.board-focus";
 
 export function board() {
   const stored = shared(KEY);
-  const cards = Array.isArray(stored?.cards) ? stored.cards.filter((c) => c?.id && typeof c.folder === "string") : [];
+  const cards = Array.isArray(stored?.cards) ? stored.cards.filter((c) => c?.id && typeof c.title === "string" && typeof c.folder === "string") : [];
   return { ...stored, cards };
 }
 
-// Appends to the stored list, so an entry that `board()` skips stays. False when the store is not one it can add to.
-export function addCard({ title, description, folder, machine }) {
+// Stores what `change` makes of the stored list, so an entry that `board()` skips stays.
+// False when the store is not one it can change.
+export function changeCards(change) {
   const stored = shared(KEY) ?? {};
   const cards = stored.cards ?? [];
   if (typeof stored !== "object" || Array.isArray(stored) || !Array.isArray(cards)) return false;
-  const id = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-  setShared(KEY, { ...stored, cards: [...cards, { id, title, description, folder, machine, column: "backlog", added: Date.now() }] });
+  setShared(KEY, { ...stored, cards: change(cards) });
   return true;
 }
+
+// The new card's id, or null when it was not stored.
+export function addCard({ title, description, folder, machine }) {
+  const id = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  const card = { id, title, description, folder, machine, column: "backlog", added: Date.now() };
+  return changeCards((cards) => [...cards, card]) ? id : null;
+}
+
+// Asks the board copy `opener` to focus a card's first button.
+export const askFocus = (opener, id) => setShared(FOCUS, { opener, id, at: Date.now() });
+
+export const focusRequest = () => shared(FOCUS);
 
 // The live folder of a space's first terminal, by tab order.
 function liveFolder(space, list) {

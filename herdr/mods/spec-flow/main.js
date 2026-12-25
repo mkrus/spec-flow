@@ -3,7 +3,7 @@ import { ScrollHandle, v_flex } from "gpui-base";
 import { checking, nextCommand, props, settings, theme, window } from "herdr";
 import { followed, targets } from "./agents.js";
 import { otherAgents } from "./agents-view.js";
-import { AddDialog } from "./board-dialogs.js";
+import { CardDialog, ConfirmDialog } from "./board-dialogs.js";
 import { Board } from "./board-view.js";
 import { foldable } from "./box-text.js";
 import { folded, initial, moved, settled, step } from "./follow.js";
@@ -53,7 +53,8 @@ export default class SpecFlow extends View {
     if (checking()) return;
     // The board tab and its dialogs are copies of this mod too; their props say so.
     const p = props() ?? {};
-    this.sub = p.dialog ? new AddDialog(p) : p.board ? new Board() : null;
+    const Dialog = p.dialog === "delete" || p.dialog === "remove" ? ConfirmDialog : CardDialog;
+    this.sub = p.dialog ? new Dialog(p) : p.board ? new Board() : null;
     if (this.sub) {
       this.sub.init(cx);
       return;

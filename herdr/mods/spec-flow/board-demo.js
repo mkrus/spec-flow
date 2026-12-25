@@ -1,5 +1,6 @@
 // Made-up cards for demo mode. Pure: no herdr or gpui import.
 // Each scenario stands in for the space and the store: { space, cards, all }.
+// `menu` is a card whose menu is open, and `dialog` a dialog and its card.
 
 const SPACE = { machine: null, folder: "~/Code" };
 
@@ -25,6 +26,12 @@ const SCENARIOS = [
   { space: SPACE, cards: CARDS, all: false },
   { space: SPACE, cards: CARDS, all: true },
   { space: SPACE, cards: [], all: false },
+  { space: SPACE, cards: CARDS, all: false, menu: "d2" },
+  { space: SPACE, cards: CARDS, all: false, menu: "d6" },
+  { space: SPACE, cards: CARDS, all: false, dialog: ["edit", "d1"] },
+  { space: SPACE, cards: CARDS, all: false, dialog: ["edit", "d6"] },
+  { space: SPACE, cards: CARDS, all: false, dialog: ["delete", "d1"] },
+  { space: SPACE, cards: CARDS, all: false, dialog: ["remove", "d6"] },
 ];
 
 // Scenario `n`, from 1 up; past the last it is the last.
