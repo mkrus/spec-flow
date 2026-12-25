@@ -1,5 +1,6 @@
 import { div } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
+import { sized } from "./look.js";
 
 const TRACK_W = 30;
 const TRACK_H = 16;
@@ -17,6 +18,6 @@ export function waitToggle(on, t, onChange) {
     .accessibility_label(`Waiting time, ${on ? "on" : "off"}`).on_click((_e, cx) => onChange(!on, cx))
     .child(h_flex().w_full().min_h(28).justify_end().items_center().gap(8).px(8).rounded(6)
       .hover((s) => s.bg(t.hover)).active((s) => s.bg(t.selected))
-      .child(div().flex_none().whitespace_nowrap().text_size(12).text_color(t.muted).child("Waiting time"))
+      .child(div().flex_none().whitespace_nowrap().text_size(sized(12)).text_color(t.muted).child("Waiting time"))
       .child(indicator(on, t)));
 }

@@ -57,6 +57,10 @@ The picture shows demo data.
 - **Spaces on another machine.**
   The panel reads the log on the agent's machine, through Herdr.
   It reads again every 10 seconds there.
+- **LCARS look.**
+  In a layout with [Space Patrol](https://github.com/mkrus/herdr-space-patrol)'s LCARS look, the panel takes it too.
+  Stage boxes become colored frames with the title in the top bar, and buttons become pills.
+  Text is in Antonio and in color, with subjects and agent types in capitals.
 - **Light and dark.**
   Colors come from Herdr's theme.
   Each stage box, agent row and button has an accessibility label.

@@ -1,6 +1,8 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { theme } from "herdr";
+import { caps } from "./lcars.js";
+import { lcars, sized } from "./look.js";
 import { command } from "./strip.js";
 
 // A help line is text, or text followed by the command.
@@ -15,18 +17,19 @@ const MESSAGES = {
 };
 
 function help(line, cx, t) {
-  if (typeof line === "string") return div().text_size(12).text_color(t.muted).text_center().child(line);
+  if (typeof line === "string") return div().text_size(sized(12)).text_color(t.muted).text_center().child(line);
   return h_flex().flex_wrap().items_center().justify_center().gap(4)
-    .child(div().flex_none().whitespace_nowrap().text_size(12).text_color(t.muted).child(line.before))
+    .child(div().flex_none().whitespace_nowrap().text_size(sized(12)).text_color(t.muted).child(line.before))
     .child(command(cx, t.muted));
 }
 
-// A centered glyph, a bold title and a help line.
+// A centered glyph, a bold title and a help line. The LCARS title is a label in the accent color.
 export function message(key, cx) {
   const [title, line] = MESSAGES[key];
   const t = theme();
   return v_flex().size_full().items_center().justify_center().gap(6).p(16)
     .child(svg("mods/spec-flow/message.svg").size(24).flex_none().text_color(t.muted))
-    .child(div().text_size(13).font_bold().text_color(t.foreground).text_center().child(title))
+    .child(lcars() ? caps(title, 17).text_color(t.accent).text_center()
+      : div().text_size(13).font_bold().text_color(t.foreground).text_center().child(title))
     .child(help(line, cx, t));
 }
