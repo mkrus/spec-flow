@@ -3,8 +3,8 @@
 
 import { exec, shared, spaces } from "herdr";
 import {
-  awaiting, begin, buildStep, buildTask, busyWord, chooseSpace, claudeCommand, expandHome, featureTask, launchArgv, madeTab, refused, resumeId,
-  resumeRefusal, sent, spaceArgs, tabName, typeWhenFree, unsent, update,
+  awaiting, begin, beginLand, buildStep, buildTask, busyWord, chooseSpace, claudeCommand, expandHome, featureTask, landTask, launchArgv,
+  madeTab, parseCheckout, refused, refusedLand, resumeId, resumeRefusal, sent, spaceArgs, tabName, typeWhenFree, unsent, update, updateLand,
 } from "./board-launch-rules.js";
 import { columnOf, dismiss } from "./board-cards.js";
 import { board, changeCards, spaceOf } from "./board-store.js";
@@ -148,6 +148,22 @@ export async function build(cx, { cardId, choice, sessions, look, branch, log, h
   return { busy: live.agent.address, word: stopped ? "busy" : said, stopped };
 }
 
+// Chooses the space and the Claude command, and checks on the card's machine that `folder` and the program are there.
+// `resume` is the session to find, or "".
+async function preflight(card, here, folder, resume) {
+  const list = spaces().map((s) => ({ id: s.id, ...spaceOf(s.id) }));
+  const space = chooseSpace(list, here, card);
+  const command = claudeCommand(shared("space-patrol"), space);
+  const dir = command.env.CLAUDE_CONFIG_DIR ?? "";
+  const r = await exec("sh", ["-c", PREFLIGHT, "sh", folder, command.run[0], dir, resume],
+    { on: card.machine || null, timeout: PREFLIGHT_MS });
+  const [answer, ...lines] = String(r.stdout).split("\n");
+  const value = (key) => lines.find((l) => l.startsWith(`${key} `))?.slice(key.length + 1);
+  return { space, command, dir, answer, lines, value };
+}
+
+const NO_ANSWER = "the check of the machine gave no answer";
+
 // Starts a new planning session for a card ("plan"), resumes its latest one ("resume"), or starts its build ("build"),
 // in a new session or with `prior` in its latest one. `branch` is the feature branch for the build, or null.
 // `here` is the board's space. `log` is what the board knows of the progress log, and `noFolder` that the machine has none.
@@ -164,16 +180,9 @@ export async function launch(cx, { cardId, kind, here, log, noFolder, prior = fa
     cx.notify();
   };
   try {
-    const list = spaces().map((s) => ({ id: s.id, ...spaceOf(s.id) }));
-    const space = chooseSpace(list, here, card);
-    const command = claudeCommand(shared("space-patrol"), space);
-    const dir = command.env.CLAUDE_CONFIG_DIR ?? "";
-    const r = await exec("sh", ["-c", PREFLIGHT, "sh", card.folder, command.run[0], dir, resumes ? id : ""],
-      { on: card.machine || null, timeout: PREFLIGHT_MS });
-    const [answer, ...lines] = String(r.stdout).split("\n");
+    const { space, command, dir, answer, lines, value } = await preflight(card, here, card.folder, resumes ? id : "");
     if (answer === "folder" || answer === "claude") return stop(answer);
-    if (answer !== "ok") return stop("other", "the check of the machine gave no answer");
-    const value = (key) => lines.find((l) => l.startsWith(`${key} `))?.slice(key.length + 1);
+    if (answer !== "ok") return stop("other", NO_ANSWER);
     const home = value("home") ?? "";
     const env = { ...command.env };
     if (resumes) {
@@ -195,6 +204,39 @@ export async function launch(cx, { cardId, kind, here, log, noFolder, prior = fa
     const task = kind === "plan" ? featureTask(card) : kind === "build" ? buildTask(branch) : null;
     const tab = await open(space, card, launchArgv({ run: command.run, env }, home, tail), task);
     onCard(cardId, (c) => update(c, id, { tab }));
+    cx.notify();
+  } catch (e) {
+    stop("other", String(e?.message ?? e).split("\n")[0]);
+  }
+}
+
+// Lands a card's branch in a new tab in the project's main checkout. With no `branch`, `land` asks for it.
+// `log` is true when the log can give the land event, and `tabs` holds the ids of the open tabs.
+export async function land(cx, { cardId, branch, log, here, tabs }) {
+  const id = uuid();
+  onCard(cardId, (c) => beginLand(c, { id, at: Date.now(), log }, tabs));
+  const card = cardOf(cardId);
+  if (card?.land?.id !== id) return;
+  cx.notify();
+  const stop = (reason, detail) => {
+    onCard(cardId, (c) => refusedLand(c, id, reason, detail));
+    cx.notify();
+  };
+  try {
+    const git = await exec("git", ["-C", card.folder, "worktree", "list", "--porcelain"], { on: card.machine || null, timeout: CALL_MS });
+    const checkout = git.code === 0 ? parseCheckout(git.stdout) : null;
+    const { space, command, answer, value } = await preflight(card, here, checkout ?? card.folder, "");
+    if (answer === "folder" || answer === "claude") return stop(answer);
+    if (answer !== "ok") return stop("other", NO_ANSWER);
+    if (!checkout) return stop("other", "git found no main checkout");
+    // The card may have been moved or removed during the check.
+    if (cardOf(cardId)?.land?.id !== id) return;
+    const home = value("home") ?? "";
+    const dir = command.env.CLAUDE_CONFIG_DIR;
+    onCard(cardId, (c) => updateLand(c, id, { at: Date.now(), ...(dir && { dir: expandHome(dir, home) }) }));
+    const argv = launchArgv(command, home, ["--session-id", id]);
+    const tab = await open(space, { ...card, folder: checkout }, argv, landTask(branch));
+    onCard(cardId, (c) => updateLand(c, id, { tab }));
     cx.notify();
   } catch (e) {
     stop("other", String(e?.message ?? e).split("\n")[0]);

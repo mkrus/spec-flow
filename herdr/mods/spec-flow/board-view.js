@@ -4,12 +4,14 @@ import { agents, focused, home, nextCommand, openOverlay, panes, run, spaces, th
 import { claudeAgents, isClaude, targets } from "./agents.js";
 import { COLUMNS, clearDone, columnOf, moveBack, moveStep, moveTo, projectName, shortFolder, visible } from "./board-cards.js";
 import { boardScenario } from "./board-demo.js";
-import { build, launch } from "./board-launch.js";
-import { awaiting, begin, busyText, busyWord, dismiss, errorText, showTab, starting } from "./board-launch-rules.js";
+import { build, land, launch } from "./board-launch.js";
+import {
+  awaiting, begin, busyText, busyWord, dismiss, errorText, landBranch, landable, landPending, showTab, starting,
+} from "./board-launch-rules.js";
 import { menu, menuItems, nextItem } from "./board-menu.js";
 import { banners, textButton, tray } from "./board-notices.js";
-import { STATES, advanceAll, at, branchOf, cardState, offered, runsInView, settleAll } from "./board-runs.js";
-import { Sessions } from "./board-sessions.js";
+import { STATES, advanceAll, at, branchOf, cardState, landState, offered, runsInView, settleAll } from "./board-runs.js";
+import { Sessions, recordsOf } from "./board-sessions.js";
 import { board, boardPanes, changeCards, claimPane, focusRequest, isBoardPane, spaceOf } from "./board-store.js";
 import { control } from "./control.js";
 import { agentMark, mark } from "./marks.js";
@@ -119,7 +121,7 @@ export class Board {
     if (this.all) for (const s of spaces()) machines.add(s.machine ?? "");
     const claude = agents().filter(isClaude);
     const sig = JSON.stringify([
-      cards.map((c) => [c.id, c.machine, c.folder, c.sessions, c.launch?.id]), [...machines], claude.map((a) => [a.address, a.status]),
+      cards.map((c) => [c.id, c.machine, c.folder, c.sessions, c.launch?.id, c.land?.id]), [...machines], claude.map((a) => [a.address, a.status]),
     ]);
     return { cards, gone, machines: [...machines], claude, sig };
   }
@@ -130,7 +132,7 @@ export class Board {
     const tab = panes().find((p) => p.pane === this.pane)?.tab;
     const now = this.wanted();
     // A waiting launch is followed also when another tab is shown.
-    const asked = now.cards.filter(awaiting);
+    const asked = now.cards.flatMap((c) => recordsOf(c, awaiting));
     if (!asked.length && this.facts && tab && focused()?.tab !== tab) return;
     const every = now.machines.some(Boolean) ? REMOTE_LOAD_MS : LOAD_MS;
     if (now.sig !== this.loadedFor || Date.now() - this.loadedAt >= every) this.load(cx, now);
@@ -139,13 +141,13 @@ export class Board {
 
   // Between two loads, asks only for the sessions of the waiting launches.
   // Such a launch can only appear or time out, so the logs of the last load serve.
-  ask(cx, cards) {
+  ask(cx, records) {
     this.loading = true;
     this.askedAt = Date.now();
     cx.spawn(async (cx) => {
       try {
         const launches = new Map();
-        await this.sessions.ask(launches, cards);
+        await this.sessions.ask(launches, records);
         changeCards((all) => settleAll(all, { logs: this.facts?.logs ?? [], launches }));
       } finally {
         this.loading = false;
@@ -191,6 +193,7 @@ export class Board {
           return { word, presence, agent: live ? { address: null } : null };
         },
         tabs: new Set(["demo-tab"]),
+        land: (card) => (d.lands?.[card.id] ? { shown: true, word: d.lands[card.id], address: null } : null),
         off: (card) => Boolean(d.off?.includes(card.id)),
         busy: (card) => (d.busy?.[card.id] ? { word: d.busy[card.id] } : null),
         manual: (card) => Boolean(d.off?.includes(card.id)),
@@ -207,6 +210,7 @@ export class Board {
       loading: !facts,
       tabs,
       state: (card) => cardState(card, facts, live, tabs),
+      land: (card) => landState(card, facts, live),
       off,
       busy: (card) => this.busyOf(card, live),
       manual: (card) => off(card) || Boolean(facts?.noFolder.has(card.machine ?? "")),
@@ -318,6 +322,36 @@ export class Board {
     });
   }
 
+  // Opens the land confirm, with what the log says of the card now.
+  askLand(card, cx) {
+    if (this.demo) {
+      const [branch, log] = this.demo.branches?.[card.id] ? [this.demo.branches[card.id], true] : [null, false];
+      return this.openDialog("land", card, { branch, log, opener: this.key });
+    }
+    cx.spawn(async (cx) => {
+      // The first load gives the branch and the state of the log.
+      for (let i = 0; !this.facts && i < LOAD_STEPS; i++) await cx.sleep(200);
+      const facts = this.facts;
+      if (!facts) return;
+      const off = facts.off.has(at(card.machine, card.folder)) || facts.noFolder.has(card.machine ?? "");
+      const branch = off ? null : landBranch(branchOf(card, facts.logs));
+      this.openDialog("land", card, { branch, log: Boolean(branch), opener: this.key });
+    });
+  }
+
+  // Starts the land that its confirm was answered for.
+  land(card, { branch, log }, cx) {
+    cx.spawn(async (cx) => {
+      await land(cx, { cardId: card.id, branch, log, here: this.spaceId(), tabs: openTabs() });
+    });
+  }
+
+  // Shows the land session, or its tab while no agent is known.
+  showLand(card, session) {
+    if (session.address) run("agent.focus", { terminal: session.address });
+    else if (openTabs().has(card.land?.tab)) run("tab.select", { id: card.land.tab });
+  }
+
   setDemo(n, cx) {
     this.demo = n === 0 ? null : boardScenario(n);
     this.menu = null;
@@ -326,12 +360,14 @@ export class Board {
     if (this.demo?.menu) {
       const card = find(this.demo.menu);
       const shown = visible(this.demo.cards, this.demo.space, this.all).filter((c) => columnOf(c) === "backlog").map((c) => c.id);
-      this.openMenu(card, menuItems(card, shown, this.found(this.demo.space, this.demo.cards).state(card).presence === "live"), cx);
+      const found = this.found(this.demo.space, this.demo.cards);
+      this.openMenu(card, menuItems(card, shown, found.state(card).presence === "live", false, found.land(card)), cx);
     }
     if (this.demo?.dialog) {
       const [dialog, id, column] = this.demo.dialog;
       const card = find(id);
-      this.openDialog(dialog, card, { column, presence: this.found(this.demo.space, this.demo.cards).state(card).presence });
+      if (dialog === "land") this.askLand(card, cx);
+      else this.openDialog(dialog, card, { column, presence: this.found(this.demo.space, this.demo.cards).state(card).presence });
     }
     if (this.demo?.adding !== undefined) this.addRun(this.demo.runs[this.demo.adding]);
   }
@@ -471,7 +507,10 @@ export class Board {
   card(card, column, shown, found, t) {
     const state = found.state(card);
     const ended = state.word === "session ended";
-    const items = menuItems(card, shown, state.presence === "live", ended);
+    const landSession = found.land(card);
+    const items = menuItems(card, shown, state.presence === "live", ended, landSession);
+    // A land session on a machine that gives no answer makes the card's state unknown.
+    const presence = landSession?.unknown && state.presence !== "live" ? "unknown" : state.presence;
     const open = this.menu?.id === card.id;
     const project = projectName(card, home());
     // A button's click is not a click on the card.
@@ -482,10 +521,14 @@ export class Board {
     const hand = found.manual(card) ? MARKS_BY_HAND[columnOf(card)] : null;
     const button = (id, label, name, act) => control(`${id}-${card.id}`, name, t, own(act), textButton(label, t));
     // After a launch with no session, `Show tab` takes the place of the move button.
-    const tab = showTab(card, found.tabs);
+    const late = showTab(card, found.tabs);
     let move = null;
-    if (tab) move = button("tab", "Show tab", `Show tab of ${card.title}`, () => run("tab.select", { id: tab }));
-    else if (columnOf(card) === "backlog") {
+    if (late) {
+      const label = late.kind === "land" ? "Show land tab" : "Show tab";
+      move = button("tab", label, `${label} of ${card.title}`, () => run("tab.select", { id: late.tab }));
+    } else if (columnOf(card) === "built") {
+      if (landable(card, found.tabs)) move = button("move", "Land…", `Land ${card.title}`, (_e, cx) => this.askLand(card, cx));
+    } else if (columnOf(card) === "backlog") {
       move = button("move", "Plan", `Plan: ${card.title}`, (_e, cx) => {
         this.start(card, "plan", cx);
         this.focusCard(card.id, cx);
@@ -498,7 +541,8 @@ export class Board {
         this.focusCard(card.id, cx);
       });
     }
-    const error = errorText(card, shortFolder(card.folder, card.machine, home()));
+    const landing = columnOf(card) === "built" && landPending(card) && card.land.log;
+    const error = errorText(card, shortFolder(card.folder, card.machine, home()), found.tabs);
     const busy = found.busy(card);
     const session = Boolean(state.agent);
     const first = session
@@ -515,9 +559,10 @@ export class Board {
         at: this.menu.at,
         handle: this.menuFocus,
         choose: (item, cx) => {
-          if (item.id !== "show") return this.act(card, item, shown, state.presence, cx);
+          if (item.id !== "show" && item.id !== "show-land") return this.act(card, item, shown, presence, cx);
           this.closeMenu(true, cx);
-          this.show(card, state);
+          if (item.id === "show") this.show(card, state);
+          else this.showLand(card, landSession);
         },
         point: (at, cx) => {
           this.menu = { ...this.menu, at };
@@ -538,6 +583,15 @@ export class Board {
         .child(div().text_color(state.word ? t.foreground : t.muted).child(word)))
       .when(starting(card), (el) => el.child(div().text_size(12).text_color(t.muted).child("starting")))
       .when(busy, (el) => el.child(busyNote(card, busy, t)))
+      .when(columnOf(card) === "done" && landPending(card), (el) => el.child(div().min_w(0).text_size(12).text_color(t.muted)
+        .child("Clear Done keeps this card while its land session is open.")))
+      .when(landing || landSession?.shown, (el) => el.child(v_flex().gap(4).pt(5).border_t(1).border_color(t.border)
+        .when(landing, (el) => el.child(h_flex().items_center().gap(6).text_size(12)
+          .child(svg("mods/spec-flow/clock.svg").size(14).flex_none().text_color(t.accent))
+          .child(div().font_semibold().child("landing"))))
+        .when(landSession?.shown, (el) => el.child(h_flex().items_center().gap(6).text_size(12)
+          .child(agentMark(landSession.word, t)).child(div().min_w(0).child(`land session: ${landSession.word}`)))
+          .child(h_flex().child(button("land", "Show land session", `Show land session of ${card.title}`, () => this.showLand(card, landSession)))))))
       .when(error, (el) => el.child(v_flex().gap(4).px(6).py(4).rounded(6).border(1).border_color(t.blocked)
         .child(h_flex().items_start().gap(6).child(mark("warning", t)).child(div().flex_1().min_w(0).text_size(12).child(error)))
         .child(h_flex().justify_end().child(button("dismiss", "Dismiss", `Dismiss the launch error of ${card.title}`, (_e, cx) => {
@@ -598,6 +652,7 @@ export class Board {
       if (card) {
         cx.timer.after(0, (cx) => (request.start === "resume"
           ? this.start(card, "resume", cx)
+          : request.start === "land" ? this.land(card, request.said, cx)
           : this.build(card, request.start === "send" ? { send: request.said } : { prior: request.start === "continue", said: request.said }, cx)));
       }
     }

@@ -11,7 +11,7 @@ Its chart button writes a chart page. **Not built**
 
 The mod also has a board, which holds upcoming features as cards.
 The board starts their planning and their build, and resumes their sessions.
-It also starts their land. **Not built**
+It also starts their land.
 The board's rules stand under "The board" in each section below.
 
 The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
@@ -237,7 +237,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   The run of a removed or cleared card does not come back as `not on the board`.
 - **Not on the board**: the board lists each run of the last 7 days that has no card as `not on the board`, with an `Add` button.
 - **Starting**: a card that moved for new work shows `starting` until the log confirms it.
-- **Landing**: a card whose land was confirmed shows `landing` in `Built` until the log has the land event. **Not built**
+- **Landing**: a card whose land was confirmed shows `landing` in `Built` until the log has the land event.
 - **Palette**: the command palette lists `Spec flow board`, which opens the board tab in the current space.
   When that space has a board tab, choosing it again shows that tab and opens no second one.
 - **Agent state**: a card shows the state of its agent as a shape, never only a color.
@@ -275,18 +275,19 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A `Backlog` card has `Move up` and `Move down`.
   - A card has `Move back to …` for each earlier column.
   - An item that is refused is dimmed and says why, as `(session is live)`.
-  - With a land session open, the reason is `(land session is open)`. **Not built**
+  - With a land session open, the reason is `(land session is open)`.
 - **Move button**: `Plan` in `Backlog`.
   `Build` in `Planned`.
   It is not shown while a launch of the card waits for its session.
-  `Land…` in `Built`. **Not built**
+  `Land…` in `Built`.
   - With the log off, the moves that the owner makes by hand read `Mark planned` and `Mark built`.
   - After a launch with no session, `Show tab` takes its place while the launch's tab is open.
-  - After a land launch with no session, `Show land tab` does. **Not built**
-- **Land session**: while a card's land session is open, the card shows its state on a line of its own. **Not built**
-  `Show land session`, on the card and in the menu, shows that session. **Not built**
+  - After a land launch with no session, `Show land tab` does.
+- **Land session**: while a card's land session is open, the card shows its state on a line of its own.
+  `Show land session`, on the card and in the menu, shows that session.
+  The line reads `land session: <agent word>`, and it shows once the session appears.
   `Show tab` is a text button, so it does not look like `Show session`.
-  `Show land session` and `Show land tab` are text buttons too. **Not built**
+  `Show land session` and `Show land tab` are text buttons too.
 - **Agent words**: `working`, `waiting`, `finished`, `idle`, `session ended`, `state unknown` and `no session`.
   Each stands with its mark, and `finished` is Herdr's `done`, so it does not read as the column.
   `waiting` is Herdr's `blocked`.
@@ -305,13 +306,13 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The list starts open, and `Hide` is not stored.
 - **Keyboard order**: `This space`, `All` and `Add card…` come first, then a banner's button.
   - The columns follow from left to right, each from top to bottom.
-  - In a card, the move button comes first, then the session or edit icon, and the menu.
+  - In a card, `Show land session` comes first, then the move button, the session or edit icon, and the menu.
   - The chart icon stands between the session or edit icon and the menu. **Not built**
   - The list comes last: `Hide` or `Show`, each `Add…`, then `Show all N` or `Show 3`.
 - **Dialogs**: in the add dialog, focus starts on `Cancel`, and `Escape` closes it.
   - The card editor and the delete, remove and move back confirms do the same.
   - So do the build dialog and the send confirm.
-  - So does each other dialog. **Not built**
+  - So does each other dialog.
   - The add button reads `Add to Backlog`, and `Choose…` picks a folder.
   - For a run it reads `Add to <column>`.
   - That dialog is named the same, and holds the title and the folder only.
@@ -319,11 +320,15 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The resume dialog adds `Resume session`.
   - The build dialog adds `New session` and `Resume session`.
   - The send confirm adds `Show session` and `Send`, with `Show session` before `Cancel`.
-  - The land dialog adds `Land and push`. **Not built**
-- **Land confirm text**: `Land pushes to the remote. The board cannot undo this.` **Not built**
-  - `A new tab opens in the background and can ask you questions. Choose Show land session on the card to answer.` **Not built**
-  - With the log on, `Runs /spec-flow:land <branch>.`, with `on <machine>` for a remote card. **Not built**
-  - With the log off, `Land will ask for the branch. The card moves to Done at once.` **Not built**
+  - The land dialog adds `Land and push`.
+- **Land confirm text**: `Land pushes to the remote. The board cannot undo this.`
+  - `A new tab opens in the background and can ask you questions. Choose Show land session on the card to answer.`
+  - With the log on, `Runs /spec-flow:land <branch>.`, with `on <machine>` for a remote card.
+  - With the log off, `Land will ask for the branch. The card moves to Done at once.`
+    So does a card with no branch in the log.
+  - The heading is `Land “<title>”?`.
+    Rows `Card`, `Machine`, `Folder`, `Branch` and `Push` stand under it, and `Push` holds the first sentence.
+    With no branch to send, the `Branch` row is left out.
 - **Resume confirm**: the heading is `Resume the session?`, then `The session of “<title>” has ended.`
 - **Build dialog**: the heading is `Start the build`, then `The session of “<title>” has ended.`
   - When the board cannot tell the state, it reads `The board cannot tell the state of its session, which may still run.`
@@ -344,7 +349,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Loading**: the board says `Reading the progress logs and sessions… Cards show as stored.`
   Agent states read `state unknown`.
   A stored `starting` stays.
-  Stored `landing` and `Show land session` stay too. **Not built**
+  Stored `landing` and `Show land session` stay too.
 - **Read failure**: `Could not read the progress log of <project>: <reason>. Its cards may be out of date.` with `Retry`.
   A progress log over 1 MiB shows this state too.
   - Only the log of a card's session raises it, and each project gets one such line.
@@ -735,6 +740,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The land event is the exception: it ties to a card by machine, branch and main checkout, also for a land that the owner types.
     They are the card's machine, its run's feature branch and the main checkout of its folder.
     It counts only when it is later than the card's first session, so a reused branch name moves no new card.
+    The first session here is the earliest one whose log the board can read.
 - **Work started by hand**: the board offers a run with no card under `not on the board`.
   It offers runs of the last 7 days, live or ended.
   It offers only runs that have a column mark.
@@ -755,7 +761,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A live session that stops before its first stage task keeps `starting`, and the card shows its agent state.
 - **Log off, or no progress folder**: `Plan` still launches `/spec-flow:feature`, and the card moves at once.
   `Build` sends `/spec-flow:build`, and moves the card at once too.
-  A confirmed drag to `Done` also moves the card at once. **Not built**
+  A confirmed land also moves the card at once.
   The owner makes every other move by hand.
   The card names `/spec-flow:progress-log on`, and the mod never turns the log on.
 - **Drags**: a drag goes one column forward. **Not built**
@@ -764,9 +770,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - By menu, a correction goes back to any earlier column, and starts and stops nothing.
   - A drag back does the same. **Not built**
   - A backwards correction holds until a new column mark moves the card forward from where it stands.
-  - A launch and a land have no undo. **Not built**
+  - A launch and a land have no undo.
 - **Launch**: each launch makes a new tab in the card's folder, named by the card's title, and does not take focus.
-  - The land tab is the exception to the folder: it opens in the project's main checkout. **Not built**
+  - The land tab is the exception to the folder: it opens in the project's main checkout.
   - A launch that fails puts the card back in the column it came from, and the board shows an error.
   - A new tab can start no session, so the board checks the launch itself.
     It fails when the folder is missing, `claude` is not found, or no session with the chosen id appears in 60 seconds.
@@ -776,11 +782,13 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     The board checks while one of its copies is in sight, and judges the 60 seconds then.
   - After 60 seconds with no session, `Show tab` shows the first tab while it is open, and no second run starts.
     When the session appears later, the card ties to it and moves forward again.
-  - After a failed land launch, the card stays in `Built`, and a new drag shows the land tab while it is open. **Not built**
+  - After a failed land launch, the card stays in `Built`, and `Show land tab` shows the tab while it is open.
+    A new drag shows that tab too. **Not built**
     It starts no second one. **Not built**
-    When the land session appears later with the log on, the card shows `landing` again, and moves to `Done` only on the land event. **Not built**
-    With the log off, the card then moves to `Done` again, as on the confirm. **Not built**
-    The land session never becomes the card's session. **Not built**
+    When the land session appears later with the log on, the card shows `landing` again, and moves to `Done` only on the land event.
+    With the log off, the card then moves to `Done` again, as on the confirm.
+    The land session never becomes the card's session.
+  - A move by hand forgets the card's land.
   - A launch from `All` uses the space whose folder matches the card's folder best, else the current space.
   - A launch for a card whose machine has no Herdr space first makes a space on that machine, without taking focus.
     It does not use the current space, which is on another machine.
@@ -814,13 +822,15 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     A card with no session starts a new one at once.
   - The board checks the session again when `Build` is pressed, and again after each dialog.
     A session that is live by then gets the send confirm, and a busy one gets nothing.
-- **To `Done`**: the drag first opens a confirm that, with the log on, names the project, the branch and the push. **Not built**
-  Only a confirmed drag sends `/spec-flow:land <branch>`, always in a new tab in the project's main checkout. **Not built**
-  With the log on, the card then stays in `Built`, marked `landing`, and moves to `Done` only on the land event. **Not built**
-  While the land session is open, a new drag to `Done` shows that session and starts no second one. **Not built**
-  `landing` clears when that session ends with no land event, and the card can be dragged again. **Not built**
-  With the log off, the confirm names the project and the push, and says that `land` will ask for the branch. **Not built**
-  It then sends `/spec-flow:land` with no branch, and `land` asks the owner. **Not built**
+- **To `Done`**: `Land…` first opens a confirm that, with the log on, names the project, the branch and the push.
+  A drag opens the same confirm. **Not built**
+  Only a confirmed land sends `/spec-flow:land <branch>`, always in a new tab in the project's main checkout.
+  With the log on, the card then stays in `Built`, marked `landing`, and moves to `Done` only on the land event.
+  While the land session is open, the card has no `Land…`, so no second one starts.
+  A new drag to `Done` shows that session. **Not built**
+  `landing` clears when that session ends with no land event, and the card can be landed again.
+  With the log off, or with no branch in the log, the confirm names the project and the push, and says that `land` will ask for the branch.
+  It then sends `/spec-flow:land` with no branch, `land` asks the owner, and the card moves to `Done` at once.
 - **Busy session**: a session that is busy or waiting gets no text, and the card says `busy` or `needs you`.
   `Build` then starts nothing, and the card does not move.
   A drag does the same. **Not built**
@@ -837,9 +847,11 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - For a remote card, the script runs on the card's machine. **Not built**
     The mod reads the page from there, writes a copy in this Mac's temporary folder, and opens the copy. **Not built**
   - When the script fails, the board shows the script's error line. **Not built**
-- **Land session open**: `Clear Done` keeps a card whose land session is open. **Not built**
-  The card says `Clear Done keeps this card while its land session is open.` **Not built**
-  `Move back` and `Remove` are refused for that card. **Not built**
+- **Land session open**: `Clear Done` keeps a card whose land session is open.
+  The card says `Clear Done keeps this card while its land session is open.`
+  `Move back` and `Remove` are refused for that card.
+  A land launch that still waits for its session counts as open.
+  When the card's machine gives no answer, the two ask for the unknown-state confirm instead, so no card locks.
 - **Refused drag**: a target that takes no drop moves nothing, and says why in these cases. **Not built**
   - A column that the log fills says `The log moves cards here. A drop does nothing.` **Not built**
   - After such a drop, a line says `The log moves cards to <column>. Nothing moved.` with `Dismiss`. **Not built**
@@ -847,7 +859,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Any other refused drop shows no text, as two columns forward with the log off, or back with a land session open. **Not built**
 - **Launch error texts**, on the card, where `<button>` is `Plan`, or `Resume session` after a resume:
   After a build, it is `Build`.
-  After a land, it is `Land…`. **Not built**
+  After a land, it is `Land…`.
   - `Folder not found: <folder>. Restore it, then press <button>.`
     In `Backlog` only, the text reads `Restore it, or edit the card to change it, then press <button>.`
   - `claude was not found on <machine>. Install it or fix the Claude command of the space, then press <button>.`
@@ -855,8 +867,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - `The session ended before its first stage task. Resume it to read why, or press <button>.`
   - `The board cannot tell whether the command was typed. Show the session, or press <button>.`, after a send that was left.
   - `No Claude session after 60 seconds. The tab may wait at a prompt.`
-  - `The land session did not appear in 60 seconds. Its tab is open.` **Not built**
+  - `The land session did not appear in 60 seconds.`, and ` Its tab is open.` after it while the tab is open.
   - `The launch failed: <reason>. Press <button> to try again.` for any other failure, as with a machine that does not answer.
+  - A dismissed launch error gives way to a failed land, with its error and its buttons.
   - `Dismiss` removes a launch error.
     `Show tab` stays after it, and a late session still ties.
 - **Busy texts**: `busy. Nothing was sent. Show the session, and press Build when it is free.`
@@ -930,9 +943,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     A change keeps an entry that it cannot read, and changes nothing in a value it cannot read.
   - `spec-flow.board-focus` holds `{ opener, id, start, said, at }`: a dialog asks its board copy to focus a card.
     With `start`, the board copy also starts a session: `resume`, or `new` or `continue` for a build.
-    `send` types the build command into the confirmed session.
-    `said` is what the dialog showed: the session state for a build, and the session id for a send.
-  - A card with a launch also has `launch`, as `board-launch-rules.js` says.
+    `send` types the build command into the confirmed session, and `land` lands the branch.
+    `said` is what the dialog showed: the session state for a build, the session id for a send, and `{ branch, log }` for a land.
+  - A card with a launch also has `launch`, and one with a land session `land`, as `board-launch-rules.js` says.
   - The state of the waiting toggle is in memory too, and starts off.
 - The panel reloads the log when it starts a watch. **Not built**
 - Herdr calls: `agents()`, `focused()`, `panes()`, `terminals()`, `spaces()` for a space's `machine`, `nextCommand()`, `exec`, `readTextFile`, `watchFolder`, `window()`, `theme()`, `settings()` and `checking()`.
@@ -1020,7 +1033,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   The branch is the feature branch, not the checked-out branch. **Not built**
   The land event is written only after the push succeeds, and carries the feature branch and the main checkout. **Not built**
   The board reads that event for `Done`, and reads the end mark for `Built`.
-  The board lands that branch. **Not built**
+  The board lands that branch.
   spec-flow chooses the key and event names, and how its hook learns the feature branch. **Not built**
   All three land in spec-flow before the board's code that reads them. **Not built**
 - Precondition: `scripts/progress-chart-html.sh` in spec-flow gets a session argument. **Not built**
@@ -1131,15 +1144,15 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   `claude plugin list --json` gives `installPath`, and `readFromFolder` for a plugin that Claude reads from a folder.
   A session then uses `readFromFolder`, and the older copy in `installPath` can lack the script.
   A session with its own `CLAUDE_CONFIG_DIR` logs in that folder, which the script must be told. **Not built**
-- `/spec-flow:land` and `/spec-flow:feature` are slash commands. **Not built**
+- `/spec-flow:land` and `/spec-flow:feature` are slash commands.
   A slash command as `task`, or sent by the mod with `hc send`, runs as typed, with its arguments over several lines.
   This holds also with `disable-model-invocation: true`, which `land` sets, so the model cannot call it in its place.
-- `/spec-flow:land` refuses to run from the feature worktree. **Not built**
+- `/spec-flow:land` refuses to run from the feature worktree.
   It stops when the profile's "Merge" line holds a command, and it may ask the owner before it goes on. **Not built**
 - The coordinator runs in the main checkout and builds in worktrees, so its checked-out branch is not the feature's branch. **Not built**
 - A space has two folders: Herdr's `folder`, and the one space-patrol keeps for it. **Not built**
   Herdr's is where the space was made, often another project, so the board uses space-patrol's. **Not built**
-- With no branch argument, `/spec-flow:land` lists the branches and asks, even when there is only one. **Not built**
+- With no branch argument, `/spec-flow:land` lists the branches and asks, even when there is only one.
 - `land` runs in a new tab, so its event comes from another session than the card's run.
   So the board ties that event by machine, branch and main checkout.
 - gpui-kit's `on_drop` takes only files, so a card drag is built from mouse events. **Not built**
@@ -1446,9 +1459,10 @@ The rule's text is above.
   The tab stays open. Let the session appear then: the card ties to it and moves forward again.
 - Do the same with the log off: the session file alone decides.
 - After 60 seconds with no session, press `Show tab`: the first tab shows, and no second run starts.
-- Make a land launch fail: the card stays in `Built`. Drag again with its tab open: that tab shows. **Not built**
-  Let its session appear: the card shows `landing` again, and moves to `Done` only on the land event. **Not built**
-  Do the same with the log off: the card goes back to `Built`, and moves to `Done` again when the session appears. **Not built**
+- Make a land launch fail: the card stays in `Built`. With its tab open, `Show land tab` shows that tab.
+  A new drag shows it too. **Not built**
+  Let its session appear: the card shows `landing` again, and moves to `Done` only on the land event.
+  Do the same with the log off: the card goes back to `Built`, and moves to `Done` again when the session appears.
 - End a new session before its first stage task: the card goes back, and an error shows.
 - Press `Plan` with the log on: the card moves at once and shows `starting`, until the log confirms it.
 - Drag a card to `Planning` or `Building` with the log on: it does the same. **Not built**
@@ -1484,8 +1498,8 @@ The rule's text is above.
 - Turn the log off: the card names `/spec-flow:progress-log on`, moves by hand, and the profile does not change.
 - With the log off, press `Plan`: it launches, and the card moves at once.
 - With the log off, drag to `Planning` and to `Building`: each launches, and the card moves at once. **Not built**
-- With the log off, drag to `Done`: the confirm names the project and the push, and says that `land` will ask for the branch. **Not built**
-  Confirm it: `/spec-flow:land` is sent with no branch, `land` asks, and the card moves at once. **Not built**
+- With the log off, press `Land…`: the confirm names the project and the push, and says that `land` will ask for the branch.
+  Confirm it: `/spec-flow:land` is sent with no branch, `land` asks, and the card moves at once.
 - With the log off, press `Build`: `/spec-flow:build` is sent with no branch, and the skill asks.
 - Do the same with a drag. **Not built**
 - Press `Build` with a live planning session: a confirm warns that unsent text is sent along, with focus on `Cancel`.
@@ -1498,15 +1512,15 @@ The rule's text is above.
   The card does not move.
 - Type in an idle session and in a finished one, then press `Build` and `Send` within 30 seconds: the card says `busy`.
 - Do the same with a drag. **Not built**
-- Drag to `Done` with the log on: a confirm names the project, the branch and the push. **Not built**
+- Press `Land…` in `Built` with the log on: a confirm names the project, the branch and the push.
   Cancel it: nothing is sent. **Not built**
-  Confirm it with the log on: a new tab in the main checkout gets `/spec-flow:land <branch>`. **Not built**
-  The card stays in `Built`, marked `landing`, and moves to `Done` when the log has the land event. **Not built**
-- Make a land stop before its end: the card does not move to `Done`. **Not built**
+  Confirm it with the log on: a new tab in the main checkout gets `/spec-flow:land <branch>`.
+  The card stays in `Built`, marked `landing`, and moves to `Done` when the log has the land event.
+- Make a land stop before its end: the card does not move to `Done`.
   Drag it again while that session is open: the session shows, and no second one starts. **Not built**
-  End the session: `landing` clears, and the card can be dragged again. **Not built**
+  End the session: `landing` clears, and the card can be dragged again.
 - Type `/spec-flow:land <branch>` by hand: the card with that machine, main checkout and branch moves to `Done`.
-  After a land from the board, a click on the card still shows its planning or build session. **Not built**
+  After a land from the board, a click on the card still shows its planning or build session.
   A card with the same branch name in another project or on another machine does not move.
 - Make a push fail: the log gets no land event. **Not built**
 - Drag two columns forward: the card does not move. **Not built**
@@ -1552,9 +1566,9 @@ The rule's text is above.
 - Look at the move buttons with the log on and off: `Plan`, then `Mark planned` and `Mark built` with the log off.
 - After a launch with no session, `Show tab` takes the place of the move button.
 - Look at `Build`: the label is as given.
-- Look at `Land…` and `Show land tab`: the labels are as given. **Not built**
-- Open a land session: its card shows its state, and `Show land session` shows it, from the card and the menu. **Not built**
-- Press `Clear Done` with a land session open: that card stays and says why. `Move back` and `Remove` are refused. **Not built**
+- Look at `Land…` and `Show land tab`: the labels are as given.
+- Open a land session: its card shows its state, and `Show land session` shows it, from the card and the menu.
+- Press `Clear Done` with a land session open: that card stays and says why. `Move back` and `Remove` are refused.
 - Look at an agent that Herdr reports as `done`: the card says `finished`.
 - Tab through the board: no card stops, and after a move or an add focus is on the card's first button.
 - Cut a long word in a title: the tooltip and the accessible name give it all.
@@ -1565,24 +1579,24 @@ The rule's text is above.
 - Scroll a tall board: the columns and the list move together, and no column or list scrolls on its own.
 - Look at each column header: it shows the card count, and `Done` holds `Clear Done`.
 - Open each dialog: its buttons read as given. **Not built**
-- Open the land confirm with the log on, on a remote card and with the log off: each shows its text. **Not built**
+- Open the land confirm with the log on, on a remote card and with the log off: each shows its text.
 - Tab through the columns: left to right, top to bottom, and in a card the move button before the icons.
 - Look at an agent that Herdr reports as `blocked`: the card says `waiting`.
 - With the log off, drag two columns forward, and drag back with a land session open: nothing moves, and no text shows. **Not built**
 - Make each planning launch error: its text is as given, naming the button that failed, and `Dismiss` removes it.
 - Make each build launch error: the same, with `Build`.
-- Make each land launch error: the same. **Not built**
+- Make each land launch error: the same.
 - Make a folder missing for a `Backlog` card and for a `Planned` one: only the `Backlog` text says to edit the card.
 - Launch or move a card that shows an error: the error clears.
 - Let a `busy` or `needs you` agent become free: the text clears.
 - Look at `Show tab`: it is a text button.
-- Look at `Show land session` and `Show land tab`: they are text buttons. **Not built**
+- Look at `Show land session` and `Show land tab`: they are text buttons.
 - Open the board again after `Hide`: the runs not on the board show.
 - Look at the board, then tab through it: the runs not on the board sit below the columns and come after them.
 - Raise the text size: the columns grow. **Not built**
 - Open the add dialog: focus is on `Cancel`, and `Escape` closes it.
 - Open the card editor and the delete, remove and move back confirms: focus is on `Cancel`, and `Escape` closes each.
-- Open each other dialog: focus is on `Cancel`, and `Escape` closes it. **Not built**
+- Open each other dialog: focus is on `Cancel`, and `Escape` closes it.
 - Drag to `Planned` with the log on: the column says why, and the line after the drop has `Dismiss`. **Not built**
 - Open the board with no cards, while it loads, with an unreadable log and with a machine off: each shows its text.
 - Press `Retry` after a read failure, and `Retry now` for a machine: the board reads again.

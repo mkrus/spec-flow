@@ -41,19 +41,25 @@ export const without = ({ launch, ...card }) => card;
 export const fresh = (launch) => launch.kind !== "resume" && !launch.prior;
 
 // A move by hand ends the launch's text and `starting`. A new session that may still show stays on record.
-export function byHand(card) {
+// It also drops the land's record, since a move is refused while the board knows that session is open.
+export function byHand({ land, ...card }) {
   const l = card.launch;
   if (!l) return card;
   const mayShow = fresh(l) && !l.appeared && (!l.failed || l.failed === "timeout");
   return mayShow ? { ...card, launch: { ...l, stopped: true } } : without(card);
 }
 
-// Hides the launch's error. After 60 seconds with a tab the record stays, for `Show tab` and a late session.
-export function dismiss(card) {
-  const l = card.launch;
+// After 60 seconds with a tab the record stays, for `Show tab` and a late session.
+function hide(card, key) {
+  const l = card[key];
   if (!l?.failed) return card;
-  return l.failed === "timeout" ? { ...card, launch: { ...l, dismissed: true } } : without(card);
+  if (l.failed === "timeout") return l.dismissed ? card : { ...card, [key]: { ...l, dismissed: true } };
+  const { [key]: gone, ...rest } = card;
+  return rest;
 }
+
+// Hides the launch's and the land's error.
+export const dismiss = (card) => hide(hide(card, "launch"), "land");
 
 const swap = (cards, id, change) => cards.map((c) => (c?.id === id ? change(c) : c));
 
@@ -87,5 +93,6 @@ export const editCard = (cards, id, { title, description, folder }) =>
 
 export const removeCard = (cards, id) => cards.filter((c) => c?.id !== id);
 
-// Removes the Done cards among `shown`, the ids in view.
-export const clearDone = (cards, shown) => cards.filter((c) => !(c && shown.includes(c.id) && columnOf(c) === "done"));
+// Removes the Done cards among `shown`, the ids in view. A card whose land session is open stays.
+export const clearDone = (cards, shown) =>
+  cards.filter((c) => !(c && shown.includes(c.id) && columnOf(c) === "done" && !(c.land && !c.land.failed)));

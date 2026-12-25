@@ -225,6 +225,38 @@ export class ConfirmDialog extends Dialog {
   }
 }
 
+const code = (text, t) => div().min_w(0).font_family("monospace").text_size(12).child(text);
+
+// Asks before a card's branch is landed. Its props are { card, branch, log, opener }, where `log` is true when the log
+// gives the land event, and `branch` is then the one to land. The board copy does the launch.
+export class LandDialog extends Dialog {
+  land() {
+    const { card, demo, opener, branch, log } = this.props;
+    if (!demo) askFocus(opener, card.id, "land", { branch, log });
+    this.close();
+  }
+
+  render() {
+    const t = theme();
+    const { card, branch, log } = this.props;
+    const row = (label, value) => h_flex().items_start().gap(8).child(div().flex_none().w(64).child(muted(label, t)))
+      .child(div().flex_1().min_w(0).child(value));
+    const on = card.machine ? ` on ${card.machine}` : "";
+    const body = [
+      v_flex().gap(3)
+        .child(row("Card", div().font_semibold().child(card.title)))
+        .child(row("Machine", card.machine ? `${card.machine} (remote)` : "this Mac"))
+        .child(row("Folder", code(shortFolder(card.folder, card.machine, home()), t)))
+        .when(log, (el) => el.child(row("Branch", code(branch, t))))
+        .child(row("Push", "Land pushes to the remote. The board cannot undo this.")),
+      div().child("A new tab opens in the background and can ask you questions. Choose Show land session on the card to answer."),
+      muted(log ? `Runs /spec-flow:land ${branch}${on}.` : "Land will ask for the branch. The card moves to Done at once.", t),
+    ];
+    return this.frame(`Land “${card.title}”?`, t, body,
+      control("land", "Land and push", t, () => this.land(), button("Land and push", primary(t))));
+  }
+}
+
 // Offers to resume a card's ended session. Its props are { card, opener }. The board copy does the launch.
 export class ResumeDialog extends Dialog {
   resume() {

@@ -3,9 +3,9 @@
 import { exec } from "herdr";
 import { inBatches } from "./load.js";
 import { sessionState } from "./board-launch.js";
-import { watching } from "./board-launch-rules.js";
+import { landPending, parseCheckout, watching } from "./board-launch-rules.js";
 import { lands, readLog } from "./board-log.js";
-import { DAYS_MS, at, branchOf, cardState, liveSession, logOf, offered, sessionsOf, takenBy } from "./board-runs.js";
+import { DAYS_MS, at, branchOf, cardState, firstOf, liveSession, logOf, offered, sessionsOf, takenBy } from "./board-runs.js";
 import { trimFolder } from "./board-cards.js";
 import { FUNCTIONS, Source } from "./source.js";
 import { parseLines } from "./log.js";
@@ -50,8 +50,11 @@ export function parseTitle(stdout) {
   return found["custom-title"] || found["agent-name"] || found["ai-title"] || null;
 }
 
-// The first entry of `git worktree list --porcelain`.
-export const parseCheckout = (stdout) => /^worktree (.+)$/m.exec(String(stdout ?? ""))?.[1] ?? null;
+// The card's launch and land records that `keep` takes, each with the card's machine.
+// `keep` gets each as a card's `launch`, as `awaiting` and `watching` read it.
+export const recordsOf = (card, keep) => [card.launch, card.land]
+  .filter((record) => record && keep({ launch: record }))
+  .map((record) => ({ machine: card.machine, record }));
 
 export class Sessions {
   constructor() {
@@ -84,12 +87,11 @@ export class Sessions {
     };
     await Promise.all(machines.map((machine) => this.machine(cx, facts, machine, { cards, targets, now, tabs })));
 
-    const logAt = (card, session) => logOf(facts.logs, card.machine, session);
     const landed = (machine, branch) => (facts.lands.get(machine ?? "") ?? []).some((l) => l.branch === branch);
     const folders = new Map();
     for (const card of cards) {
       const branch = branchOf(card, facts.logs);
-      if (branch && logAt(card, sessionsOf(card)[0]) && landed(card.machine, branch)) {
+      if (branch && firstOf(card, facts.logs) !== null && landed(card.machine, branch)) {
         folders.set(at(card.machine, card.folder), [card.machine, card.folder]);
       }
     }
@@ -142,11 +144,11 @@ export class Sessions {
     }
   }
 
-  // Fills `launches` with what each card's machine says of its launch's session.
-  async ask(launches, cards) {
-    await inBatches(cards, async (c) => {
+  // Fills `launches` with what each machine says of a session, for `records` as `recordsOf` gives them.
+  async ask(launches, records) {
+    await inBatches(records, async ({ machine, record }) => {
       const at = Date.now();
-      launches.set(c.launch.id, { session: await sessionState(c.machine, c.launch.id, c.launch.dir), at });
+      launches.set(record.id, { session: await sessionState(machine, record.id, record.dir), at });
     });
   }
 
@@ -158,7 +160,14 @@ export class Sessions {
     // A machine with no agent is not probed, so ask whether it answers at all.
     if (machine) await exec("true", [], { on: machine, timeout: CALL_MS }).catch(() => facts.unreachable.add(machine));
     if (!facts.unreachable.has(machine)) await this.probe(facts, machine, targets);
-    return { presence: cardState(card, facts, agents, tabs).presence, live: liveSession(card, facts, agents) };
+    let { presence } = cardState(card, facts, agents, tabs);
+    // An open land session counts as a live one.
+    if (landPending(card) && presence !== "live") {
+      const state = facts.unreachable.has(machine) ? null : await sessionState(card.machine, card.land.id, card.land.dir);
+      if (state === "alive" || (state === "none" && !card.land.appeared)) presence = "live";
+      else if (state === null) presence = "unknown";
+    }
+    return { presence, live: liveSession(card, facts, agents) };
   }
 
   async machine(cx, facts, machine, { cards, targets, now, tabs }) {
@@ -169,7 +178,7 @@ export class Sessions {
     };
     facts.machines.add(machine);
     // Asked before the logs are read, so a session that is gone has written all its lines.
-    await this.ask(facts.launches, mine.filter((c) => watching(c, tabs)));
+    await this.ask(facts.launches, mine.flatMap((c) => recordsOf(c, (r) => watching(r, tabs))));
     let listing;
     try {
       listing = await this.source.list(on);

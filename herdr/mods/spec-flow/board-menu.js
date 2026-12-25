@@ -6,10 +6,13 @@ import { columnOf, earlier } from "./board-cards.js";
 
 // Items are { id, label, off }; null draws a line. `shown` is the ids of the Backlog cards in view.
 // A card with a live session can be shown, and one whose session ended can be resumed.
-// A live one is not moved back, removed or deleted, and the item says why.
-export function menuItems(card, shown, live, ended = false) {
-  const show = live ? [{ id: "show", label: "Show session" }] : ended ? [{ id: "resume", label: "Resume session…" }] : [];
-  const unlessLive = (item) => (live ? { ...item, label: `${item.label} (session is live)`, off: true } : item);
+// A live one is not moved back, removed or deleted, and the item says why. So is a card with an open land session.
+// `land` is as `landState` gives it.
+export function menuItems(card, shown, live, ended = false, land = null) {
+  const own = live ? [{ id: "show", label: "Show session" }] : ended ? [{ id: "resume", label: "Resume session…" }] : [];
+  const show = [...(land?.shown ? [{ id: "show-land", label: "Show land session" }] : []), ...own];
+  const why = land && !land.unknown ? "land session is open" : live ? "session is live" : null;
+  const unlessLive = (item) => (why ? { ...item, label: `${item.label} (${why})`, off: true } : item);
   if (columnOf(card) === "backlog") {
     const at = shown.indexOf(card.id);
     return [

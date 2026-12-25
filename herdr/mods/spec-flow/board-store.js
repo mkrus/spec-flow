@@ -12,7 +12,8 @@ const KEY = "spec-flow.board";
 // The pane ids that board copies claimed as their own, which tells a board from a panel pane.
 const PANES = "spec-flow.board-panes";
 // The last request from a dialog to its board copy: focus a card, and with `start` also start a session.
-// "resume" resumes the card's session, "new" or "continue" starts its build, and "send" types the build command.
+// "resume" resumes the card's session, "new" or "continue" starts its build, "send" types the build command,
+// and "land" lands its branch.
 const FOCUS = "spec-flow.board-focus";
 
 export function board() {

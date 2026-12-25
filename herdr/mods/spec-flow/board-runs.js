@@ -14,7 +14,7 @@
 //   errors: [{ machine, project, reason }], where `project` is null when the logs of this computer could not be listed
 
 import { COLUMNS, columnOf, inSpace, trimFolder } from "./board-cards.js";
-import { dismiss, mayStart, settle } from "./board-launch-rules.js";
+import { dismiss, landPending, mayStart, settle, settleLand } from "./board-launch-rules.js";
 
 export const DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -39,6 +39,12 @@ export function branchOf(card, logs) {
     if (branch) return branch;
   }
   return null;
+}
+
+// The earliest first line among the card's sessions with a readable log, or null.
+export function firstOf(card, logs) {
+  const times = sessionsOf(card).map((s) => logOf(logs, card.machine, s)?.run?.first).filter((t) => typeof t === "number");
+  return times.length > 0 ? Math.min(...times) : null;
 }
 
 // The time of the newest land of `branch` in `folder` that is later than `after`, or null.
@@ -70,7 +76,7 @@ export function advance(card, facts) {
       changed = true;
     }
   }
-  const first = logOf(facts.logs, card.machine, sessionsOf(card)[0])?.run?.first ?? null;
+  const first = firstOf(card, facts.logs);
   const after = card.landed !== undefined && first !== null ? Math.max(first, card.landed) : first;
   const landed = landOf(facts, card.machine, card.folder, branchOf(card, facts.logs), after);
   if (landed !== null) {
@@ -89,9 +95,13 @@ export function advanceAll(cards, facts) {
   return next.some((c, i) => c !== cards[i]) ? next : cards;
 }
 
-// Every card after `settle`, by what the load found of its launch.
+// Every card after `settle` and `settleLand`, by what the load found of its sessions.
 export function settleAll(cards, facts) {
-  const next = cards.map((c) => {
+  const landed = (c) => {
+    const asked = c?.land && facts.launches.get(c.land.id);
+    return asked ? settleLand(c, { ...asked, logged: Boolean(logOf(facts.logs, c.machine, c.land.id)) }) : c;
+  };
+  const next = cards.map(landed).map((c) => {
     const l = c?.launch;
     const asked = l && facts.launches.get(l.id);
     if (!asked) return c;
@@ -117,6 +127,21 @@ export function agentState(facts, agents, machine, session) {
   // An agent with no known session can be the one that runs it.
   if (here.some((a) => !facts.sessions.has(a.address))) return unknown;
   return { word: "session ended", agent: null, presence: "ended" };
+}
+
+// The card's pending or open land session, or null: { shown, word, address, unknown }.
+// `shown` when the card has its line and button, and `unknown` when its machine gives no answer.
+export function landState(card, facts, agents) {
+  if (!landPending(card)) return null;
+  const { agent } = agentState(facts, agents, card.machine, card.land.id);
+  const key = card.machine ?? "";
+  // Only its session file says that it ended, so a session with no agent here does not read as ended.
+  return {
+    shown: Boolean(card.land.appeared || agent),
+    word: agent ? STATES[agent.status] ?? "state unknown" : "state unknown",
+    address: agent?.address ?? null,
+    unknown: !facts || !facts.machines.has(key) || facts.unreachable.has(key),
+  };
 }
 
 // The latest session of the card that an agent runs: { session, agent }, or null.

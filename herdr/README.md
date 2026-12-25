@@ -75,6 +75,10 @@ The picture shows demo data.
   Before it types into a live session, it warns that unsent text there is sent along.
   A busy session gets nothing.
   With no live session, it offers to resume the session or to start a new one.
+  `Land…` in `Built` asks first, then runs `/spec-flow:land` in a new background tab in the main checkout.
+  Land merges and pushes, and the board cannot undo it.
+  The card shows `landing` until the log has the land, and `Show land session` shows the session.
+  With the log off, `land` asks for the branch, and the card moves to `Done` at once.
   A failed launch puts the card back and says why.
   A card whose session ended offers to resume it.
   A card with a run follows spec-flow's progress log to the right column, and only moves forward by itself.

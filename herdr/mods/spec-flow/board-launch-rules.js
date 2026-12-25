@@ -6,6 +6,9 @@
 // `dismissed` (its text is hidden) and `stopped` (a move by hand ended it).
 // A build with `prior` uses a session that the card had, and `after` counts the log lines read before it.
 // `sending` is set while the command is on its way to a live session.
+// `card.land` holds { id, kind: "land", at, log, button } of the card's land session, with `tab`, `dir`, `appeared`,
+// `seenAt`, `failed`, `detail` and `dismissed` as in a launch. It goes when the session ends.
+// `log` is false when the log can give no land event, so the card moves to `Done` at once.
 
 import { COLUMNS, columnOf, dismiss, fresh, without } from "./board-cards.js";
 export { dismiss };
@@ -65,6 +68,14 @@ export const featureTask = (card) => `/spec-flow:feature ${card.title}${card.des
 
 // A branch from a log goes into a command only as one word that is no option.
 export const buildTask = (branch) => (/^[^-\s]\S*$/.test(branch ?? "") ? `/spec-flow:build ${branch}` : "/spec-flow:build");
+
+// The branch that `land` gets, or null when it must ask.
+export const landBranch = (branch) => (buildTask(branch) === "/spec-flow:build" ? null : branch);
+
+export const landTask = (branch) => (landBranch(branch) ? `/spec-flow:land ${branch}` : "/spec-flow:land");
+
+// The first entry of `git worktree list --porcelain`.
+export const parseCheckout = (stdout) => /^worktree (.+)$/m.exec(String(stdout ?? ""))?.[1] ?? null;
 
 // Why a live session gets no text now, by its agent's status, or null when it is free.
 export const busyWord = (status) => (["idle", "done", "error"].includes(status) ? null : status === "blocked" ? "needs you" : "busy");
@@ -155,7 +166,7 @@ export function begin(card, { id, kind, at, log, button, prior, sent }) {
   const from = columnOf(card);
   const to = { plan: "planning", build: "building" }[kind] ?? from;
   const more = { ...(prior && { prior, after: card.seen?.[id] ?? 0 }), ...(sent && { appeared: true, seenAt: at, sending: true }) };
-  return { ...card, column: to, launch: { id, kind, at, from, to, log, button, ...more } };
+  return { ...dismiss(card), column: to, launch: { id, kind, at, from, to, log, button, ...more } };
 }
 
 // The command of launch `id` arrived.
@@ -198,6 +209,51 @@ export function madeTab(code, stdout) {
 export const resumeRefusal = (state) =>
   (state === "alive" ? "the session is live" : state === null ? "the machine did not answer" : null);
 
+// True while the card's land is on its way or its session is open.
+export const landPending = (card) => Boolean(card.land && !card.land.failed);
+
+// True when the card takes a new land. Without `tabs`, the tab of a late session counts as open.
+export function landable(card, tabs = null) {
+  const l = card.land;
+  if (columnOf(card) !== "built" || landPending(card)) return false;
+  return !l || l.failed !== "timeout" || Boolean(tabs && !tabs.has(l.tab));
+}
+
+// The card with a new land, which starts only where `landable` allows.
+export function beginLand(card, { id, at, log }, tabs) {
+  if (!landable(card, tabs)) return card;
+  return { ...dismiss(card), column: log ? "built" : "done", land: { id, kind: "land", at, log, button: "Land…" } };
+}
+
+export const updateLand = (card, id, more) => (card.land?.id === id ? { ...card, land: { ...card.land, ...more } } : card);
+
+// A card that the land moved goes back.
+const landBack = (card, more) =>
+  ({ ...card, column: !card.land.log && columnOf(card) === "done" ? "built" : columnOf(card), land: { ...card.land, ...more } });
+
+export const refusedLand = (card, id, failed, detail) =>
+  (card.land?.id === id && !card.land.failed ? landBack(card, { failed, ...(detail && { detail }) }) : card);
+
+const noLand = ({ land, ...card }) => card;
+
+// What a load found makes of the card's land, as `settle` does for a launch.
+export function settleLand(card, found) {
+  let l = card.land;
+  if (!l) return card;
+  let next = card;
+  if (!l.appeared) {
+    if (found.session !== "alive" && found.session !== "dead" && !found.logged) {
+      if (l.failed || found.session === null || found.at - l.at < WAIT_MS) return card;
+      return landBack(card, { failed: "timeout" });
+    }
+    // A late session ties, and a card with no event to wait for moves on again.
+    const { failed, dismissed, ...rest } = l;
+    l = { ...rest, appeared: true, seenAt: found.at };
+    next = { ...card, land: l, ...(failed && !l.log && columnOf(card) === "built" && { column: "done" }) };
+  }
+  return found.session !== null && found.session !== "alive" && found.at > l.seenAt ? noLand(next) : next;
+}
+
 // What a load found makes of the card's launch, or the same card. Twice changes nothing.
 // `found` holds `session`: "alive", "dead" (a session file whose process is gone), "none", or null when unknown;
 // `at`, when it was asked; `logged`, a log for the session; and `marked`, the log has the column mark.
@@ -237,10 +293,18 @@ export function settle(card, found) {
   return next;
 }
 
-// The tab that `Show tab` shows, or null. `tabs` holds the ids of the open tabs.
-export const showTab = (card, tabs) => {
+// The record whose failure the card shows: the launch's, else the land's.
+// A dismissed launch failure gives way to a failed land.
+const failedOf = (card) => {
   const l = card.launch;
-  return l?.failed === "timeout" && !l.stopped && tabs.has(l.tab) ? l.tab : null;
+  return l?.failed && !l.stopped && !(l.dismissed && card.land?.failed) ? l : card.land;
+};
+
+// The record whose tab `Show tab` or `Show land tab` shows, or null. `tabs` holds the ids of the open tabs.
+export const showTab = (card, tabs) => {
+  const l = failedOf(card);
+  if (l?.failed !== "timeout" || !tabs.has(l.tab)) return null;
+  return l.kind === "land" && columnOf(card) !== "built" ? null : l;
 };
 
 // Whether a load still asks for the launch's session.
@@ -252,8 +316,8 @@ export const watching = (card, tabs) => {
 };
 
 // The card's error, or null. `folder` is how the card shows its folder.
-export function errorText(card, folder) {
-  const l = card.launch;
+export function errorText(card, folder, tabs) {
+  const l = failedOf(card);
   if (!l?.failed || l.dismissed || l.stopped) return null;
   const press = `then press ${l.button}.`;
   if (l.failed === "folder") {
@@ -263,6 +327,9 @@ export function errorText(card, folder) {
   if (l.failed === "claude") return `claude was not found on ${card.machine ?? "this Mac"}. Install it or fix the Claude command of the space, ${press}`;
   if (l.failed === "lost") return `The board cannot tell whether the command was typed. Show the session, or press ${l.button}.`;
   if (l.failed === "ended") return `The session ended before its first stage task. Resume it to read why, or press ${l.button}.`;
-  if (l.failed === "timeout") return "No Claude session after 60 seconds. The tab may wait at a prompt.";
+  if (l.failed === "timeout") {
+    if (l.kind !== "land") return "No Claude session after 60 seconds. The tab may wait at a prompt.";
+    return `The land session did not appear in 60 seconds.${tabs.has(l.tab) ? " Its tab is open." : ""}`;
+  }
   return `The launch failed: ${l.detail}. Press ${l.button} to try again.`;
 }
