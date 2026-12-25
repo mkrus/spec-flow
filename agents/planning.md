@@ -74,7 +74,6 @@ The brief gives:
    End with a docs step for the documentation agent.
    Write a short "Progress" note: for each step, the tasks to create, each with its `metadata.stage` and `metadata.step`.
    A build uses the stages `build`, `review`, `verify` and `report`, and one `step` value per step, such as `s1`.
-   The review loop creates its own review task, so the note says the coordinator then sets that task's `metadata.step` with one `TaskUpdate`.
    Say which steps are independent enough for parallel strands, and why; most are not.
 6. **Step back.**
    Run the `spec-flow:step-back` checks against the whole plan.
