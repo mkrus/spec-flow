@@ -14,6 +14,11 @@ const indicator = (on, t) => div().flex_none().w(TRACK_W).h(TRACK_H).rounded(TRA
 // Up to 8 px of space, which shrinks away in a very narrow panel.
 const spacer = () => div().w(8).flex_shrink(1).min_w_0();
 
+// The text wraps between its words only, to two lines at most. A word wider than the panel is cut.
+const label = (t) => h_flex().min_w_0().flex_wrap().justify_end().gap_x(3).line_height(lcars() ? "18px" : "14px")
+  .text_size(sized(12)).text_color(t.muted)
+  .children(["Waiting", "time"].map((word) => div().max_w_full().min_w_0().whitespace_nowrap().overflow_x_hidden().child(word)));
+
 // The waiting switch: no frame at rest, and no wider than its text and switch.
 // It is a tab stop. On focus, the button's transparent 2 px border becomes the ring around it.
 export function waitToggle(on, t, onChange) {
@@ -22,8 +27,7 @@ export function waitToggle(on, t, onChange) {
     .child(h_flex().flex_1().min_w_0().min_h(28).items_center().rounded(6)
       .hover((s) => s.bg(t.hover)).active((s) => s.bg(t.selected))
       .child(spacer())
-      .child(div().min_w_0().overflow_x_hidden().text_right().line_height(lcars() ? "18px" : "14px")
-        .text_size(sized(12)).text_color(t.muted).child("Waiting time"))
+      .child(label(t))
       .child(spacer())
       .child(indicator(on, t))
       .child(spacer()));

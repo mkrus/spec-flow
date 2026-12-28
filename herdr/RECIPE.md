@@ -27,13 +27,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Fixed rows** above the list:
   - They do not scroll with the list.
   - The order is the note, then an error line over a good view, then the `Sessions` control.
-    With the waiting toggle showing, it comes first, as "Waiting toggle" says.
-  - Together they take at most 40% of the panel's height.
-    With no toggle, they scroll inside the 40%.
-    With the toggle, it never scrolls, and the others scroll in what it leaves of the 40%.
+  - Together they take at most 40% of the panel's height, and they scroll inside the 40%.
   - The waiting toggle sits in the footer row, so it is not a fixed row and does not count toward the 40%.
-    The note, the error line and `Sessions` then scroll inside the 40% in every case.
-    This replaces the lines above on a showing toggle.
 - **Footer row**: a row at the bottom of the panel, below the list, that does not scroll with it.
   - It shows in every state of the panel, also with a message, the picker or an error line alone.
   - At the left is the `Open board` button, which always shows.
@@ -126,29 +121,21 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A subject has its frame's color, and an agent type is `ansi5`.
     Agent times are `ansi11`.
   - Antonio ships with Space Patrol.
-- **Waiting toggle**: a control at the top of the panel that shows or hides the waiting time of the stage boxes.
+- **Waiting toggle**: a control in the footer row that shows or hides the waiting time of the stage boxes.
   - It is off by default, so the waiting time is hidden.
   - It shows whenever stage boxes show, also when the log has no wait lines.
   - It does not show when no box shows, as with a message, the picker or an error line alone.
   - It is a switch with the text `Waiting time`, in sentence case and in `muted`.
   - The text and the switch sit together, right aligned in the row.
-  - The row has no frame and no fill at rest.
+  - The text and the switch have no frame and no fill at rest.
   - Its state shows by the knob side and the fill of the switch, never only as a color, and with no `On` or `Off` word.
     Off: the knob at the left, on an empty track.
     On: the knob at the right, on an `accent` fill.
-  - The whole row is the target.
-    It takes the `hover` fill on hover, the `selected` fill when pressed, and the panel's focus ring on keyboard focus.
-  - It is the first fixed row, in its own row at every size, never sharing the `Sessions` row.
-    It never scrolls, and its height counts toward the 40% of "Fixed rows".
+  - The target is the text and the switch, not the whole row.
+    They take the `hover` fill on hover, the `selected` fill when pressed, and the panel's focus ring on keyboard focus.
   - The state is kept in memory only, so a reload sets it back to hidden.
   - It changes only the waiting figure of a box, never the box's main time.
-  - It sits in the footer row, right aligned.
-    This replaces the lines above on its place at the top, its own row, the first fixed row and the 40%.
-    Its target is the text and the switch, not the whole row.
-    The text and the switch take the `hover` fill, the `selected` fill when pressed, and the panel's focus ring.
-    This replaces the lines above on the whole row as the target.
-    When it shows, its text and switch, its colors and its kept state stay as above.
-    In the LCARS look each line of its text is 18 px high.
+  - In the LCARS look each line of its text is 18 px high.
     So with two lines the toggle grows to 44 px high.
 - **Waiting figure**: with the toggle on, a stage box with counted waits adds a second figure for its waiting time.
   - It sits in the box's time column, under the work time.
@@ -1166,9 +1153,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   In Claude's own task list a task can lose `stage`, but the log never shows it, so the panel keeps that box.
   Only the `deleted` status removes a box, and the rules on a lost `stage` and a null key stay as tolerance.
 - A missing `session_end` does not prove a session is live.
-- A panel so short that the toggle fills the 40% leaves no room for the note, the error line and `Sessions`.
-  The toggle sits in the footer row and takes nothing of the 40%.
-  This replaces the line above.
+- The toggle sits in the footer row and takes nothing of the 40%.
 - A permission prompt writes no wait line, so its time counts as work.
 - Steps match within a run.
   If the coordinator creates the next milestone's `build` task before every task of the last milestone is done, "Runs" keeps both in one run.
@@ -1291,8 +1276,6 @@ The rule's text is above.
 - Open an earlier run and its boxes, with waits in the log, the toggle on and then off.
   Its boxes show the work time and the waiting figure as the current run's do.
   The run's line keeps its wall-time total.
-- Scroll the list with the toggle on: the toggle stays put, and the fixed rows with it still stop at 40% of the panel's height.
-  This replaces the check above with the footer row checks on scrolling and on the 40%.
 - Tab to the toggle and press Enter or Space: it changes.
   Its label reads `Waiting time, on` or `Waiting time, off`.
 - Run `herdr-app do spec-flow.demo36`: the toggle and the waiting figures can be tried.
@@ -1303,8 +1286,6 @@ The rule's text is above.
   The late review's run is dropped, so only two runs show.
 - Check the toggle's state in grayscale: it reads from the knob side, and no word shows.
 - Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring.
-- Look at the toggle at 150% text and 260 px: it keeps its own row, above the `Sessions` row.
-  This replaces the check above with the next one.
 - Look at the toggle with stage boxes: it is at the right of the footer row.
 - Look at the footer row in the standard and the LCARS look: a 1 px `border` line runs along its top.
 - Look at the button and the toggle: each is 36 px high.
@@ -1519,8 +1500,6 @@ The rule's text is above.
 - Show the note, an error line over a good view and `Sessions`: they stand in that order.
 - Fill the fixed rows past 40% of the panel's height: they stop at the cap and scroll inside it.
 - Turn the toggle on in a box with a waiting time: its time column has two lines, and its subject is narrower.
-- Show the toggle with the other fixed rows past what is left of the 40%: the toggle stays in view and the others scroll.
-  This replaces the check above with the next one.
 - Fill the fixed rows past 40% of the panel's height, with stage boxes: they scroll inside the cap, and the toggle stays in the footer row.
 - Read the note: its text is as given.
 - Look at the note: no fill, a 1 px `border` edge and an 8 px radius.
