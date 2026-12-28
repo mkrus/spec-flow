@@ -14,7 +14,7 @@ The board starts their planning and their build, and resumes their sessions.
 It also starts their land.
 The board's rules stand under "The board" in each section below.
 
-The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
+The log's contract is [spec-flow's `README.md`](../README.md#progress-log), "Progress log".
 "What you see" says what shows.
 "How it behaves" says how that is decided.
 
@@ -619,7 +619,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - **Picker**: the row's subject stays the subject of the task most recently set to `in_progress`, as "Candidates" says.
     It is the task's own subject, not the box's.
 - **Waiting time**: the panel builds it from the `wait_start` and `wait_end` lines of the session.
-  - A wait starts at a `wait_start`, and ends at the next line of the same side, as `~/Code/spec-flow/README.md`, "Progress log", says.
+  - A wait starts at a `wait_start`, and ends at the next line of the same side, as spec-flow's `README.md`, "Progress log", says.
     The side is the main session or one agent, as the contract's paragraph on a "main session line" says, in the same "Progress log".
     The ending line is the `wait_end` when there is one, else the next line of that side, whatever its event.
   - A `wait_end` with no open wait on its side is ignored.
@@ -1012,7 +1012,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The owner merges this change into the layout by hand, and the mod never edits a layout.
   - The tab strip shows each child of the stack as a tab.
 - `init()` starts nothing while `checking()` is true.
-- Precondition: two changes land in `~/Code/spec-flow/README.md`, "Progress log", in one spec-flow commit, before this mod's code does.
+- Precondition: two changes land in spec-flow's `README.md`, "Progress log", in one spec-flow commit, before this mod's code does.
   - One says a `task_update`'s `metadata` holds only the keys that call set, with a null key deleted.
     It also says a reader merges them as `TaskUpdate` merges, and that the hook logs only a non-null `stage` and `round`.
   - The other changes the bullet that says the Herdr reader "reads local files only".
@@ -1130,7 +1130,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - spec-flow's `/spec-flow:feature` writes its plan to a local file that git ignores.
   `/spec-flow:build` reads that file, also in a new session, so the board can start a build in one.
   spec-flow chooses the file path, and the board does not read the file.
-- The log contract in `~/Code/spec-flow/README.md`, "Progress log", has the branch, a land event and a build end mark.
+- The log contract in spec-flow's `README.md`, "Progress log", has the branch, a land event and a build end mark.
   The end mark is one distinct mark that says that `/spec-flow:build` ended the whole build.
   The branch is the feature branch, not the checked-out branch.
   The land event is written only after the push succeeds, and carries the feature branch and the main checkout.
@@ -1158,7 +1158,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 ## Watch out
 
 - `stamped_task_id` is a best guess; the contract names four wrong cases.
-- Spec-flow's hook (`~/Code/spec-flow/scripts/progress-log.sh`) logs only a non-null `stage` and `round`.
+- Spec-flow's hook (`scripts/progress-log.sh`) logs only a non-null `stage` and `round`.
   A deleted `stage` key never reaches the log, so a task cannot lose `stage` in a real log.
   In Claude's own task list a task can lose `stage`, but the log never shows it, so the panel keeps that box.
   Only the `deleted` status removes a box, and the rules on a lost `stage` and a null key stay as tolerance.
@@ -1552,7 +1552,7 @@ The rule's text is above.
 - Watch a reveal: it jumps and never animates. **Not built**
 - Watch an in-progress box: its mark does not animate.
 - Check the `exec` programs: they run on macOS and Linux, and pids, folders and session ids pass as arguments. **Not built**
-- Check the contract: both precondition changes are in `~/Code/spec-flow/README.md` before this mod's code lands.
+- Check the contract: both precondition changes are in spec-flow's `README.md` before this mod's code lands.
 - Check the keys: the panel has none, and `keys.json` does not change.
 - Run `herdr-app do spec-flow.demo`: demo data shows, and again hides it.
 - Run the panel: no file in the spec-flow data folder or a project's profile changes.

@@ -1,7 +1,7 @@
 # Spec Flow
 
 A side panel for the [Herdr](https://herdr.dev) app.
-It follows the active tab and shows where that tab's [spec-flow](https://github.com/mkrus/spec-flow) run is.
+It follows the active tab and shows where that tab's [spec-flow](../README.md) run is.
 It reads spec-flow's progress log.
 The panel writes nothing, and the board stores its cards in Herdr's shared store.
 
@@ -131,7 +131,7 @@ It does not show tokens, cost or a gantt chart.
 
 ## Install
 
-1. Clone this repo and run `./install.sh`.
+1. Clone [spec-flow](https://github.com/mkrus/spec-flow) and run `./herdr/install.sh`.
    It copies `mods/spec-flow` into `~/.config/herdr-app/mods/`.
    Run it again to update.
    It needs `rsync`, and it honors `HERDR_APP_HOME` if you moved Herdr's folder.
@@ -168,6 +168,6 @@ The mod has no keys, so `keys.json` does not change.
 
 ## Notes
 
-- The log's contract is in the spec-flow README, "Progress log".
+- The log's contract is in the spec-flow README, ["Progress log"](../README.md#progress-log).
 - The panel never writes in spec-flow's data folder or in a project's profile.
 - `RECIPE.md` holds the full rules for what shows and how it behaves.
