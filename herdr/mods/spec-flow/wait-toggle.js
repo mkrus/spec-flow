@@ -11,7 +11,7 @@ const indicator = (on, t) => div().flex_none().w(TRACK_W).h(TRACK_H).rounded(TRA
   .px((TRACK_H - KNOB) / 2).when(on, (el) => el.justify_end()).bg(on ? t.accent : "#00000000").border(1).border_color(on ? t.accent : t.dim)
   .child(div().flex_none().w(KNOB).h(KNOB).rounded(KNOB / 2).bg(on ? t.surface : t.dim));
 
-// Up to 8 px of space, which shrinks away in a very narrow panel.
+// Up to 8 px of space, which shrinks with the label as the panel narrows.
 const spacer = () => div().w(8).flex_shrink(1).min_w_0();
 
 // The text wraps between its words only, to two lines at most. A word wider than the panel is cut.
