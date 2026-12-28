@@ -38,12 +38,21 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - It shows in every state of the panel, also with a message, the picker or an error line alone. **Not built**
   - At the left is the `Open board` button, which always shows. **Not built**
   - At the right is the waiting toggle, which shows only when stage boxes show. **Not built**
+  - A 1 px `border` line runs along its top, also in the LCARS look. **Not built**
+  - The button and the toggle are each 36 px high, except as "Waiting toggle" says for the LCARS look. **Not built**
+  - In a narrow panel the text `Waiting time` first wraps to two lines. **Not built**
+  - When the panel is narrower still, the toggle moves to a line above the button. **Not built**
+  - The button stays at the bottom left at every width. **Not built**
+  - Under a width of about 114 px the text is clipped, and the switch stays whole. **Not built**
 - **Open board button**: an icon with no text, in the plain style of the header buttons of space-patrol's panel. **Not built**
   - Its icon shows kanban columns. **Not built**
+    It is a board with a frame around its columns, 16 px in size. **Not built**
   - Its name and its tooltip are `Open board`. **Not built**
-  - At rest the icon is `dim`, with no frame and no fill. **Not built**
+  - At rest the button has no border and no fill, and the icon is `dim`. **Not built**
     On hover it is `foreground`, on a `hover` fill. **Not built**
   - It has a target of at least 28 px, and the panel's focus ring on keyboard focus. **Not built**
+  - The hover fill is 28 px in size. **Not built**
+  - A pressed button has the `selected` fill in the same size, and a `foreground` icon. **Not built**
   - It looks this way in the LCARS look too. **Not built**
 - **Stage box**, one per step, or per stage task with no `step`, in the order the tasks were created, which is the run's step order.
   Tasks that share a `step` show as one box, as "Step box" says.
@@ -139,6 +148,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     The text and the switch take the `hover` fill, the `selected` fill when pressed, and the panel's focus ring. **Not built**
     This replaces the lines above on the whole row as the target. **Not built**
     When it shows, its text and switch, its colors and its kept state stay as above. **Not built**
+    In the LCARS look each line of its text is 18 px high. **Not built**
+    So with two lines the toggle grows to 44 px high. **Not built**
 - **Waiting figure**: with the toggle on, a stage box with counted waits adds a second figure for its waiting time.
   - It sits in the box's time column, under the work time.
   - It is the word `waiting` and the time, as `waiting 2h 25m`.
@@ -261,9 +272,12 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - A mark and a chevron keep their 100% size (14 px and 12 px) when the text is larger. **Not built**
   - The row grows with the text. **Not built**
   - A control with text on screen, such as `Sessions` or `Close`, never becomes an icon alone, and its target is at least 28 px high. **Not built**
+    The waiting toggle is the one exception: under a width of about 114 px its text is clipped, and only the switch shows. **Not built**
+    Its `accessibility_label` stays. **Not built**
   - The board's edit, session and menu controls are icon buttons by design, with no text to lose.
   - The panel's `Open board` button is an icon button by design too. **Not built**
     It is a tab stop, its `accessibility_label` is `Open board`, and Enter or Space acts on it. **Not built**
+  - In the footer row, Tab goes from the `Open board` button to the toggle, also when the toggle is on the line above. **Not built**
   - The chart control is one too. **Not built**
 - **Not shown**: tokens, cost, kanban, gantt, and any other view.
   This is the panel's rule: the board is a kanban view.
@@ -1291,11 +1305,19 @@ The rule's text is above.
 - Look at the toggle at 150% text and 260 px: it keeps its own row, above the `Sessions` row.
   This replaces the check above with the next one. **Not built**
 - Look at the toggle with stage boxes: it is at the right of the footer row. **Not built**
+- Look at the footer row in the standard and the LCARS look: a 1 px `border` line runs along its top. **Not built**
+- Look at the button and the toggle: each is 36 px high. **Not built**
+- Look at the button icon: a framed board with columns, 16 px, and on hover a 28 px fill. **Not built**
+- Press the button: it has the `selected` fill and a `foreground` icon. **Not built**
+- Narrow the panel with stage boxes: the text wraps to two lines, then the toggle moves above the button, which stays bottom left. **Not built**
+- Narrow the panel under about 114 px: the text is clipped, the switch stays whole, and the label still reads `Waiting time, on` or `off`. **Not built**
+- Tab through the footer row when it has two lines: the button comes first, then the toggle above it. **Not built**
+- Narrow the LCARS panel until the text has two lines: the toggle is 44 px high. **Not built**
 - Point at and click the empty part of the footer row: no fill shows and the toggle does not change. **Not built**
   Point at the text or the switch: both take the `hover` fill. **Not built**
 - Scroll the list with the toggle on: the footer row stays at the bottom. **Not built**
 - Open a message, the picker, an error line alone and the first load: the footer row shows with `Open board` at the left and no toggle. **Not built**
-- Look at `Open board` in the standard and the LCARS look: a kanban-columns icon with no text, frame or fill at rest. **Not built**
+- Look at `Open board` in the standard and the LCARS look: a kanban-columns icon in a button with no text, border or fill at rest. **Not built**
 - Point at it: the `hover` fill, the icon in `foreground` and the tooltip `Open board`. **Not built**
 - Tab to it: the focus ring shows, its label reads `Open board`, and Enter or Space acts. **Not built**
 - Click it in a space with no board tab: a board tab opens in that space. **Not built**
