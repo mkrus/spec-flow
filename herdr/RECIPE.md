@@ -39,7 +39,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - In the LCARS look, the button is 28 px high and ends at the bottom edge of the panel.
     A toggle beside it with its text on one line is 28 px high too, and ends there.
     Their centers then line up with Space Patrol's bottom row.
-    To fit, the focus ring has no space between it and the fill, above and below.
+    To fit, the button's focus ring has no space between it and the fill on any side.
+    The toggle's ring has none above and below, and keeps its space at the left and right.
   - In a narrow panel the text `Waiting time` first wraps to two lines.
   - When the panel is narrower still, the toggle moves to a line above the button.
   - The button stays at the bottom left at every width.
@@ -1040,7 +1041,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - The `Open board` button finds the board tab with `boardPanes` in `board-store.js`.
   It runs `tab.select` for that tab, else `tab.new` with the arguments of the `Spec flow board` palette entry.
   An overlay copy closes itself with `closeOverlay(props().overlay)`.
-  Its icon is a new file in the mod folder.
+  Its icon is `board.svg`.
 - The panel reloads the log when it starts a watch. **Not built**
 - Herdr calls: `agents()`, `focused()`, `panes()`, `terminals()`, `spaces()` for a space's `machine`, `nextCommand()`, `exec`, `readTextFile`, `watchFolder`, `window()`, `theme()`, `settings()` and `checking()`.
   - The board also calls `props()`, `shared()`, `setShared()`, `home()`, `pickFolder()`, `openOverlay()` and `closeOverlay()`.
