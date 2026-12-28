@@ -31,6 +31,20 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - Together they take at most 40% of the panel's height.
     With no toggle, they scroll inside the 40%.
     With the toggle, it never scrolls, and the others scroll in what it leaves of the 40%.
+  - The waiting toggle sits in the footer row, so it is not a fixed row and does not count toward the 40%. **Not built**
+    The note, the error line and `Sessions` then scroll inside the 40% in every case. **Not built**
+    This replaces the lines above on a showing toggle. **Not built**
+- **Footer row**: a row at the bottom of the panel, below the list, that does not scroll with it. **Not built**
+  - It shows in every state of the panel, also with a message, the picker or an error line alone. **Not built**
+  - At the left is the `Open board` button, which always shows. **Not built**
+  - At the right is the waiting toggle, which shows only when stage boxes show. **Not built**
+- **Open board button**: an icon with no text, in the plain style of the header buttons of space-patrol's panel. **Not built**
+  - Its icon shows kanban columns. **Not built**
+  - Its name and its tooltip are `Open board`. **Not built**
+  - At rest the icon is `dim`, with no frame and no fill. **Not built**
+    On hover it is `foreground`, on a `hover` fill. **Not built**
+  - It has a target of at least 28 px, and the panel's focus ring on keyboard focus. **Not built**
+  - It looks this way in the LCARS look too. **Not built**
 - **Stage box**, one per step, or per stage task with no `step`, in the order the tasks were created, which is the run's step order.
   Tasks that share a `step` show as one box, as "Step box" says.
   - It shows, left to right: a status mark, the subject, the time, and a chevron if the box can fold.
@@ -119,6 +133,12 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     It never scrolls, and its height counts toward the 40% of "Fixed rows".
   - The state is kept in memory only, so a reload sets it back to hidden.
   - It changes only the waiting figure of a box, never the box's main time.
+  - It sits in the footer row, right aligned. **Not built**
+    This replaces the lines above on its place at the top, its own row, the first fixed row and the 40%. **Not built**
+    Its target is the text and the switch, not the whole row. **Not built**
+    The text and the switch take the `hover` fill, the `selected` fill when pressed, and the panel's focus ring. **Not built**
+    This replaces the lines above on the whole row as the target. **Not built**
+    When it shows, its text and switch, its colors and its kept state stay as above. **Not built**
 - **Waiting figure**: with the toggle on, a stage box with counted waits adds a second figure for its waiting time.
   - It sits in the box's time column, under the work time.
   - It is the word `waiting` and the time, as `waiting 2h 25m`.
@@ -242,6 +262,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The row grows with the text. **Not built**
   - A control with text on screen, such as `Sessions` or `Close`, never becomes an icon alone, and its target is at least 28 px high. **Not built**
   - The board's edit, session and menu controls are icon buttons by design, with no text to lose.
+  - The panel's `Open board` button is an icon button by design too. **Not built**
+    It is a tab stop, its `accessibility_label` is `Open board`, and Enter or Space acts on it. **Not built**
   - The chart control is one too. **Not built**
 - **Not shown**: tokens, cost, kanban, gantt, and any other view.
   This is the panel's rule: the board is a kanban view.
@@ -274,6 +296,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     A reload of the board forgets it.
 - **Palette**: the command palette lists `Spec flow board`, which opens the board tab in the current space.
   When that space has a board tab, choosing it again shows that tab and opens no second one.
+- **Panel button**: the panel's `Open board` button shows the space's board tab too, as "Open board" under "How it behaves" says. **Not built**
 - **Agent state**: a card shows the state of its agent as a shape, never only a color.
 - **Card click**: a click on a card shows its session.
   - When the session has ended, the click offers to resume it.
@@ -744,6 +767,13 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Demo mode**: `herdr-app do spec-flow.demo` toggles it, and made-up data is drawn while it is on.
   - Its data comes from the mod's code, never from the spec-flow data folder.
 - **Keys**: none; `keys.json` does not change.
+- **Open board**: a click on the `Open board` button shows the board of the active space. **Not built**
+  - When the space has a board tab, the click selects it, and opens no second one. **Not built**
+  - When the space has none, the click opens one. **Not built**
+  - On the board tab, the click does nothing else. **Not built**
+  - When the panel is open as an overlay, the click closes the overlay first, so the board is visible. **Not built**
+    This holds also over the board tab. **Not built**
+  - In demo mode, the click opens or selects the real board, by the same rules. **Not built**
 
 ### The board
 
@@ -997,10 +1027,15 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
     `said` is what the dialog showed: the session state for a build, the session id for a send, and `{ branch, log }` for a land.
   - A card with a launch also has `launch`, and one with a land session `land`, as `board-launch-rules.js` says.
   - The state of the waiting toggle is in memory too, and starts off.
+- The `Open board` button finds the board tab with `boardPanes` in `board-store.js`. **Not built**
+  It runs `tab.select` for that tab, else `tab.new` with the arguments of the `Spec flow board` palette entry. **Not built**
+  An overlay copy closes itself with `closeOverlay(props().overlay)`. **Not built**
+  Its icon is a new file in the mod folder. **Not built**
 - The panel reloads the log when it starts a watch. **Not built**
 - Herdr calls: `agents()`, `focused()`, `panes()`, `terminals()`, `spaces()` for a space's `machine`, `nextCommand()`, `exec`, `readTextFile`, `watchFolder`, `window()`, `theme()`, `settings()` and `checking()`.
   - The board also calls `props()`, `shared()`, `setShared()`, `home()`, `pickFolder()`, `openOverlay()` and `closeOverlay()`.
   - It calls `run` with `tab.select`, `tab.close`, `pane.close` and `agent.focus`.
+  - The panel also calls `props()`, `shared()`, `panes()` and `closeOverlay()`, and `run` with `tab.new` and `tab.select`. **Not built**
   - It starts agents with `herdr-app do tab.new` and `space.new`, through `exec`.
   - It types the build command into a live session with `exec`: `hc get`, then `hc send`.
     `typeWhenFree` in `board-launch-rules.js` guards the send.
@@ -1117,6 +1152,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   Only the `deleted` status removes a box, and the rules on a lost `stage` and a null key stay as tolerance.
 - A missing `session_end` does not prove a session is live.
 - A panel so short that the toggle fills the 40% leaves no room for the note, the error line and `Sessions`.
+  The toggle sits in the footer row and takes nothing of the 40%. **Not built**
+  This replaces the line above. **Not built**
 - A permission prompt writes no wait line, so its time counts as work.
 - Steps match within a run.
   If the coordinator creates the next milestone's `build` task before every task of the last milestone is done, "Runs" keeps both in one run.
@@ -1240,6 +1277,7 @@ The rule's text is above.
   Its boxes show the work time and the waiting figure as the current run's do.
   The run's line keeps its wall-time total.
 - Scroll the list with the toggle on: the toggle stays put, and the fixed rows with it still stop at 40% of the panel's height.
+  This replaces the check above with the footer row checks on scrolling and on the 40%. **Not built**
 - Tab to the toggle and press Enter or Space: it changes.
   Its label reads `Waiting time, on` or `Waiting time, off`.
 - Run `herdr-app do spec-flow.demo36`: the toggle and the waiting figures can be tried.
@@ -1251,6 +1289,21 @@ The rule's text is above.
 - Check the toggle's state in grayscale: it reads from the knob side, and no word shows.
 - Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring.
 - Look at the toggle at 150% text and 260 px: it keeps its own row, above the `Sessions` row.
+  This replaces the check above with the next one. **Not built**
+- Look at the toggle with stage boxes: it is at the right of the footer row. **Not built**
+- Point at and click the empty part of the footer row: no fill shows and the toggle does not change. **Not built**
+  Point at the text or the switch: both take the `hover` fill. **Not built**
+- Scroll the list with the toggle on: the footer row stays at the bottom. **Not built**
+- Open a message, the picker, an error line alone and the first load: the footer row shows with `Open board` at the left and no toggle. **Not built**
+- Look at `Open board` in the standard and the LCARS look: a kanban-columns icon with no text, frame or fill at rest. **Not built**
+- Point at it: the `hover` fill, the icon in `foreground` and the tooltip `Open board`. **Not built**
+- Tab to it: the focus ring shows, its label reads `Open board`, and Enter or Space acts. **Not built**
+- Click it in a space with no board tab: a board tab opens in that space. **Not built**
+- Click it from another tab of a space with a board tab: that tab shows, and no second one opens. **Not built**
+- Click it on the board tab: nothing changes. **Not built**
+- Open the panel as an overlay over the board tab and click it: the overlay closes, and the board tab stays. **Not built**
+- Turn on demo mode and click it: the real board shows. **Not built**
+- Open the panel from the palette as an overlay and click it: the overlay closes, and the board tab shows. **Not built**
 - Turn the toggle on in a box with a waiting time: `waiting 2h 25m` shows under the work time, with `waiting` in `muted` and the time bold in `foreground`.
 - Log a `wait_start` with `wait` of `AskUserQuestion`, `ExitPlanMode` and `Elicitation`, each with a `wait_end`: each counts.
 - Log a `wait_start` with no `wait_end`: the next line of its side ends it.
@@ -1444,6 +1497,8 @@ The rule's text is above.
 - Fill the fixed rows past 40% of the panel's height: they stop at the cap and scroll inside it.
 - Turn the toggle on in a box with a waiting time: its time column has two lines, and its subject is narrower.
 - Show the toggle with the other fixed rows past what is left of the 40%: the toggle stays in view and the others scroll.
+  This replaces the check above with the next one. **Not built**
+- Fill the fixed rows past 40% of the panel's height, with stage boxes: they scroll inside the cap, and the toggle stays in the footer row. **Not built**
 - Read the note: its text is as given.
 - Look at the note: no fill, a 1 px `border` edge and an 8 px radius.
 - Narrow the panel or enlarge the text: the note wraps to more lines. **Not built**
