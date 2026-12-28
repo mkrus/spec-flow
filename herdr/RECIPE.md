@@ -33,8 +33,12 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - It shows in every state of the panel, also with a message, the picker or an error line alone.
   - At the left is the `Open board` button, which always shows.
   - At the right is the waiting toggle, which shows only when stage boxes show.
-  - A 1 px `border` line runs along its top, also in the LCARS look.
-  - The button and the toggle are each 36 px high, except as "Waiting toggle" says for the LCARS look.
+  - In the standard look, a 1 px `border` line runs along its top.
+    The LCARS look has no line.
+  - In the standard look, the button and the toggle are each 36 px high.
+  - In the LCARS look, each is 28 px high and ends at the bottom edge of the panel.
+    Their centers then line up with Space Patrol's bottom row.
+    To fit, the focus ring has no space between it and the fill, above and below.
   - In a narrow panel the text `Waiting time` first wraps to two lines.
   - When the panel is narrower still, the toggle moves to a line above the button.
   - The button stays at the bottom left at every width.
@@ -46,9 +50,9 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - At rest the button has no border and no fill, and the icon is `dim`.
     On hover it is `foreground`, on a `hover` fill.
   - It has a target of at least 28 px, and the panel's focus ring on keyboard focus.
-  - The hover fill is 28 px in size.
+  - The hover fill is 28 px in size, and 24 px in the LCARS look.
   - A pressed button has the `selected` fill in the same size, and a `foreground` icon.
-  - It looks this way in the LCARS look too.
+  - Apart from its size, it looks this way in the LCARS look too.
 - **Stage box**, one per step, or per stage task with no `step`, in the order the tasks were created, which is the run's step order.
   Tasks that share a `step` show as one box, as "Step box" says.
   - It shows, left to right: a status mark, the subject, the time, and a chevron if the box can fold.
@@ -136,7 +140,7 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - The state is kept in memory only, so a reload sets it back to hidden.
   - It changes only the waiting figure of a box, never the box's main time.
   - In the LCARS look each line of its text is 18 px high.
-    So with two lines the toggle grows to 44 px high.
+    So with two lines the toggle grows to 40 px high.
 - **Waiting figure**: with the toggle on, a stage box with counted waits adds a second figure for its waiting time.
   - It sits in the box's time column, under the work time.
   - It is the word `waiting` and the time, as `waiting 2h 25m`.
@@ -1286,14 +1290,15 @@ The rule's text is above.
 - Check the toggle's state in grayscale: it reads from the knob side, and no word shows.
 - Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring.
 - Look at the toggle with stage boxes: it is at the right of the footer row.
-- Look at the footer row in the standard and the LCARS look: a 1 px `border` line runs along its top.
-- Look at the button and the toggle: each is 36 px high.
-- Look at the button icon: a framed board with columns, 16 px, and on hover a 28 px fill.
+- Look at the footer row: a 1 px `border` line runs along its top in the standard look, and none in the LCARS look.
+- Look at the button and the toggle: each is 36 px high in the standard look, and 28 px in the LCARS look.
+- In the LCARS layout, compare the controls with Space Patrol's `Spaces` footer: their centers are level.
+- Look at the button icon: a framed board with columns, 16 px, and on hover a 28 px fill, or 24 px in the LCARS look.
 - Press the button: it has the `selected` fill and a `foreground` icon.
 - Narrow the panel with stage boxes: the text wraps to two lines, then the toggle moves above the button, which stays bottom left.
 - Narrow the panel under about 114 px: the text is clipped, the switch stays whole, and the label still reads `Waiting time, on` or `off`.
 - Tab through the footer row when it has two lines: the button comes first, then the toggle above it.
-- Narrow the LCARS panel until the text has two lines: the toggle is 44 px high.
+- Narrow the LCARS panel until the text has two lines: the toggle is 40 px high, and the button stays on the bottom line.
 - Point at and click the empty part of the footer row: no fill shows and the toggle does not change.
   Point at the text or the switch: both take the `hover` fill.
 - Scroll the list with the toggle on: the footer row stays at the bottom.

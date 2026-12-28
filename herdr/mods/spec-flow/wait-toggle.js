@@ -22,9 +22,11 @@ const label = (t) => h_flex().min_w_0().flex_wrap().justify_end().gap_x(3).line_
 // The waiting switch: no frame at rest, and no wider than its text and switch.
 // It is a tab stop. On focus, the button's transparent 2 px border becomes the ring around it.
 export function waitToggle(on, t, onChange) {
-  return Button.new("waits").min_w_0().max_w_full().min_h(32).p(2).rounded(8).border(2).border_color("#00000000").focus((s) => s.border_color(t.foreground))
+  // LCARS has no padding above and below, to fit the footer's 28 px.
+  const look = lcars();
+  return Button.new("waits").min_w_0().max_w_full().min_h(look ? 28 : 32).px(2).py(look ? 0 : 2).rounded(8).border(2).border_color("#00000000").focus((s) => s.border_color(t.foreground))
     .accessibility_label(`Waiting time, ${on ? "on" : "off"}`).on_click((_e, cx) => onChange(!on, cx))
-    .child(h_flex().flex_1().min_w_0().min_h(28).items_center().rounded(6)
+    .child(h_flex().flex_1().min_w_0().min_h(look ? 24 : 28).items_center().rounded(6)
       .hover((s) => s.bg(t.hover)).active((s) => s.bg(t.selected))
       .child(spacer())
       .child(label(t))
