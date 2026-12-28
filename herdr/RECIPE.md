@@ -36,7 +36,8 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   - In the standard look, a 1 px `border` line runs along its top.
     The LCARS look has no line.
   - In the standard look, the button and the toggle are each 36 px high.
-  - In the LCARS look, each is 28 px high and ends at the bottom edge of the panel.
+  - In the LCARS look, the button is 28 px high and ends at the bottom edge of the panel.
+    A toggle beside it with its text on one line is 28 px high too, and ends there.
     Their centers then line up with Space Patrol's bottom row.
     To fit, the focus ring has no space between it and the fill, above and below.
   - In a narrow panel the text `Waiting time` first wraps to two lines.
@@ -775,6 +776,11 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Open board**: a click on the `Open board` button shows the board of the active space.
   - When the space has a board tab, the click selects it, and opens no second one.
   - When the space has none, the click opens one.
+  - A new board is known as the space's board only once it has claimed its pane, a moment after it first shows.
+    A second click before that opens a second board tab.
+    The one that claims its pane first stays, which is usually the second.
+    The other stays open until its board is shown and finds its pane, after a layout or a mouse press.
+    It then selects the tab that stayed and closes its own.
   - On the board tab, the click does nothing else.
   - When the panel is open as an overlay, the click closes the overlay first, so the board is visible.
     This holds also over the board tab.
@@ -1291,8 +1297,8 @@ The rule's text is above.
 - Look at the toggle at rest, on hover, pressed and with keyboard focus: no frame or fill at rest, then the `hover` fill, the `selected` fill and the focus ring.
 - Look at the toggle with stage boxes: it is at the right of the footer row.
 - Look at the footer row: a 1 px `border` line runs along its top in the standard look, and none in the LCARS look.
-- Look at the button and the toggle: each is 36 px high in the standard look, and 28 px in the LCARS look.
-- In the LCARS layout, compare the controls with Space Patrol's `Spaces` footer: their centers are level.
+- Look at the button and the toggle, the text on one line: each is 36 px high in the standard look, and 28 px in the LCARS look.
+- In the LCARS layout, with the toggle's text on one line beside the button, compare both with Space Patrol's `Spaces` footer: their centers are level.
 - Look at the button icon: a framed board with columns, 16 px, and on hover a 28 px fill, or 24 px in the LCARS look.
 - Press the button: it has the `selected` fill and a `foreground` icon.
 - Narrow the panel with stage boxes: the text wraps to two lines, then the toggle moves above the button, which stays bottom left.

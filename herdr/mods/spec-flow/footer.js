@@ -4,11 +4,6 @@ import { boardPanes } from "./board-store.js";
 import { control } from "./control.js";
 import { lcars } from "./look.js";
 
-// A new board claims its pane only a while after it opens, and `boardPanes` misses it until then.
-const OPENING_MS = 1000;
-// When this copy last opened a board in each space.
-const openedAt = new Map();
-
 // Shows the active space's board tab, or opens one. `overlay` is this copy's overlay id, which closes to show the board.
 function openBoard(overlay) {
   const now = focused();
@@ -16,10 +11,7 @@ function openBoard(overlay) {
   if (overlay) closeOverlay(overlay);
   if (boards.some((p) => p.tab === now?.tab)) return;
   if (boards.length > 0) run("tab.select", { id: boards[0].tab });
-  else if (!(Date.now() - openedAt.get(now?.space) < OPENING_MS)) {
-    openedAt.set(now?.space, Date.now());
-    run("tab.new", { mod: "spec-flow", name: "Spec flow board", props: { board: true } });
-  }
+  else run("tab.new", { mod: "spec-flow", name: "Spec flow board", props: { board: true } });
 }
 
 const boardButton = (t, overlay, look) => control("open-board", "Open board", t, () => openBoard(overlay),
