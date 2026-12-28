@@ -776,11 +776,10 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
 - **Open board**: a click on the `Open board` button shows the board of the active space.
   - When the space has a board tab, the click selects it, and opens no second one.
   - When the space has none, the click opens one.
+  - A second open for the same space within 1 second is ignored, so a double click opens one board.
+    This also holds right after that board tab is closed.
   - A new board is known as the space's board only once it has claimed its pane, a moment after it first shows.
-    A second click before that opens a second board tab.
-    The one that claims its pane first stays, which is usually the second.
-    The other stays open until its board is shown and finds its pane, after a layout or a mouse press.
-    It then selects the tab that stayed and closes its own.
+    A click more than 1 second later, but before a slow board claims its pane, can still open a second tab.
   - On the board tab, the click does nothing else.
   - When the panel is open as an overlay, the click closes the overlay first, so the board is visible.
     This holds also over the board tab.
@@ -1313,6 +1312,7 @@ The rule's text is above.
 - Point at it: the `hover` fill, the icon in `foreground` and the tooltip `Open board`.
 - Tab to it: the focus ring shows, its label reads `Open board`, and Enter or Space acts.
 - Click it in a space with no board tab: a board tab opens in that space.
+- Double click it in a space with no board tab: one board tab opens.
 - Click it from another tab of a space with a board tab: that tab shows, and no second one opens.
 - Click it on the board tab: nothing changes.
 - Open the panel as an overlay over the board tab and click it: the overlay closes, and the board tab stays.
