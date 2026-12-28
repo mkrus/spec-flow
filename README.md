@@ -36,6 +36,9 @@ The one exception is the owner's typed `/spec-flow:land`, which merges and pushe
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
 
+The repository also holds a [Herdr](https://herdr.dev) mod in [`herdr/`](herdr/README.md).
+It is a side panel and a board that follow spec-flow runs, with its own install steps.
+
 ## The project profile
 
 The agents hold the method.
@@ -307,9 +310,9 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   A folder moved in a way the docs do not describe, such as by `CLAUDE_CONFIG_DIR`, is outside the contract.
   Uninstalling the plugin from its last scope deletes the data folder, and the logs with it, unless `--keep-data` is given.
   A reader tolerates a key or an event it does not know.
-- The first reader is a Herdr mod in its own repository, [herdr-spec-flow](https://github.com/mkrus/herdr-spec-flow).
+- The first reader is the Herdr mod in [`herdr/`](herdr/README.md).
   It reads the log on the agent's machine, through Herdr, and writes nothing.
-  Its rules are in that repository, not here.
+  Its rules are in [`herdr/RECIPE.md`](herdr/RECIPE.md), not here.
 - The gantt chart has its own rules in "Progress chart".
 - After the coordinator finds the request, it creates one task for every stage of the run.
   The pending tasks are the next steps.
