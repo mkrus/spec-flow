@@ -7,6 +7,7 @@ import { BuildDialog, CardDialog, ConfirmDialog, LandDialog, ResumeDialog, SendD
 import { Board } from "./board-view.js";
 import { foldable } from "./box-text.js";
 import { folded, initial, moved, settled, step } from "./follow.js";
+import { footer } from "./footer.js";
 import { stageBox } from "./boxes.js";
 import { COUNT, scenario } from "./demo.js";
 import { load } from "./load.js";
@@ -29,16 +30,10 @@ const OLD_VIEW_TEXT = "Could not read the log. This view may be old. Trying agai
 const NO_VIEW_TEXT = "Could not read the log. Trying again.";
 
 // The note, the error line and the sessions row stay above the list, capped, and scroll inside the cap.
-// The waiting toggle, when it shows, is pinned above them and counts toward the cap.
-const fixedRows = (toggle, ...rows) => {
+const fixedRows = (...rows) => {
   const here = rows.filter(Boolean);
-  if (!toggle) {
-    if (here.length === 0) return null;
-    return div().id("fixed").flex_none().max_h(FIXED_CAP).overflow_y_scroll().child(v_flex().p(8).pb(0).gap(6).children(here));
-  }
-  return v_flex().id("fixed").flex_none().max_h(FIXED_CAP)
-    .child(div().flex_none().px(8).pt(4).child(toggle))
-    .when(here.length > 0, (el) => el.child(div().id("fixed-rest").min_h(0).overflow_y_scroll().child(v_flex().px(8).pt(6).gap(6).children(here))));
+  if (here.length === 0) return null;
+  return div().id("fixed").flex_none().max_h(FIXED_CAP).overflow_y_scroll().child(v_flex().p(8).pb(0).gap(6).children(here));
 };
 
 // The children of the scroll area are a spacer, then the boxes, so `scroll_to_item(i + 1)` reaches box i.
@@ -60,6 +55,8 @@ export default class SpecFlow extends View {
       this.sub.init(cx);
       return;
     }
+    // Set when this copy is an overlay, such as one from the palette.
+    this.overlay = p.overlay;
     this.source = new Source();
     this.view = null;
     this.failed = false;
@@ -301,6 +298,7 @@ export default class SpecFlow extends View {
     }
     let body;
     let fixed = null;
+    let toggle = null;
     if (now.kind !== "claude") {
       body = message(now.kind, cx);
     } else {
@@ -309,7 +307,7 @@ export default class SpecFlow extends View {
       if (!view) body = message("loading", cx);
       else if (view.kind === "message") {
         body = message(view.text, cx);
-        fixed = fixedRows(null, view.note ? note(cx, t) : null, old);
+        fixed = fixedRows(view.note ? note(cx, t) : null, old);
       } else if (view.kind === "error") body = list(this.scroll, this.onSize, errorStrip(NO_VIEW_TEXT, t));
       else {
         const items = view.items;
@@ -318,9 +316,9 @@ export default class SpecFlow extends View {
         const close = a.close ? (_e, cx) => this.setPicking(false, cx) : null;
         const open = (_e, cx) => this.setPicking(true, cx);
         const bar = a.picker ? pickerHeading(t, close) : a.control ? sessionsControl(items.length, t, open) : null;
-        const toggle = !a.picker && shown?.kind === "log" && shown.model.last.boxes.length > 0
+        toggle = !a.picker && shown?.kind === "log" && shown.model.last.boxes.length > 0
           ? waitToggle(this.waits, t, (want, cx) => { this.waits = want; cx.notify(); }) : null;
-        fixed = fixedRows(toggle, !a.picker && shown?.note ? note(cx, t) : null, old, bar);
+        fixed = fixedRows(!a.picker && shown?.note ? note(cx, t) : null, old, bar);
         if (a.picker) {
           const at = Date.now();
           body = list(this.scroll, this.onSize, ...items.map((i) => pickerRow(i, i.id === a.shown?.id, at, t, (_e, cx) => this.choose(i.id, cx))));
@@ -338,6 +336,7 @@ export default class SpecFlow extends View {
       .when(lcars(), (el) => el.font_family("Antonio"))
       .when(this.focus, (el) => el.track_focus(this.focus).on_key_down((e, cx) => this.onKey(e, cx)))
       .when(fixed, (el) => el.child(fixed))
-      .child(div().flex_1().min_h(0).child(body));
+      .child(div().flex_1().min_h(0).child(body))
+      .child(footer(t, toggle, this.overlay));
   }
 }
