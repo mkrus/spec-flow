@@ -25,7 +25,7 @@ The picture shows the board and the panel, with demo data.
   An open span ticks while the session is live.
   In a session that is not live, the box says `no end recorded` and shows only the time of its closed spans.
 - **Waiting time.**
-  A switch in the footer at the bottom of the panel, off at the start, shows a second figure in each stage box that has waits.
+  A switch in the panel's footer, off at the start, shows a second figure in each stage box that has waits.
   The box then reads, for example, `49m 12s` over `waiting 2h 25m`.
   The switch is not stored, so a reload sets it off.
 - **Open board button.**

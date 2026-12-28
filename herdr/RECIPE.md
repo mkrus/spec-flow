@@ -1153,7 +1153,6 @@ The log's contract is `~/Code/spec-flow/README.md`, "Progress log".
   In Claude's own task list a task can lose `stage`, but the log never shows it, so the panel keeps that box.
   Only the `deleted` status removes a box, and the rules on a lost `stage` and a null key stay as tolerance.
 - A missing `session_end` does not prove a session is live.
-- The toggle sits in the footer row and takes nothing of the 40%.
 - A permission prompt writes no wait line, so its time counts as work.
 - Steps match within a run.
   If the coordinator creates the next milestone's `build` task before every task of the last milestone is done, "Runs" keeps both in one run.
