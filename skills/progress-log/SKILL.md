@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # Progress log switch
 
-The switch is the line `- Progress log: on` or `- Progress log: off` in `.claude/agent-profile.md`.
+The switch is the line `- Progress log: on` or `- Progress log: off` in the profile.
 The argument is `$ARGUMENTS`.
 
 1. Find the profile.
    Run `git rev-parse --show-toplevel`.
    Use that folder, or the current folder when the command fails.
-   The profile is `.claude/agent-profile.md` there.
+   The profile is `.spec-flow/agent-profile.md` there, or `.claude/agent-profile.md` when that file is absent.
 2. A line is on when it is exactly `- Progress log: on`, ignoring trailing white space.
    Show `on` when any line is on, and `off` otherwise.
    Do this for no argument, and for any argument other than `on` or `off`.

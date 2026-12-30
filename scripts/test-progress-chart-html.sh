@@ -521,7 +521,12 @@ echo x > "$T/afile"; prof "- Progress chart folder: $T/afile/sub"; pg "$P"
 ok under-file "$rc:$out" "2:"; has under-file-err "$err" "cannot make the folder"
 mkdir "$T/ro"; chmod 555 "$T/ro"; prof "- Progress chart folder: $T/ro"; pg "$P"
 [ "$(id -u)" = 0 ] || ok read-only "$rc:$out:$(ls -A "$T/ro" | wc -l | tr -d ' ')" "2::0"
-chmod 755 "$T/ro"; rm -f "$P/.claude/agent-profile.md"
+chmod 755 "$T/ro"
+# .spec-flow/ wins over .claude/.
+mkdir "$P/.spec-flow"; echo "- Progress chart folder: $T/new" > "$P/.spec-flow/agent-profile.md"
+prof "- Progress chart folder: $T/old"; pg "$P"; isin new-path-wins "$T/new"
+rm -r "$P/.spec-flow"; pg "$P"; isin old-path-fallback "$T/old"
+rm -f "$P/.claude/agent-profile.md"
 
 # 11: the file name, and two projects with one name.
 fresh names

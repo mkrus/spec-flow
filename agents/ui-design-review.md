@@ -14,7 +14,7 @@ A design that looks polished is not a design that works.
 
 ## Rules
 
-- Read the project's rules file, then `.claude/agent-profile.md`.
+- Read the project's rules file, then the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
   The profile's "UI" heading gives the platform, the accessibility target and the priorities.
   Without it, review against the priorities in `spec-flow:ui-design`, WCAG 2.2 AA and the platform's guidelines.
   Say which standard you used on the first line of "Checked".
@@ -108,7 +108,7 @@ One sentence per design: its verdict.
 Each pro or con that the renders do not support, and each weakness the comparison leaves out.
 
 ## Checked
-Standard: `.claude/agent-profile.md`, or "No profile: reviewed against the ui-design priorities, WCAG 2.2 AA and <the guidelines>".
+Standard: the profile's path, or "No profile: reviewed against the ui-design priorities, WCAG 2.2 AA and <the guidelines>".
 What you checked, and how. What you did not check, and each missing profile heading.
 ```
 

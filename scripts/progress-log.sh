@@ -2,7 +2,9 @@
 # Appends one JSON line per task, agent, session, turn or wait event. Never prints, never fails.
 exec 2>/dev/null
 [ -n "$CLAUDE_PROJECT_DIR" ] || exit 0
-grep -Eq '^- Progress log: on[[:space:]]*$' "$CLAUDE_PROJECT_DIR/.claude/agent-profile.md" || exit 0
+profile=$CLAUDE_PROJECT_DIR/.spec-flow/agent-profile.md
+[ -f "$profile" ] || profile=$CLAUDE_PROJECT_DIR/.claude/agent-profile.md
+grep -Eq '^- Progress log: on[[:space:]]*$' "$profile" || exit 0
 command -v jq >/dev/null || exit 0
 [ -n "$CLAUDE_PLUGIN_DATA" ] || exit 0
 dir="$CLAUDE_PLUGIN_DATA/progress"

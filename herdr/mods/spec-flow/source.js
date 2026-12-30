@@ -228,6 +228,7 @@ export class Source {
 
   // A project's profile text, or null when it has none. A failed read throws.
   async profile(cx, machine, folder) {
-    return within(cx, readTextFile(`${folder}/.claude/agent-profile.md`, { on: machine }));
+    const read = (dir) => within(cx, readTextFile(`${folder}/${dir}/agent-profile.md`, { on: machine }));
+    return (await read(".spec-flow")) ?? read(".claude");
   }
 }

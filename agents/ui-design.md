@@ -14,7 +14,7 @@ You do not choose: the owner does.
 
 ## Rules
 
-- Read the project's rules file, then `.claude/agent-profile.md`.
+- Read the project's rules file, then the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
   The profile's "UI" heading gives the platform, the toolkit, the render method, the accessibility target and the priorities.
   If there is no profile, or "UI" says "none", stop and report.
 - Obey the profile's "Never" list.

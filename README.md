@@ -26,7 +26,7 @@ The one exception is the owner's typed `/spec-flow:land`, which merges and pushe
 | Skill | `build` | Builds a reviewed plan on its feature branch, step by step: build, review, verify and report. |
 | Skill | `repeated-code-review-and-fix` | Reviews one commit, fixes what holds up, and repeats until a round is clean. |
 | Skill | `step-back` | Weighs whether the current work is still worth it, and reports options to the owner. |
-| Skill | `init-profile` | Drafts a project's `.claude/agent-profile.md` from its repository. |
+| Skill | `init-profile` | Drafts a project's `.spec-flow/agent-profile.md` from its repository. |
 | Skill | `progress-log` | Turns the progress log on or off, and shows its state. |
 | Hook | `progress-log` | Appends one JSON line per task, agent, session, turn or wait event to the plugin data folder. Off by default; the profile's `- Progress log:` line turns it on. |
 | Script | `progress-chart` | Builds the Mermaid gantt chart of a run from the progress log, with a summary of its busy time. The `documentation` agent runs it. |
@@ -42,11 +42,29 @@ It is a side panel and a board that follow spec-flow runs, with its own install 
 ## The project profile
 
 The agents hold the method.
-The project holds the facts, in `.claude/agent-profile.md`:
+The project holds the facts, in `.spec-flow/agent-profile.md`:
 the owner, the rules file, the doc paths, the test commands, the write paths per role,
 the protected tests, the extra checks and the known traps.
 [`PROFILE-TEMPLATE.md`](PROFILE-TEMPLATE.md) lists the headings.
 Run `/spec-flow:init-profile` to draft one.
+
+The `.spec-flow/` folder is the default home for the files that spec-flow works with:
+
+| Path | Holds |
+|---|---|
+| `.spec-flow/agent-profile.md` | the profile |
+| `.spec-flow/milestones/` | milestone files |
+| `.spec-flow/history/` | finished milestone files |
+| `.spec-flow/design/` | UI designs, one folder per feature |
+| `.spec-flow/plan/` | saved plans for `build`, never in git |
+
+`init-profile` asks whether the rest of the folder goes in git, and records the answer in the profile.
+With "no", it adds the folder to `.git/info/exclude`.
+The `feature`, `build` and `land` skills then copy the folder into each worktree, and copy changes back, with `scripts/spec-flow-copy.sh`.
+A worktree that you make yourself needs `spec-flow-copy.sh in <worktree>`.
+
+The profile's "Paths" lines can name other folders for milestones and designs.
+Where `.spec-flow/agent-profile.md` is absent, spec-flow reads `.claude/agent-profile.md`.
 
 An agent that finds no profile, or a missing heading, says so in its report and does not guess.
 A heading that says "none" is a fact, not a gap.
@@ -362,7 +380,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   Any other value, no such line, or no profile means off.
   `init-profile` and the command put the line under the heading "Progress log"; the heading is not a parse condition.
   One switch serves the project, and the team shares it when the profile is committed.
-- The hook reads the line from `.claude/agent-profile.md` in `CLAUDE_PROJECT_DIR`, on each event, before it parses the input.
+- The hook reads the line from the profile in `CLAUDE_PROJECT_DIR`, on each event, before it parses the input.
   When `CLAUDE_PROJECT_DIR` is not set, the log is off.
   A subagent's hook events carry the main session's `CLAUDE_PROJECT_DIR`, even when the subagent works in a worktree.
   So a subagent follows the main session's switch.
@@ -525,7 +543,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   A relative path is relative to the project folder.
   When the folder cannot be made or written, the script stops with an error and writes no page.
   The script gets the project folder from its caller, and strips one trailing slash, as the Mermaid script does.
-  It reads the folder line from `.claude/agent-profile.md` in that folder, as the log switch is read.
+  It reads the folder line from the profile in that folder, as the log switch is read.
   A line counts when it starts with exactly `- Progress chart folder: `, anywhere in the file, case-sensitive.
   Trailing white space is ignored, and an empty value counts as no line.
   With two or more such lines of different values, the script stops with an error that names the lines, and writes no page.
@@ -749,7 +767,8 @@ The owner can type it, and the model can run it from a sent message.
 It commits, and never merges.
 It asks before a push.
 
-- **The saved plan:** at hand-over, `feature` writes `.claude/plan/<branch>.md` in the main checkout.
+- **The saved plan:** at hand-over, `feature` writes `.spec-flow/plan/<branch>.md` in the main checkout.
+  `build` also reads a saved plan in `.claude/plan/`.
   Each `/` in the branch name becomes `-`.
   It starts with a `Branch:` line, and holds the task list or the milestone file's path, and the "Progress" note.
   `.git/info/exclude` keeps it out of git.
@@ -757,7 +776,7 @@ It asks before a push.
   It stops when the named branch does not exist.
   It reads the saved plan, or the milestone file that the branch adds.
   With neither, it says so and asks for the plan.
-  It saves a plan that it found or got in the same file, and adds `.claude/plan/` to `info/exclude` when git does not ignore it.
+  It saves a plan that it found or got in the same file, and adds its folder to `info/exclude` when git does not ignore it.
   With uncommitted or untracked files in the worktree, it lists them and asks the owner.
 - **Tasks:** each step gets one task for each stage `build`, `review`, `verify` and `report`,
   with `metadata.step` and `metadata.branch`.

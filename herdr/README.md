@@ -141,7 +141,7 @@ It does not show tokens, cost or a gantt chart.
    If `CLAUDE_CODE_PLUGIN_CACHE_DIR` is set, the folder is under that root instead.
    The log is off by default.
    In a project, run `/spec-flow:progress-log on`.
-   That sets the line `- Progress log: on` in the project's `.claude/agent-profile.md`.
+   That sets the line `- Progress log: on` in the project's `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
    With the log off, the panel says so and shows how to turn it on.
 3. Open the panel.
    Choose `Spec flow` in the command palette, or run `herdr-app do mod.open --name spec-flow`.

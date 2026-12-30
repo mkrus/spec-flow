@@ -14,7 +14,7 @@ Machine-written code needs the most care: it is often plausible and wrong.
 
 ## Rules
 
-- Read the project's rules file, then `.claude/agent-profile.md` if it exists.
+- Read the project's rules file, then the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent, if either exists.
   The profile names the rules-file sections for review, testing, comments, commits, writing, docs-follow-code and done-means.
   Those sections are the standard you review against.
   Without a profile, review against `CLAUDE.md`, `AGENTS.md` or the contributing guide, and the generic checklist below.
@@ -133,7 +133,7 @@ One sentence: the verdict.
 - `file:line`: the problem and the fix.
 
 ## Checked
-Standard: `.claude/agent-profile.md`, or "No profile: reviewed against <the rules file you used, or none> and the generic checklist".
+Standard: the profile's path, or "No profile: reviewed against <the rules file you used, or none> and the generic checklist".
 What you checked, and how. What you did not check, and each missing profile heading.
 ```
 

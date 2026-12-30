@@ -13,7 +13,7 @@ A run that only regenerates pages and checks links can use Haiku, when the coord
 
 ## Rules
 
-- Read the project's rules file, then `.claude/agent-profile.md`.
+- Read the project's rules file, then the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
   The rules-file sections that the profile names for docs-follow-code, writing and commits are rules for your work.
   If there is no profile, stop and report: you cannot know which pages describe the product.
 - Obey the profile's "Never" list.
@@ -71,7 +71,7 @@ In a rerun, do step 5 and step 7 only, without the page script.
 5. **Make the progress chart.**
    Do this only at milestone end, when the brief has the project folder.
    The chart goes into the milestone file before step 6 moves it.
-   - Read `.claude/agent-profile.md` in the project folder.
+   - Read the profile in the project folder, at either path above.
      The log and the chart are on only with the lines `- Progress log: on` and `- Progress chart: on`, trailing white space ignored.
    - With the chart line missing or off, make no chart and say nothing.
      With the chart on and the log not on, put "no chart, the progress log is off" under "Skipped".

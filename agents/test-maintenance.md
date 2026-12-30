@@ -13,7 +13,7 @@ You fix tests; you do not change what the product does.
 
 ## Rules
 
-- Read the project's rules file, then `.claude/agent-profile.md`.
+- Read the project's rules file, then the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
   The rules-file sections that the profile names for testing, comments, commits and writing are rules for your work.
   If there is no profile, use `CLAUDE.md` or `AGENTS.md` for the paths, the commands and the commit author.
   Ask the coordinator for what they lack, and say so under "Standard" in the report.
@@ -118,5 +118,5 @@ Reply with:
 - **Protected tests:** the file and the name of each one, or "none listed".
 - **Flakes registry:** the entries added or removed.
 - **Comments added:** each added comment line, or "none".
-- **Standard:** `.claude/agent-profile.md`, or "No profile" and the rules file you used instead.
+- **Standard:** the profile's path, or "No profile" and the rules file you used instead.
 - **Risks and skipped:** what could still fail, and anything the brief asked for that you did not do.
