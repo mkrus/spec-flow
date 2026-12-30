@@ -14,7 +14,7 @@ The request is in the arguments: the owner's words, or an issue number.
 
 ## Before you start
 
-Read the project's rules file and `.claude/agent-profile.md`.
+Read the project's rules file and the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
 If the profile does not exist, offer to run `/spec-flow:init-profile` first, and stop until it exists.
 The agents need its paths, its commands and its write paths.
 
@@ -26,6 +26,13 @@ The agents need its paths, its commands and its write paths.
   Each question stands on its own: name the issue, if there is one, and what the question is about.
 - Check each fact an agent reports before you put it to the owner.
   An agent can be wrong about what the code does today.
+- When the profile's "`.spec-flow/` in git" line says "no":
+  - After each `git worktree add`, run `"${CLAUDE_PLUGIN_ROOT}/scripts/spec-flow-copy.sh" in <worktree>`.
+  - After each agent that writes under `.spec-flow/`, run the same script with `back`.
+    If the agent moved or removed a file there, do the same in the main checkout.
+  - Tell each agent that writes there to leave those files unstaged.
+  - Those files are in no commit, so give a reviewer their paths instead of a hash.
+    A pull request cannot hold them, so list their paths in the hand-over.
 - Give each agent the brief its file asks for: the goal, the worktree, the files to read, what is ruled out, and the commit trailers.
   Do not give it your guess at the answer.
 - To send an agent findings or answers, continue it with SendMessage.
@@ -111,10 +118,10 @@ Send it to the task of the step that made the branch.
 9. **Hand over.**
    Run the profile's doc link check, if it has one.
    Save the plan, so that a new session can build it.
-   The file is `.claude/plan/<branch>.md` in the main checkout, the first entry of `git worktree list`.
+   The file is `.spec-flow/plan/<branch>.md` in the main checkout, the first entry of `git worktree list`.
    Replace each `/` in the branch name with `-`.
    Write a `Branch: <branch>` line, then the whole task list or the path of the milestone file, and the "Progress" note.
-   If `git -C <main checkout> check-ignore` does not match the file, add `.claude/plan/` to `info/exclude` in `git rev-parse --git-common-dir`.
+   If `git -C <main checkout> check-ignore` does not match the file, add `.spec-flow/plan/` to `info/exclude` in `git rev-parse --git-common-dir`.
    If the "Pull requests" line is missing or still says `TODO`, ask the owner how to hand the plan over, and offer to fill the line.
    - **A pull request:** when the line names a command.
      Ask the owner before the push and the pull request, unless they have already approved that kind of action for this work.

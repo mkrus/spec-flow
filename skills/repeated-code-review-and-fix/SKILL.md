@@ -70,7 +70,7 @@ what you do (you always review and fix). Before starting, record:
 3. **Summarize the findings to the user** in a summarized table.
 
 4. **Fix what you accepted, then distrust your own fix.** Make the changes, then build and run
-   the relevant tests: the fast tier in `.claude/agent-profile.md` "Commands", when the project has one. If a fix breaks the build or tests, correct it before going on; do not
+   the relevant tests: the fast tier in the profile's "Commands", when the project has one. If a fix breaks the build or tests, correct it before going on; do not
    leave a broken commit.
 
    A test showing the reported symptom is gone is not enough. Step 2 points all your skepticism

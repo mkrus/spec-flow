@@ -16,7 +16,8 @@ Hard-code no command and no branch name.
 
 **Main checkout.**
 It is the first entry of `git worktree list`.
-Read the profile at `.claude/agent-profile.md` in that folder, not in the session's folder.
+Read the profile in that folder, not in the session's folder.
+It is at `.spec-flow/agent-profile.md`, or at `.claude/agent-profile.md` when that file is absent.
 The profile is untracked, so a linked worktree does not have it.
 Run every git command and the Gate from the main checkout.
 The one exception is `git rev-parse --show-toplevel` in stage 2, which runs in the session's own folder.
@@ -76,10 +77,12 @@ Run the stages in this order.
    - The feature worktree, if any, has no ignored files.
      List them with `git -C <worktree> ls-files -oi --exclude-standard --directory`.
      It prints top-level paths, such as `.env` and `target/`.
+     When the profile's "`.spec-flow/` in git" line says "no", leave `.spec-flow/` out of this list: stage 4 copies it back.
      If it prints any, list them, say that the removal deletes them, and ask the owner before any change.
      Then continue only on "go ahead".
 4. **Feature worktree.**
    Only when the branch has a worktree, run `git worktree remove <path>`.
+   When the profile's "`.spec-flow/` in git" line says "no", first run `"${CLAUDE_PLUGIN_ROOT}/scripts/spec-flow-copy.sh" back <path>`.
    Use no force option.
    If the branch has no worktree, skip this stage and say so in the report.
 5. **Merge.**

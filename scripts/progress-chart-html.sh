@@ -19,7 +19,8 @@ find_data
 
 # The folder: the profile line, else <data>/charts.
 prefix='- Progress chart folder: '
-profile=$proj/.claude/agent-profile.md
+profile=$proj/.spec-flow/agent-profile.md
+[ -f "$profile" ] || profile=$proj/.claude/agent-profile.md
 folder= first=
 if [ -f "$profile" ]; then
   while IFS= read -r line || [ -n "$line" ]; do

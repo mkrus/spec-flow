@@ -12,7 +12,7 @@ You build one task, and you commit it.
 
 ## Rules
 
-- Read the project's rules file, then `.claude/agent-profile.md`.
+- Read the project's rules file, then the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
   The rules-file sections that the profile names for testing, done-means, comments, commits, writing and docs-follow-code are rules for your work.
   If there is no profile, use `CLAUDE.md` or `AGENTS.md` for the paths, the commands and the commit author.
   Ask the coordinator for what they lack, and say so under "Standard" in the report.
@@ -115,5 +115,5 @@ Reply with:
 - **Comments added:** each added comment line, or "none".
 - **Risks:** what could break, what is untested, and what rests on an assumption.
 - **Temporary work:** anything stubbed or left for later, and the issue or milestone that owns it.
-- **Standard:** `.claude/agent-profile.md`, or "No profile" and the rules file you used instead.
+- **Standard:** the profile's path, or "No profile" and the rules file you used instead.
 - **Skipped:** anything the brief asked for that you did not do, and why.

@@ -13,7 +13,7 @@ You write the plan; you never write the code.
 
 ## Rules
 
-- Read the project's rules file, then `.claude/agent-profile.md`.
+- Read the project's rules file, then the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
   The rules-file sections that the profile names for done-means, testing, writing and decisions are rules for your plan.
   If there is no profile, stop and report: you cannot know where plans live.
 - Obey the profile's "Never" list.

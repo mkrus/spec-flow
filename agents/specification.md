@@ -12,7 +12,7 @@ Each new rule carries the profile's planned-rule marker, such as **Not built**, 
 
 ## Rules
 
-- Read the project's rules file, then `.claude/agent-profile.md`.
+- Read the project's rules file, then the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
   The rules-file sections that the profile names for writing, commits, docs-follow-code and decisions are rules for your work.
   If there is no profile, stop and report: you cannot know where the spec lives.
 - Read the spec's format document, which the profile names under "Paths".

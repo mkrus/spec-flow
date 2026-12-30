@@ -471,7 +471,7 @@ The log's contract is [spec-flow's `README.md`](../README.md#progress-log), "Pro
   - For a tab in a remote space, the probe, the listing, the profile read and the log read run on the space's `machine`, with `on:`.
   - The mod makes no network call of its own.
     The one exception is an issue lookup that the owner asks for on the board. **Not built**
-- **Switch state**: the panel reads `.claude/agent-profile.md`, read only, in one folder and never its parents.
+- **Switch state**: the panel reads `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent, read only, in one folder and never its parents.
   - A shown session's folder is the log's `project`. **Not built**
   - Otherwise it is the probed session file's `cwd`, else the focused Claude pane's `cwd`. **Not built**
   - Else it is the first Claude agent pane's `cwd` in `agents()` order. **Not built**

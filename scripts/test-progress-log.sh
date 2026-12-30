@@ -124,6 +124,13 @@ rm -rf "$D/progress/sw"*; tu 1 ',"status":"in_progress"' | sed 's/"s1"/"sw"/' | 
 ok off-no-state "$(ls "$D/progress" | grep -c '^sw')" 0
 printf -- '- Progress log: on\n' > "$PD/.claude/agent-profile.md"
 echo "$st" | sed 's/"s1"/"sw"/' | env -u CLAUDE_PROJECT_DIR bash "$S"; ok unset-project-dir "$(ls "$D/progress" | grep -c '^sw')" 0
+# .spec-flow/ wins over .claude/.
+sw() { rm -rf "$D/progress/sw"*; echo "$st" | sed 's/"s1"/"sw"/' | bash "$S"; [ -e "$D/progress/sw.jsonl" ] && echo on || echo off; }
+mkdir "$PD/.spec-flow"; printf -- '- Progress log: off\n' > "$PD/.spec-flow/agent-profile.md"
+ok new-path-off-wins "$(sw)" off
+printf -- '- Progress log: on\n' > "$PD/.spec-flow/agent-profile.md"; printf -- '- Progress log: off\n' > "$PD/.claude/agent-profile.md"
+ok new-path-on-wins "$(sw)" on
+rm -r "$PD/.spec-flow"; printf -- '- Progress log: on\n' > "$PD/.claude/agent-profile.md"
 echo "$st" | env -u CLAUDE_PLUGIN_DATA bash "$S"; ok no-data $? 0
 B=$T/bin; mkdir "$B"
 for t in cat grep mkdir mv rm; do ln -s "$(command -v $t)" "$B/$t"; done

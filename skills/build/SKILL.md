@@ -9,14 +9,16 @@ You are the coordinator: the main session, which briefs each agent and keeps the
 The argument is `$ARGUMENTS`: the feature branch.
 
 The main checkout is the first entry of `git worktree list`.
-Read the project's rules file, and `.claude/agent-profile.md` in the main checkout, because a linked worktree lacks it.
+Read the project's rules file, and the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
+Read it in the main checkout, because a linked worktree lacks it.
 If the profile does not exist, offer to run `/spec-flow:init-profile`, and stop until it exists.
 Only you ask the owner, push, or write to the issue tracker or on a pull request.
 Check what an agent reports, name agents with the `spec-flow:` prefix, and give each one the commit trailers.
 
 ## Find the branch and the plan
 
-The saved plan is `<main checkout>/.claude/plan/<branch>.md`, with each `/` in the branch name replaced by `-`.
+The saved plan is `<main checkout>/.spec-flow/plan/<branch>.md`, with each `/` in the branch name replaced by `-`.
+When that file is absent, use `<main checkout>/.claude/plan/<branch>.md`, if it exists.
 It starts with a `Branch:` line, and holds the plan or the path of a milestone file.
 
 1. **Branch.**
@@ -29,11 +31,15 @@ It starts with a `Branch:` line, and holds the plan or the path of a milestone f
    With neither, say so, and ask the owner for the plan.
    Never write a plan yourself.
    Save the plan or the milestone path that you found or got, in that form.
-   If `git -C <main checkout> check-ignore` does not match the file, add `.claude/plan/` to `info/exclude` in the common git dir.
+   If `git -C <main checkout> check-ignore` does not match the file, add the plan's folder to `info/exclude` in the common git dir.
 3. **Worktree.**
    Use the worktree that holds the branch.
    Otherwise make one, and prepare its dependencies and local config.
    If it has uncommitted or untracked files, list them, and ask the owner whether the step's agent finishes them or you stop.
+   When the profile's "`.spec-flow/` in git" line says "no", run `"${CLAUDE_PLUGIN_ROOT}/scripts/spec-flow-copy.sh" in <worktree>`.
+   Run it with `back` after each agent that writes under `.spec-flow/`.
+   If the agent moved or removed a file there, do the same in the main checkout.
+   Those files are never staged, and are in no commit.
 
 ## Tasks
 

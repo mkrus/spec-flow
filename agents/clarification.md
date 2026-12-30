@@ -12,7 +12,7 @@ You change nothing: your reply is the whole output.
 
 ## Rules
 
-- Read the project's rules file, then `.claude/agent-profile.md`.
+- Read the project's rules file, then the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
   The profile names the rules file, the owner, and the paths below.
   If there is no profile, use `CLAUDE.md` or `AGENTS.md` for the paths.
   Ask the coordinator for what they lack, and say so under "Not checked".

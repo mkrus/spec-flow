@@ -1,7 +1,7 @@
 # Agent profile
 
 <!--
-Copy this file to `.claude/agent-profile.md` in your project, or run the `init-profile` skill to draft it.
+Copy this file to `.spec-flow/agent-profile.md` in your project, or run the `init-profile` skill to draft it.
 Every spec-flow agent reads it after the rules file.
 Keep the headings: the agents look them up by name.
 Write "none" under a heading that does not apply, so an agent can tell "none" from "missing".
@@ -39,9 +39,9 @@ The file every agent reads first, and the sections in it that each kind of rule 
 - API docs: `docs/api/`
 - Runbooks: `docs/operations/`
 - Architecture: `docs/architecture/`
-- Designs: `docs/design/`, one folder per feature
-- Milestones: `docs/plan/milestones/`, archived to `docs/history/milestones/`
-- Milestone tables: `docs/plan/milestones/README.md`, `README.md`
+- Designs: `.spec-flow/design/`, one folder per feature
+- Milestones: `.spec-flow/milestones/`, archived to `.spec-flow/history/`
+- Milestone tables: `.spec-flow/milestones/README.md`, `README.md`
 - Product summary: `README.md`, `FEATURES.md`
 - Flakes registry: `docs/development/testing.md`
 
@@ -100,6 +100,8 @@ Write "none" for a product with no UI, and the stage never runs.
 ## Git
 
 - Commit author: `alex@example.com`
+- `.spec-flow/` in git: yes.
+  With "no", follow "A folder that is not in git" below.
 - Commit prefixes: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`
 - Subagents work in the worktree the brief names, with plain `git`.
 - The coordinator's history tool: plain `git`
@@ -110,6 +112,16 @@ Write "none" for a product with no UI, and the stage never runs.
   Write "none" when the owner merges the branch by hand.
 - Merge: after the owner approves, `gh pr merge <n> --rebase --delete-branch`.
   Write "the owner merges" when only the owner merges.
+
+### A folder that is not in git
+
+These rules hold when the "in git" line above says "no".
+
+- After each `git worktree add`, copy the folder in: `spec-flow-copy.sh in <worktree>`.
+- After a change under `.spec-flow/` in a worktree, and before the worktree is removed, copy it back: `spec-flow-copy.sh back <worktree>`.
+- Never stage or commit a file under `.spec-flow/`, and never force-add one.
+
+The script is in the spec-flow plugin's `scripts/` folder.
 
 ## Protected tests
 
