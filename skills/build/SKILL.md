@@ -60,6 +60,14 @@ Set a task to `in_progress` when its stage starts, and to `completed` when it en
 A skipped stage is `completed`, with "skipped" in its subject.
 Make no second review task for a step, even when the "Progress" note says that a review loop creates one.
 
+A task tool with no metadata, such as Mistral Vibe's `todo`, carries the same facts in each item:
+
+- the `id` is `<step>-<stage>`, such as `s1-review`;
+- the round stays in the text, as "round N";
+- each item's text ends with `[branch: <name>]`;
+- a skipped stage is `cancelled`;
+- the "Build ended" item has the `id` `mark-build-end`.
+
 ## Each step
 
 Run the steps one at a time, in the plan's order, and stop where the plan says to stop.

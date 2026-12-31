@@ -117,6 +117,8 @@ Run the stages in this order.
    `TaskCreate` a task "Landed <branch>", with `metadata.mark` set to `land`,
    `metadata.branch` to the feature branch, and `metadata.checkout` to the main checkout's absolute path.
    Set no `metadata.stage`, and set the task to `completed` at once.
+   A task tool with no metadata, such as Mistral Vibe's `todo`, takes one `completed` item instead,
+   with the `id` `mark-land` and the text "Landed <branch> [branch: <branch>]".
 8. **Cleanup.**
    A tip passes when it is an ancestor of the target.
    - Local rule.

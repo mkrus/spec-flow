@@ -14,6 +14,7 @@ const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
 // Shell functions for both scripts. `configs` prints each config folder once, by real path:
 // `$CLAUDE_CONFIG_DIR` as Herdr's environment sees it, `~/.claude`, then each `~/.claude-*`.
 // `progress` prints the progress folder of a config folder.
+// `vibeHome` prints Mistral Vibe's folder, and `vibeFolders` its progress folders, one per plugin data folder.
 export const FUNCTIONS = [
   "configs() {",
   "  seen=",
@@ -25,10 +26,17 @@ export const FUNCTIONS = [
   "  done",
   "}",
   'progress() { printf "%s" "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$1/plugins}/data/spec-flow-spec-flow/progress"; }',
+  'vibeHome() { printf "%s" "${VIBE_HOME:-$HOME/.vibe}"; }',
+  "vibeFolders() {",
+  '  for d in "$(vibeHome)"/plugin-data/*/spec-flow/progress; do',
+  '    [ -d "$d" ] && printf "%s\\n" "$d"',
+  "  done",
+  "}",
 ];
 
-// For each pid with a session file: `RS pid US progress-folder US <json>`.
-// The session file comes from the first config folder that has one, and the progress folder is that folder's.
+// For each pid with a session: `RS pid US progress-folder US <json>`.
+// A Claude session file comes from the first config folder that has one, and the progress folder is that folder's.
+// Without one, a Vibe session is the newest main-session lock held by the pid or by a child of it.
 export const PROBE = [
   ...FUNCTIONS,
   "all=$(configs)",
@@ -40,7 +48,26 @@ export const PROBE = [
   "  done <<EOF",
   "$all",
   "EOF",
-  '  [ -n "$found" ] || continue',
+  '  if [ -z "$found" ]; then',
+  '    locks="$(vibeHome)/logs/session/active"',
+  '    for name in $(cd "$locks" 2>/dev/null && ls -t | grep "\\.lock\\.json$"); do',
+  "      f=$locks/$name; sid=${name%.lock.json}",
+  '      case $sid in child-*) continue ;; esac',
+  `      lp=$(sed -n 's/.*"process_id":\\([0-9]*\\).*/\\1/p' "$f")`,
+  '      [ -n "$lp" ] || continue',
+  '      [ "$lp" = "$pid" ] || [ "$(ps -o ppid= -p "$lp" 2>/dev/null | tr -d " ")" = "$pid" ] || continue',
+  "      p=",
+  "      while IFS= read -r d; do",
+  '        [ -n "$d" ] && [ -f "$d/$sid.jsonl" ] && { p=$d; break; }',
+  "      done <<EOF",
+  "$(vibeFolders)",
+  "EOF",
+  '      [ -n "$p" ] && real=$(cd "$p" 2>/dev/null && pwd -P) && p=$real',
+  '      printf "\\036%s\\037%s\\037{\\"sessionId\\":\\"%s\\"}\\n" "$pid" "$p" "$sid"',
+  "      break",
+  "    done",
+  "    continue",
+  "  fi",
   '  p=$(progress "$found")',
   '  real=$(cd "$p" 2>/dev/null && pwd -P) && p=$real',
   '  printf "\\036%s\\037%s\\037" "$pid" "$p"',
@@ -59,7 +86,7 @@ export const LIST = [
   'printf "ok\\n"',
   "while IFS= read -r c; do",
   '  [ -n "$c" ] || continue',
-  '  d=$(cd "$(progress "$c")" 2>/dev/null && pwd -P) || continue',
+  '  d=$(cd "$c" 2>/dev/null && pwd -P) || continue',
   '  case "$seen" in *"|$d|"*) continue ;; esac',
   '  seen="$seen|$d|"',
   "  (",
@@ -81,7 +108,7 @@ export const LIST = [
   "    fi",
   "  )",
   "done <<EOF",
-  "$all",
+  '$(printf "%s\\n" "$all" | while IFS= read -r c; do [ -n "$c" ] && printf "%s\\n" "$(progress "$c")"; done; vibeFolders)',
   "EOF",
 ].join("\n");
 

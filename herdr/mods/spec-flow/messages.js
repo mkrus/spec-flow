@@ -8,7 +8,7 @@ import { command } from "./strip.js";
 // A help line is text, or text followed by the command.
 const MESSAGES = {
   none: ["No agent in this tab", "Open a Claude agent in this tab to see its run."],
-  other: ["No spec-flow log for this agent", "Spec flow reads the logs of Claude agents."],
+  other: ["No spec-flow log for this agent", "Spec flow reads the logs of Claude and Vibe agents."],
   loading: ["Looking for this agent's log", "The panel shows the run when it finds the session."],
   logOff: ["The progress log is off", { before: "Turn it on with" }],
   noFolder: ["No progress folder", "Not installed, data folder gone, or nothing logged yet."],

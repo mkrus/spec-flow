@@ -225,7 +225,7 @@ The log's contract is [spec-flow's `README.md`](../README.md#progress-log), "Pro
   - The `progress/` folder missing: `No progress folder` / `Not installed, data folder gone, or nothing logged yet.`
   - No session log: `No log for this session yet` / `The panel shows it when spec-flow logs its first line.`
   - No stage task: `No spec-flow run in this session` / `Start a spec-flow stage and it shows here.`
-  - Only non-Claude agents: `No spec-flow log for this agent` / `Spec flow reads the logs of Claude agents.`
+  - Only non-Claude agents: `No spec-flow log for this agent` / `Spec flow reads the logs of Claude and Vibe agents.`
   - No agent in the tab: `No agent in this tab` / `Open a Claude agent in this tab to see its run.`
   - First load, before the probe returns: `Looking for this agent's log` / `The panel shows the run when it finds the session.`
   - The first-load message has no loading cue beyond its words.
@@ -431,6 +431,11 @@ The log's contract is [spec-flow's `README.md`](../README.md#progress-log), "Pro
 
 - **Claude agent**: an agent whose `AgentInfo.app` is `"claude-code"` or whose `program.key` is `"claude"`.
   - The test reads `app` and `program.key`, as `agents.js` does.
+- **Vibe agent**: an agent whose `program.key` is `"vibe"`.
+  - The panel follows it as it follows a Claude agent, and the board does not.
+  - Its progress folders are `plugin-data/*/spec-flow/progress` in `VIBE_HOME`, or in `~/.vibe`.
+  - Its session is the newest lock in `logs/session/active` that the pane's process, or a child of it, holds.
+    A `child-` lock is a subagent's, and does not count.
 - **Which agent**: the panel follows the active Herdr tab. **Not built**
   - It takes the focused pane's agent if that is a Claude agent, else the tab's only Claude agent. **Not built**
   - Else, with several Claude agents, it takes all of them. **Not built**

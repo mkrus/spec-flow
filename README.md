@@ -760,6 +760,22 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   The figures and notes of this summary come from the page's span, which ends at the end of the run; see "HTML progress page".
   The summary of the Mermaid chart does not change.
 
+### In Mistral Vibe
+
+`ai.mistral.vibe/hooks.toml` runs `scripts/progress-log-vibe.sh`,
+which turns each Vibe hook input into the Claude Code input that `progress-log.sh` reads.
+So the switch, the line format and the agent stamp are the same.
+
+- The log is in `~/.vibe/plugin-data/<hash>/spec-flow/progress/`.
+- A task comes from an item of the `todo` list, and its `id` gives the stage, step or mark.
+  An item whose `id` names none of these gets no `metadata`.
+- A `cancelled` item logs as `completed`, with "(skipped)" at the end of its subject.
+- A second run in one session adds `#2` to the task ids.
+- `agent_call` is written at the subagent's first turn, and each turn has its own `subagent_start` and `subagent_stop`.
+- A `session_end` line can be missing, because Vibe keeps a session loaded after its window closes.
+- MCP input forms log no wait.
+- The progress charts and the `progress-log` skill do not work in Vibe.
+
 ## Build skill
 
 `/spec-flow:build [branch]` builds a reviewed plan on its feature branch.

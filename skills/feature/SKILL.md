@@ -60,6 +60,13 @@ When step 6 reruns the spec review, set `review-spec` back to `in_progress` as r
 Create no new task.
 
 As soon as the feature branch exists, send one `TaskUpdate` that sets `metadata.branch` to its name.
+
+A task tool with no metadata, such as Mistral Vibe's `todo`, carries the same facts in each item:
+
+- the step's stage value is the item's `id`;
+- the round stays in the text, as "round N";
+- the branch ends one stage item's text, as `[branch: <name>]`, and stays there;
+- a skipped step is `cancelled`.
 Send it to the task of the step that made the branch.
 
 ## Steps
