@@ -147,7 +147,7 @@ export class CardDialog extends Dialog {
       ? div().id("save-off").role("button").accessibility_label(verb).disabled(true).p(2).border(2).border_color("#00000000")
         .child(button(verb, (el) => el.border_dashed().border_color(t.dim).text_color(t.dim)))
       : control("save", verb, t, (_e, cx) => this.save(cx), button(verb, primary(t)));
-    const description = field("Description", framed(Textarea.new(this.description).accessibility_label("Description").h(84).py(5), t), t);
+    const description = field("Description", framed(Textarea.new(this.description).accessibility_label("Description").py(5), t), t);
     const folder = shortFolder(this.folder, this.machine, home());
     const body = this.short
       ? [muted(this.machine ? `${folder} on ${this.machine}` : folder, t), description]
