@@ -53,6 +53,7 @@ case $event:$tool in
         else
             locked
             type=$(field .agent_name)
+            name=
             if ! grep -qxF "$own" "$known"; then
                 printf '%s\n' "$own" >>"$known"
                 name=$(jq -rs --arg t "$type" 'map(select(.config == $t))[0].name // empty' "$pending")
@@ -60,11 +61,12 @@ case $event:$tool in
                     jq -cs --arg t "$type" '(map(.config == $t) | index(true)) as $i | del(.[$i])[]' "$pending" >"$pending.$$" &&
                         mv "$pending.$$" "$pending"
                 fi
-                emit '{hook_event_name: "PostToolUse", tool_name: "Agent",
-                       tool_input: {description: $name, subagent_type: .agent_name},
-                       tool_response: {agentId: .session_id}}' --arg name "$name"
             fi
             emit '{hook_event_name: "SubagentStart", agent_id: .session_id, agent_type: .agent_name}'
+            # The main session waits for its agents, so each turn is a blocking call. The log takes it after the start.
+            emit '{hook_event_name: "PostToolUse", tool_name: "Agent",
+                   tool_input: {description: $name, subagent_type: .agent_name},
+                   tool_response: {agentId: .session_id, status: "completed"}}' --arg name "$name"
         fi
         ;;
     post_agent:*)

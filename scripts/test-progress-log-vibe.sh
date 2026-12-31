@@ -28,12 +28,13 @@ switch on
 out=$(replay 2>&1)
 check prints-nothing "$out" ""
 check events "$(get 'map(.event) | join(" ")')" \
-    "session_start turn_start task_create task_create task_update agent_call subagent_start subagent_stop subagent_start subagent_stop wait_start wait_end task_update task_update turn_end"
+    "session_start turn_start task_create task_create task_update subagent_start agent_call subagent_stop subagent_start agent_call subagent_stop wait_start wait_end task_update task_update turn_end"
 check one-session "$(get 'map(.session) | unique | join(",")')" session-1
 check project "$(get 'map(.project) | unique | join(",")')" "$project"
 check stages "$(get '[.[] | select(.event == "task_create") | .metadata.stage] | join(",")')" clarify,specify
-check agent-call "$(get '.[] | select(.event == "agent_call") | [.agent_id, .agent_type, .description, .stamped_task_id] | join(",")')" \
+check agent-call "$(get '[.[] | select(.event == "agent_call")][0] | [.agent_id, .agent_type, .description, .stamped_task_id] | join(",")')" \
     child-1,spec-flow:clarification,clarification,clarify
+check calls-block "$(get '[.[] | select(.event == "agent_call") | .foreground] | map(tostring) | join(",")')" true,true
 check skipped "$(get '[.[] | select(.task_id == "specify" and .event == "task_update")] | last | [.status, .subject] | join(",")')" \
     "completed,Write the spec (skipped)"
 check no-prompt-text "$(grep -c 'hello.txt' "$log")" 0

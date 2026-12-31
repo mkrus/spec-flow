@@ -53,13 +53,22 @@ It never logs a prompt, a task text of an agent, or a question's answer.
 | Task list write, removed item | `task_update` with `deleted` |
 | Question tool, before and after | `wait_start`, `wait_end` |
 | `agents.spawn`, before | remembered, no line |
-| First `pre_agent` of a new subagent | `agent_call`, with the spawn's `name` as description |
-| `pre_agent`, `post_agent` in a subagent | `subagent_start`, `subagent_stop`, in the parent's log |
+| `pre_agent` in a subagent | `subagent_start`, then a blocking `agent_call`, in the parent's log |
+| `post_agent` in a subagent | `subagent_stop`, in the parent's log |
 | `pre_agent`, `post_agent` in the main session | `turn_start`, `turn_end` |
 | `session_start`, `session_end` | the same names |
 
 A follow-up message to an agent starts a new turn in it.
 So its work time shows with no extra event.
+Only the first `agent_call` of an agent holds the spawn's `name` as description.
+The blocking `agent_call` keeps the agent's time out of the orchestrator's busy time.
+
+### Progress chart
+
+The chart scripts read the Vibe log as they read a Claude log.
+With no `CLAUDE_PLUGIN_DATA`, they also read `~/.vibe/plugin-data/*/spec-flow`.
+Vibe gives a skill its base directory, and gives an agent no plugin folder.
+So the `build` skill names the plugin folder in the `documentation` brief.
 
 ### Task list rules
 
@@ -91,12 +100,11 @@ Still to check in a live run:
 
 - the log of a full `feature` run in Vibe;
 - the Herdr panel on a Vibe pane;
-- the branch, step and mark rules, which only the skill text asks for.
+- the branch, step and mark rules, which only the skill text asks for;
+- the progress chart that the `documentation` agent makes.
 
 ## Out of scope
 
 - The board starting or resuming Vibe sessions.
-- Gantt charts from a Vibe run.
-  They can follow when the log is correct.
 - Reading Vibe's session logs.
   Their format is internal to Vibe.

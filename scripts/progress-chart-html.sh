@@ -35,8 +35,7 @@ if [ -f "$profile" ]; then
     fi
   done < "$profile"
 fi
-if [ -z "$first" ]; then folder=$data/charts
-else
+if [ -n "$first" ]; then
   case $first in
     '~' | '~/'*)
       [ -n "$HOME" ] || fail 2 "HOME is not set, so '$first' cannot expand"
@@ -47,6 +46,7 @@ else
   esac
 fi
 if [ $# -gt 0 ]; then find_session_files "$proj" "$@"; else find_files "$proj"; fi
+[ -n "$first" ] || folder=$data/charts
 
 read -r -d '' css <<'CSS'
 :root {

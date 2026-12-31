@@ -101,11 +101,19 @@ mkdir -p "$T/cache/data/spec-flow-spec-flow" "$T/cfg/plugins/data/spec-flow-spec
 cp -R "$DATA/progress" "$T/cache/data/spec-flow-spec-flow/"
 cp -R "$DATA/progress" "$T/cfg/plugins/data/spec-flow-spec-flow/"
 lookup() { env -u CLAUDE_PLUGIN_DATA -u CLAUDE_CODE_PLUGIN_CACHE_DIR -u CLAUDE_CONFIG_DIR "$@" bash "$S" "$P" 2>&1; }
+export VIBE_HOME=$T/novibe
 ok from-scripts-dir "$(cd "$R/scripts" && env -u CLAUDE_PLUGIN_DATA CLAUDE_CODE_PLUGIN_CACHE_DIR=$T/cache bash progress-chart.sh "$P" 2>&1)" "$first"
 ok cache-dir "$(lookup CLAUDE_CODE_PLUGIN_CACHE_DIR=$T/cache)" "$first"
 ok config-dir "$(lookup CLAUDE_CONFIG_DIR=$T/cfg)" "$first"
 ok cache-beats-config "$(lookup CLAUDE_CODE_PLUGIN_CACHE_DIR=$T/cache CLAUDE_CONFIG_DIR=$T/cfg2)" "$first"
 has home-lookup "$(lookup HOME=$T/nohome)" "progress-chart: no log data: no session file in $T/nohome/.claude/plugins/data/spec-flow-spec-flow/progress, project $P"
+
+# Vibe data folders count only without CLAUDE_PLUGIN_DATA.
+mkdir -p "$T/vibe/plugin-data/abc/spec-flow"
+cp -R "$DATA/progress" "$T/vibe/plugin-data/abc/spec-flow/"
+ok vibe-dir "$(lookup HOME=$T/nohome VIBE_HOME=$T/vibe)" "$first"
+ok vibe-default-home "$(mkdir -p "$T/vh" && cp -R "$T/vibe" "$T/vh/.vibe" && env -u VIBE_HOME bash -c 'env -u CLAUDE_PLUGIN_DATA -u CLAUDE_CODE_PLUGIN_CACHE_DIR -u CLAUDE_CONFIG_DIR HOME="$1" bash "$2" "$3" 2>&1' _ "$T/vh" "$S" "$P")" "$first"
+has vibe-ignored-with-data "$(CLAUDE_PLUGIN_DATA=$T/empty VIBE_HOME=$T/vibe bash "$S" "$P" 2>&1)" "progress-chart: no log data: no session file in $T/empty/progress, project $P"
 
 # 16: cleaning.
 fresh clean

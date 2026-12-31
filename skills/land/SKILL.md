@@ -30,6 +30,9 @@ Stop at the first failed step, report the exact state, and undo nothing.
 After any failure past the worktree removal, say that the worktree stays removed, and that the branch and its commits stay.
 The owner decides what to do next.
 
+When a command below still shows a `CLAUDE_PLUGIN_ROOT` variable, as in Mistral Vibe,
+use the folder two levels above this skill's base directory in its place.
+
 ## Stages
 
 Run the stages in this order.

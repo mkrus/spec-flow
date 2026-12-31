@@ -774,7 +774,11 @@ So the switch, the line format and the agent stamp are the same.
 - `agent_call` is written at the subagent's first turn, and each turn has its own `subagent_start` and `subagent_stop`.
 - A `session_end` line can be missing, because Vibe keeps a session loaded after its window closes.
 - MCP input forms log no wait.
-- The progress charts and the `progress-log` skill do not work in Vibe.
+- The progress charts read the Vibe log.
+  A script with no `CLAUDE_PLUGIN_DATA` variable also reads `~/.vibe/plugin-data/*/spec-flow`, or the same under `VIBE_HOME`.
+  When the project's newest log is there, the progress page goes to that folder's `charts/`.
+- A Vibe agent call counts as blocking, so the orchestrator's busy time leaves out the agent's time.
+- The `progress-log` skill does not work in Vibe.
 
 ## Build skill
 

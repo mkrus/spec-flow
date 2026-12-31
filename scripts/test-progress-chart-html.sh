@@ -550,6 +550,7 @@ o=$(PATH=$T/bin CLAUDE_PLUGIN_DATA=$DATA "$T/bin/bash" "$S" "$P" 2>&1); ok no-jq
 ok no-jq-page "$(ls "$DATA" | grep -c charts)" 0
 
 # Chosen sessions: the planning session in one config folder, the build session in another.
+export VIBE_HOME=$T/novibe
 unset CLAUDE_CONFIG_DIR CLAUDE_CODE_PLUGIN_CACHE_DIR
 H=$T/home; ID=data/spec-flow-spec-flow
 A=$H/.claude/plugins/$ID; W=$H/.claude-work/plugins/$ID; X=$T/cfg-x
@@ -627,6 +628,12 @@ printf '#!/bin/sh\ncase " $* " in *" -nRr "*) echo "jq: warning" >&2 ;; esac\nex
 mkdir "$T/tmpdir"; PATH=$T/badjq:$PATH TMPDIR=$T/tmpdir pg "$P"
 ok jq-warn "$rc:$out" "0:$DATA/charts/proj-x-20260301T100000Z.html"; hasnt jq-warn-page "$pgx" "jq: warning"
 ok jq-warn-tmp "$(ls -A "$T/tmpdir")" ""
+
+# A log in a Vibe data folder, with no CLAUDE_PLUGIN_DATA: the page goes to that folder.
+V=$T/vibe/plugin-data/abc/spec-flow; mkdir -p "$V/progress"; cp "$A/progress/plan.jsonl" "$V/progress/vibe.jsonl"
+vpg() { env -u CLAUDE_PLUGIN_DATA HOME=$T/nohome VIBE_HOME=$T/vibe bash "$S" "$P" "$@" 2>&1; }
+o=$(vpg); ok vibe-page "${o%/*}" "$V/charts"
+o=$(vpg vibe); ok vibe-session-page "${o%/*}" "$V/charts"
 
 [ $fail = 0 ] && echo ok
 exit $fail

@@ -68,6 +68,11 @@ A task tool with no metadata, such as Mistral Vibe's `todo`, carries the same fa
 - a skipped stage is `cancelled`;
 - the "Build ended" item has the `id` `mark-build-end`.
 
+When a command below still shows a `CLAUDE_PLUGIN_ROOT` variable, as in Mistral Vibe,
+use the folder two levels above this skill's base directory in its place.
+Each `spec-flow:documentation` brief then names that folder as the plugin folder.
+At milestone end, its project folder is the session's folder, never a step's worktree.
+
 ## Each step
 
 Run the steps one at a time, in the plan's order, and stop where the plan says to stop.
