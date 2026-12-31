@@ -7,7 +7,7 @@ fails=0
 ok() { if [ "$2" = "$3" ]; then echo "ok $1"; else echo "FAIL $1: got '$2', want '$3'"; fails=1; fi; }
 
 bash "$root/scripts/gen-vibe.sh" "$T/gen"; ok generate $? 0
-diff -r "$T/gen/ai.mistral.vibe" "$root/ai.mistral.vibe"; ok agents-current $? 0
+diff -r "$T/gen/ai.mistral.vibe/agents" "$root/ai.mistral.vibe/agents"; ok agents-current $? 0
 diff "$T/gen/plugin.json" "$root/plugin.json"; ok manifest-current $? 0
 
 py=${VIBE_PYTHON:-$HOME/.local/share/uv/tools/mistral-vibe/bin/python}

@@ -26,6 +26,8 @@ The agents need its paths, its commands and its write paths.
   Each question stands on its own: name the issue, if there is one, and what the question is about.
 - Check each fact an agent reports before you put it to the owner.
   An agent can be wrong about what the code does today.
+- When a command below still shows a `CLAUDE_PLUGIN_ROOT` variable, as in Mistral Vibe,
+  use the folder two levels above this skill's base directory in its place.
 - When the profile's "`.spec-flow/` in git" line says "no":
   - After each `git worktree add`, run `"${CLAUDE_PLUGIN_ROOT}/scripts/spec-flow-copy.sh" in <worktree>`.
   - After each agent that writes under `.spec-flow/`, run the same script with `back`.
@@ -60,6 +62,13 @@ When step 6 reruns the spec review, set `review-spec` back to `in_progress` as r
 Create no new task.
 
 As soon as the feature branch exists, send one `TaskUpdate` that sets `metadata.branch` to its name.
+
+A task tool with no metadata, such as Mistral Vibe's `todo`, carries the same facts in each item:
+
+- the step's stage value is the item's `id`;
+- the round stays in the text, as "round N";
+- the branch ends one stage item's text, as `[branch: <name>]`, and stays there;
+- a skipped step is `cancelled`.
 Send it to the task of the step that made the branch.
 
 ## Steps

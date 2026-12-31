@@ -19,7 +19,7 @@ No step ran a model.
 | Agent continuation | Vibe has `agents.send_message`. |
 | Task list | Vibe has `todo`, with no metadata. |
 | Placeholders | Vibe puts no `$ARGUMENTS` or `${CLAUDE_PLUGIN_ROOT}` value in skill text. It shows each skill's base folder. |
-| Hooks | Vibe has no subagent, session or prompt events for the progress log. A native plugin's hooks come from `ai.mistral.vibe/hooks.toml`. |
+| Hooks | Vibe has turn and session hooks, and no subagent events of its own. A native plugin's hooks come from `ai.mistral.vibe/hooks.toml`. |
 | Rules file | Vibe loads `AGENTS.md`, not `CLAUDE.md`. |
 
 ## Decisions
@@ -47,7 +47,7 @@ No step ran a model.
    Claude Code must get the same instructions as now.
    Then add the Vibe install steps to the README.
 4. **Progress log, only if the owner wants it.**
-   It needs Vibe hooks and a new way to mark stages, since `todo` has no metadata.
+   See [the hook plan](vibe-progress-log-hook.md).
 
 ## Claude model choice
 

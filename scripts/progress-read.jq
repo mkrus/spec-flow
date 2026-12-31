@@ -106,10 +106,16 @@ def readlog($proj):
    | . + {s: (try (.ts | secs) catch null)} | select(.s != null)]
   | to_entries | map(.value + {i: .key}) | sort_by([.s, .i]);
 
-# The index of the last clarify create in the sorted lines, or null.
+# The index where the run to chart starts in the sorted lines, or null.
+# It is the last clarify create, else the first stage task of the latest build.
+# A build's tasks share a branch, or a session when they name no branch.
 def span_from:
+  def run: .metadata.branch? // "session \(.session)";
   . as $all
-  | [range(0; length) | select($all[.].event == "task_create" and $all[.].metadata.stage? == "clarify")] | last;
+  | [range(0; length) | select($all[.] | .event == "task_create" and .task_id != null and .metadata.stage? != null)] as $staged
+  | ([range(0; length) | select($all[.] | .event == "task_create" and .metadata.stage? == "clarify")] | last)
+    // (if $staged == [] then null else
+          ($all[$staged | last] | run) as $latest | first($staged[] | select($all[.] | run == $latest)) end);
 
 # The index of the first create of a task with a stage in the sorted lines, or null.
 def stage_from:

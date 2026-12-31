@@ -31,10 +31,41 @@ find_data() {
   fi
 }
 
-# Sets files, the session files. Takes the project folder, for the message.
+# Sets vibe, the plugin's data folders of Mistral Vibe. A caller that sets CLAUDE_PLUGIN_DATA gets none.
+find_vibe() {
+  local d
+  vibe=()
+  [ -z "$CLAUDE_PLUGIN_DATA" ] || return 0
+  for d in "${VIBE_HOME:-$HOME/.vibe}"/plugin-data/*/spec-flow; do
+    if [ -d "$d/progress" ]; then vibe+=("$d"); fi
+  done
+}
+
+# Moves data to a Vibe folder when that folder holds the project's newest log of files.
+# Takes the project folder.
+use_newest() {
+  local f d newest=
+  [ ${#vibe[@]} -gt 0 ] || return 0
+  for f in "${files[@]}"; do
+    if [[ -z $newest || $f -nt $newest ]] && grep -qF "\"project\":\"$1\"" "$f"; then newest=$f; fi
+  done
+  for d in "${vibe[@]}"; do
+    if [[ $newest == "$d"/progress/* ]]; then data=$d; fi
+  done
+}
+
+# Sets files, the session files. Takes the project folder.
 find_files() {
-  files=("$data"/progress/*.jsonl)
-  [ -f "${files[0]}" ] || fail 3 "no log data: no session file in $data/progress, project $1"
+  local d f
+  find_vibe
+  files=()
+  for d in "$data" "${vibe[@]}"; do
+    for f in "$d"/progress/*.jsonl; do
+      if [ -f "$f" ]; then files+=("$f"); fi
+    done
+  done
+  [ ${#files[@]} -gt 0 ] || fail 3 "no log data: no session file in $data/progress, project $1"
+  use_newest "$1"
 }
 
 # Whether the file $1 is a byte prefix of the file $2.
@@ -43,18 +74,19 @@ is_prefix() {
   [ "$n" = 0 ] || head -c "$n" "$2" | cmp -s - "$1"
 }
 
-# Sets files, the log files of the chosen sessions, from the data folder and each Claude config folder.
+# Sets files, the log files of the chosen sessions, from the data folder, each Claude config folder and Vibe.
 # Takes the project folder, for the message, then the session ids. Call find_data first.
 find_session_files() {
   local proj=$1 d id f i roots=()
   shift
   find_id
+  find_vibe
   if [ -n "$CLAUDE_CODE_PLUGIN_CACHE_DIR" ]; then roots=("$CLAUDE_CODE_PLUGIN_CACHE_DIR")
   else
     for d in ${CLAUDE_CONFIG_DIR:+"$CLAUDE_CONFIG_DIR"} "$HOME/.claude" "$HOME"/.claude-*; do roots+=("$d/plugins"); done
   fi
   files=()
-  for d in "$data" "${roots[@]/%//data/$plugin_id}"; do
+  for d in "$data" "${roots[@]/%//data/$plugin_id}" "${vibe[@]}"; do
     d=$d/progress
     [ -d "$d" ] || continue
     [ -x "$d" ] || fail 2 "cannot enter $d"
@@ -71,4 +103,5 @@ find_session_files() {
     done
   done
   [ ${#files[@]} -gt 0 ] || fail 3 "no log data: no log file of the chosen sessions, project $proj"
+  use_newest "$proj"
 }

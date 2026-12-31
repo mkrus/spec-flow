@@ -1,6 +1,7 @@
 #!/bin/bash
 # Usage: progress-chart-html.sh <project-folder> [<session-id>...]
 # Writes an HTML progress page of the last feature run in the progress log, and prints its path.
+# With no feature run in the log, the page holds the latest build.
 # With session ids, the page holds those sessions only.
 # Exit 0: page written. Exit 3: no log data. Exit 2: bad call, no jq, or a folder that cannot be used.
 # Writes nothing on exit 2 or 3.
@@ -35,8 +36,7 @@ if [ -f "$profile" ]; then
     fi
   done < "$profile"
 fi
-if [ -z "$first" ]; then folder=$data/charts
-else
+if [ -n "$first" ]; then
   case $first in
     '~' | '~/'*)
       [ -n "$HOME" ] || fail 2 "HOME is not set, so '$first' cannot expand"
@@ -47,6 +47,7 @@ else
   esac
 fi
 if [ $# -gt 0 ]; then find_session_files "$proj" "$@"; else find_files "$proj"; fi
+[ -n "$first" ] || folder=$data/charts
 
 read -r -d '' css <<'CSS'
 :root {
@@ -257,7 +258,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
     ($chosen != "0") as $picked
     | ($all | if $picked then stage_from else span_from end) as $from
     | if $from == null then
-        "!no \(if $picked then "stage task in the chosen sessions" else "clarify task" end) for the project \($proj)" else
+        "!no \(if $picked then "stage task in the chosen sessions" else "feature run or build" end) for the project \($proj)" else
       $all[$from:] as $k | ($k | first | .s) as $t0
       | [$k[] | select((.event == "task_create" or .event == "task_update") and .task_id != null)] as $tl
       | (reduce ($tl[] | select(.event == "task_create")) as $c ({seen: {}, l: []};

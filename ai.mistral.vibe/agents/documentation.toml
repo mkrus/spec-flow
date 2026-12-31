@@ -39,6 +39,7 @@ The brief gives:
 - the deploy status of that work, if it has one;
 - at milestone end, the project folder, which is where the main session started and not the worktree, and the issue flag, which is `issue: none` or the issue link;
 - the milestone file, when there is one;
+- the plugin folder, when the harness does not fill in the script paths;
 - the worktree, prepared with its dependencies;
 - the trailer lines to end the commit message with.
 
@@ -75,6 +76,9 @@ In a rerun, do step 5 and step 7 only, without the page script.
      The log and the chart are on only with the lines `- Progress log: on` and `- Progress chart: on`, trailing white space ignored.
    - With the chart line missing or off, make no chart and say nothing.
      With the chart on and the log not on, put "no chart, the progress log is off" under "Skipped".
+   - When a script path below still shows a `CLAUDE_PLUGIN_ROOT` variable, use the brief's plugin folder in its place.
+     With no plugin folder in the brief, put "no chart, no plugin folder" under "Skipped".
+     Never search for a script in other folders.
    - Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/progress-chart.sh" "<project folder>"`.
      On exit 2 or 3, put the stderr line under "Skipped".
      On any other exit, stop and report the exit code and the stderr.

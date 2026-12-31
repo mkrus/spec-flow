@@ -1,10 +1,13 @@
 ---
 name: progress-chart
-description: Make the HTML progress page of the last feature run in this project, and open it. Run it as /spec-flow:progress-chart.
+description: Make the HTML progress page of the last feature run or build in this project, and open it. Run it as /spec-flow:progress-chart.
 disable-model-invocation: true
 ---
 
 # Progress page
+
+When a command below still shows a `CLAUDE_PLUGIN_ROOT` variable, as in Mistral Vibe,
+use the folder two levels above this skill's base directory in its place.
 
 The page comes from the progress log.
 It works with the `- Progress chart:` option on or off.

@@ -2,13 +2,16 @@ import { agents, focused, panes, spaces, terminals } from "herdr";
 
 export const isClaude = (a) => a.app === "claude-code" || a.program?.key === "claude";
 
+export const isVibe = (a) => a.program?.key === "vibe";
+
 // What the panel follows in the shown tab: { tab, kind: "none" | "other" | "claude", agents }.
-// The focused pane's agent wins if it is Claude, else all of the tab's Claude agents.
+// Kind "claude" means an agent that writes the log: Claude or Vibe.
+// The focused pane's agent wins if it is one, else all of the tab's such agents.
 export function followed() {
   const now = focused();
   const tab = now?.tab ?? null;
   const here = agents().filter((a) => a.tab === tab);
-  const claude = here.filter(isClaude);
+  const claude = here.filter((a) => isClaude(a) || isVibe(a));
   const focus = claude.find((a) => a.pane === now?.pane);
   const kind = here.length === 0 ? "none" : claude.length === 0 ? "other" : "claude";
   return { tab, kind, agents: focus ? [focus] : claude };

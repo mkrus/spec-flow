@@ -56,7 +56,7 @@ The picture shows the board and the panel, with demo data.
 - **Clear messages.**
   When there is nothing to show, the panel says why:
   the log is off, there is no progress folder or log yet, there is no spec-flow run,
-  the agent is not a Claude agent, or the tab has no agent.
+  the agent is not a Claude or Vibe agent, or the tab has no agent.
   When the log is off but a session log exists, the panel shows that log with a note on top.
   When a read fails, an error line says so and the last good view stays.
   A log over 1 MiB is not read, and the panel says so.
@@ -143,6 +143,8 @@ It does not show tokens, cost or a gantt chart.
    In a project, run `/spec-flow:progress-log on`.
    That sets the line `- Progress log: on` in the project's `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.
    With the log off, the panel says so and shows how to turn it on.
+   For Mistral Vibe, the panel reads `plugin-data/*/spec-flow/progress/` in `VIBE_HOME`, or in `~/.vibe`.
+   The board starts and follows Claude sessions only.
 3. Open the panel.
    Choose `Spec flow` in the command palette, or run `herdr-app do mod.open --name spec-flow`.
    It opens over the window, in any layout.

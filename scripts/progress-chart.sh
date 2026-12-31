@@ -1,6 +1,7 @@
 #!/bin/bash
 # Usage: progress-chart.sh <project-folder>
 # Prints a Mermaid gantt chart of the last feature run in the progress log, and its busy time.
+# With no feature run in the log, it charts the latest build.
 # Exit 0: chart. Exit 3: no log data. Exit 2: bad call or no jq. Writes nothing.
 prog=progress-chart
 here=${BASH_SOURCE[0]:-$0}
@@ -39,7 +40,7 @@ out=$(for f in "${files[@]}"; do cat "$f"; echo; done | jq -nRr -L "$here" --arg
   readlog($proj) | . as $all
   | if length == 0 then "!no line for the project \($proj)" else
     ($all | span_from) as $from
-    | if $from == null then "!no clarify task for the project \($proj)" else
+    | if $from == null then "!no feature run or build for the project \($proj)" else
       $all[$from:] as $k | ($k | first | .s) as $t0 | ($k | last | .s) as $end
       | (reduce ($k[] | select(.event == "task_create" and .task_id != null and .metadata.mark? == null)) as $c ({seen: {}, l: []};
           if .seen[$c | tk] then . else .seen[$c | tk] = true | .l += [$c] end) | .l) as $creates
