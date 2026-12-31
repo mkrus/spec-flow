@@ -3,7 +3,7 @@
 # Output: the Claude Code hook inputs for the changes, then the new state.
 def stages: ["clarify", "specify", "review-spec", "design", "review-design", "plan", "review-plan", "hand-over"];
 def meta($id):
-  if stages | index($id) then {stage: $id}
+  if $id == "review" or (stages | index($id)) then {stage: $id}
   elif $id == "mark-build-end" then {mark: "build-end"}
   elif $id == "mark-land" then {mark: "land", checkout: $project}
   else ($id | capture("^(?<step>.+)-(?<stage>build|review|verify|report)$") // {}) end;

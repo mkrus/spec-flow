@@ -9,6 +9,7 @@ disable-model-invocation: true
 The owner typed this command, and that is the approval to merge and push.
 It holds when the profile's "Merge" line says that the owner merges.
 The argument is `$ARGUMENTS`.
+When the argument shows as an unfilled placeholder, as in Mistral Vibe, take it from the user's message.
 Take every project fact from the profile, from `git worktree list`, or from git.
 Hard-code no command and no branch name.
 

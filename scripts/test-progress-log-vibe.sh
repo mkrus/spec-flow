@@ -63,5 +63,7 @@ check mark "$(get '[.[] | select(.task_id == "mark-build-end")][0].metadata | [.
 check dropped-done-item "$(get '[.[] | select(.task_id == "s1-build" and .status == "deleted")] | length')" 0
 write '[{"id":"s1-build","content":"Build s1","status":"pending"}]'
 check second-run "$(last)" 'task_create,s1-build#2,-'
+write '[{"id":"review","content":"Review, round 1","status":"in_progress"}]'
+check review-loop-stage "$(get '[.[] | select(.task_id == "review#2" and .event == "task_create")][0].metadata.stage')" review
 
 exit $failed

@@ -7,6 +7,7 @@ description: Build a reviewed plan on its feature branch, step by step, with the
 
 You are the coordinator: the main session, which briefs each agent and keeps the state.
 The argument is `$ARGUMENTS`: the feature branch.
+When the argument shows as an unfilled placeholder, as in Mistral Vibe, take it from the user's message.
 
 The main checkout is the first entry of `git worktree list`.
 Read the project's rules file, and the profile: `.spec-flow/agent-profile.md`, or `.claude/agent-profile.md` when that file is absent.

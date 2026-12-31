@@ -17,6 +17,9 @@ At the start, create one task with `TaskCreate`: subject "Review, round 1", `met
 At the start of each round, round 1 included, send one `TaskUpdate` that sets `in_progress`, `metadata.round`, and the subject, such as "Review, round 2".
 Set the task to `completed` when the loop ends, for any reason: a clean round, the cap, an early stop or a pause.
 
+A task tool with no metadata, such as Mistral Vibe's `todo`, takes one item with the `id` `review`.
+The round stays in its text, as "round N".
+
 ## Inputs
 
 The user's message names the target: a sha or a branch, possibly with words around it such as
