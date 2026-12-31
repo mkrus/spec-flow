@@ -31,7 +31,7 @@ The one exception is the owner's typed `/spec-flow:land`, which merges and pushe
 | Hook | `progress-log` | Appends one JSON line per task, agent, session, turn or wait event to the plugin data folder. Off by default; the profile's `- Progress log:` line turns it on. |
 | Script | `progress-chart` | Builds the Mermaid gantt chart of a run from the progress log, with a summary of its busy time. The `documentation` agent runs it. |
 | Script | `progress-chart-html` | Writes the HTML progress page of a run from the progress log. The `progress-chart` skill and the `documentation` agent run it. |
-| Skill | `progress-chart` | Makes the HTML progress page of the last feature run on demand, and opens it. |
+| Skill | `progress-chart` | Makes the HTML progress page of the last feature run, or else the latest build, on demand, and opens it. |
 | Skill | `land` | Merges one finished feature branch into the target, checks the result, pushes it, and removes the branch. The owner runs it. |
 
 Inside a project, the plugin's names carry its prefix: `spec-flow:coding`, `/spec-flow:feature`.
@@ -444,8 +444,11 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 - The span starts at the `ts` of the last `task_create` line whose `metadata.stage` is `clarify`.
   That task is the first stage task of the last `feature` run.
   The span runs until now, so it includes later sessions of the same project.
-  With no such `task_create`, there is no `feature` run, so there is no chart, and the agent says so under "Skipped".
-  No log file, no line for the project, and no `clarify` task all count as no log data.
+  With no such `task_create`, the span starts at the latest build.
+  The latest build is the branch of the last `task_create` with a `metadata.stage`, and it starts at that branch's first one.
+  A task with no branch counts its session in place of a branch.
+  With no `task_create` with a stage, there is no chart, and the agent says so under "Skipped".
+  No log file, no line for the project, and no task with a stage all count as no log data.
 - The script identifies a task by `session` plus `task_id`, because task ids are per session.
   It joins a `task_update` to its `task_create` only inside one session.
   Every task created in the span gets a section of the chart, titled with its latest subject, whether or not it has `metadata.stage`.
@@ -500,7 +503,7 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
 
 #### HTML progress page
 
-- A second script in `scripts/`, with its own test, writes one HTML page of the last feature run, and prints its path.
+- A second script in `scripts/`, with its own test, writes one HTML page of the last feature run, or else the latest build, and prints its path.
   The page is one self-contained file, with its CSS and JS inline and no network call.
   The same log gives the same file, so the test can check it.
   It reads the log as "Progress chart" says: the data folder, the project's session files and the span.
@@ -549,11 +552,11 @@ The log mirrors the task list and adds the agent, session, turn and wait events.
   With two or more such lines of different values, the script stops with an error that names the lines, and writes no page.
   Lines with the same value are not an error.
   `<project>` is the project's folder name, with each character other than a letter, digit, `_` or `-` replaced by `-`.
-  `<time>` is the start of the run, from the log: the `ts` of the `clarify` task that opens the span, in UTC, as `YYYYMMDDTHHMMSSZ`.
+  `<time>` is the start of the run, from the log: the `ts` of the task that opens the span, in UTC, as `YYYYMMDDTHHMMSSZ`.
   Each feature run has one page without ids, and making it again replaces it.
   A page with ids has its own name, and the same folder.
   Two projects with the same folder name get pages that differ by the start of their runs.
-- The command `/spec-flow:progress-chart` makes the page for the current project's last feature run.
+- The command `/spec-flow:progress-chart` makes the page for the current project's last feature run, or else its latest build.
   It works with the "Progress chart" option on or off, and needs only log data.
   It prints the path, and opens the page in the default browser with `open` on macOS or `xdg-open` on Linux.
   When neither exists, it only prints the path.

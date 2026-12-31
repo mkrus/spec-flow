@@ -162,7 +162,18 @@ DATA=$T/missing; chart "$P"; nodata missing-folder
 fresh empty; chart "$P"; nodata empty-folder
 fresh noproj; PROJ=/other/place cr s1 10:00:00 1 "X" clarify; chart "$P"; nodata no-project-line
 fresh noclarify; cr s1 10:00:00 1 "X"; chart "$P"; nodata no-clarify
-has err-text "$err" "progress-chart: no log data: no clarify task for the project $P"
+has err-text "$err" "progress-chart: no log data: no feature run or build for the project $P"
+
+# With no clarify task, the chart is of the latest build: the tasks of the newest branch.
+br() { m "$1" "$2" "\"event\":\"task_create\",\"task_id\":\"$3\",\"subject\":\"$4\",\"metadata\":{\"stage\":\"build\",\"branch\":\"$5\"}"; }
+fresh build; br s1 09:00:00 1 "Old build" old; up s1 09:00:00 1 in_progress; up s1 09:10:00 1 completed
+br s1 10:00:00 2 "Step one" new; br s1 10:00:00 3 "Step two" new; up s1 10:00:00 2 in_progress; up s1 10:05:00 2 completed
+br s2 11:00:00 1 "Step three" new; up s2 11:00:00 1 in_progress; up s2 11:01:00 1 completed
+chart "$P"; ok build-exit "$rc:$err" "0:"
+has build-first "$out" "    section Step one"; has build-resumed "$out" "    section Step three"; hasnt build-old "$out" "Old build"
+# A build whose tasks name no branch is that of its session.
+fresh nobranch; cr s1 09:00:00 1 "Old build" build; cr s2 10:00:00 1 "New build" build; up s2 10:00:00 1 in_progress
+chart "$P"; has nobranch-new "$out" "    section New build"; hasnt nobranch-old "$out" "Old build"
 
 # 19: bad input.
 chart; ok no-arg "$rc:$out" "2:"

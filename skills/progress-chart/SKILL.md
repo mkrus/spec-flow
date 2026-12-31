@@ -1,6 +1,6 @@
 ---
 name: progress-chart
-description: Make the HTML progress page of the last feature run in this project, and open it. Run it as /spec-flow:progress-chart.
+description: Make the HTML progress page of the last feature run or build in this project, and open it. Run it as /spec-flow:progress-chart.
 disable-model-invocation: true
 ---
 

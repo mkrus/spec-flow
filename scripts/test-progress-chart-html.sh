@@ -565,6 +565,9 @@ cr other 10:30:00 1 "Other run" "$C"; up other 10:30:00 1 in_progress; up other 
 DATA=$W
 cr build 11:00:00 1 "Build s1" "$B"; up build 11:00:00 1 in_progress; as build 11:00:00 b1 gp 1; ae build 11:02:00 b1; up build 11:03:00 1 completed
 # A build session alone, with no clarify task.
+fresh latest; cr s1 10:00:00 1 "Build alone" "$B"; up s1 10:00:00 1 in_progress; up s1 10:02:00 1 completed
+pg "$P"; ok latest-exit "$rc:$err" "0:"; ok latest-rows "$(rows)" "Build:Build alone"
+ok latest-name "$out" "$DATA/charts/proj-x-20260301T100000Z.html"
 pgc build
 ok alone-exit "$rc:$err" "0:"; ok alone-rows "$(rows)" "Build:Build s1"
 ok alone-wall "$(figtxt wall)" "3m 0s"
