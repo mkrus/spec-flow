@@ -11,6 +11,8 @@ You write one file, and you do not commit it.
 
 The template is [`${CLAUDE_PLUGIN_ROOT}/PROFILE-TEMPLATE.md`](${CLAUDE_PLUGIN_ROOT}/PROFILE-TEMPLATE.md).
 Keep its headings and their order: the agents look them up by name.
+When that path still shows a `CLAUDE_PLUGIN_ROOT` variable, as in Mistral Vibe,
+use the folder two levels above this skill's base directory in its place.
 
 ## Rules
 

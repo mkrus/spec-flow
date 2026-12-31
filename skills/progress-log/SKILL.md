@@ -8,6 +8,7 @@ disable-model-invocation: true
 
 The switch is the line `- Progress log: on` or `- Progress log: off` in the profile.
 The argument is `$ARGUMENTS`.
+When the argument shows as an unfilled placeholder, as in Mistral Vibe, take it from the user's message.
 
 1. Find the profile.
    Run `git rev-parse --show-toplevel`.

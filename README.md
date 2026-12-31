@@ -772,6 +772,7 @@ So the switch, the line format and the agent stamp are the same.
 - The log is in `~/.vibe/plugin-data/<hash>/spec-flow/progress/`.
 - A task comes from an item of the `todo` list, and its `id` gives the stage, step or mark.
   An item whose `id` names none of these gets no `metadata`.
+  The review loop's one item has the `id` `review`, which gives the stage `review`.
 - A `cancelled` item logs as `completed`, with "(skipped)" at the end of its subject.
 - A second run in one session adds `#2` to the task ids.
 - `agent_call` is written at the subagent's first turn, and each turn has its own `subagent_start` and `subagent_stop`.
@@ -781,7 +782,6 @@ So the switch, the line format and the agent stamp are the same.
   A script with no `CLAUDE_PLUGIN_DATA` variable also reads `~/.vibe/plugin-data/*/spec-flow`, or the same under `VIBE_HOME`.
   When the project's newest log is there, the progress page goes to that folder's `charts/`.
 - A Vibe agent call counts as blocking, so the orchestrator's busy time leaves out the agent's time.
-- The `progress-log` skill does not work in Vibe.
 
 ## Build skill
 
